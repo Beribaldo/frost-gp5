@@ -431,7 +431,7 @@ static float frost_in_gain=1.0f,frost_in_gain_target=1.0f;
  * the target last changed. Set in fw_init (LARGE is zeroed at start-up). */
 typedef struct {float target,last,ramp,step,blocks;} FrostExprVolume;
 #ifdef GP5_LARGE
-static FrostExprVolume frost_expr_volume GP5_LARGE;
+static FrostExprVolume frost_expr_volume __attribute__((section(".frost_ram_last.expr")));   /* after frost_ovl_pool2: no LARGE address moves */
 #else
 static FrostExprVolume frost_expr_volume;
 #endif
@@ -441,7 +441,10 @@ static FrostExprVolume frost_expr_volume;
  * steps at irregular times, so each new position starts a straight ramp lasting as long
  * as it took to arrive (6..41 ms): a swell is a continuous motion, not a staircase. The
  * input gain glide in fw_process then rounds the corners. Square taper, 1 = unity. */
-FROST_LARGE_ONLY FROST_NOINLINE static float frost_expr_volume_gain(void)
+/* Resident flash, external linkage: no LARGE address moves (fw_process keeps its 0x538 bytes) and
+ * nothing lands ahead of default_handler. One call per block. */
+float frost_expr_volume_gain(void);
+FROST_NOINLINE float frost_expr_volume_gain(void)
 {
     FrostExprVolume *v=&frost_expr_volume;float t=v->target,r;
     if(t!=v->last){v->step=(t-v->ramp)/(v->blocks<FROST_EXPR_RAMP_MIN?FROST_EXPR_RAMP_MIN:v->blocks);v->last=t;v->blocks=0.0f;}
@@ -592,7 +595,7 @@ FROST_COLD static void fw_init(void)
 #endif
 FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_process(const int32_t *in,int32_t *left,int32_t *right)
 {
-    float dry[GP5_BLOCK],wet[GP5_BLOCK],side[GP5_BLOCK],g=frost_in_gain,dg=0.0f,target=frost_expr_volume_gain();unsigned i;
+    float dry[GP5_BLOCK],wet[GP5_BLOCK],side[GP5_BLOCK],g=frost_in_gain,dg=0.0f,target=FROST_FAR(frost_expr_volume_gain)();unsigned i;   /* no new veneer in LARGE */
     unsigned recall=frost_chain.recall_token,phase=frost_chain.transition,position=frost_chain.fade_position;
     frost_side=side;   /* beta.14: this block's stereo side signal (engine/stereo.h) */
     /* The tuner (output muted anyway) hears the full input, so it works with the pedal at heel. */
@@ -647,7 +650,7 @@ FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_pr
         if(frost_side_used)FROST_FAR(frost_output_side)();
 #if defined(__arm__) && defined(GP5_FIRMWARE)
         /* Keeps fw_process at its 0x538 bytes (later LARGE code must not move); jumped over. */
-        __asm__ volatile("b 1f\n\t.rept 87\n\tnop\n\t.endr\n1:");
+        __asm__ volatile("b 1f\n\t.rept 43\n\tnop\n\t.endr\n1:");   /* 87 before the expression volume ramp call (+88 B) */
 #endif
     }
 #ifdef FROST_IR_LINK

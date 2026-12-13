@@ -193,7 +193,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         # no existing LARGE or VARS address moves.
         ltext=link.read_text();n6='*(.large*) . = ALIGN(4); __large_end = .;'
         if ltext.count(n6)!=1:raise ValueError('Pinned DSP linker .large body mismatch')
-        link.write_text(ltext.replace(n6,'*(.large*) *(.frost_ram_tail) *(.frost_ram_tail.*) *(.frost_ram_last) . = ALIGN(4); __large_end = .;'))
+        link.write_text(ltext.replace(n6,'*(.large*) *(.frost_ram_tail) *(.frost_ram_tail.*) *(.frost_ram_last) *(.frost_ram_last.*) . = ALIGN(4); __large_end = .;'))
         builder=destination/'platform/dsp/build.py';btext=builder.read_text();n5='"--only-section=.lcode", str(elf), str(xbin)'
         if btext.count(n5)!=1:raise ValueError('Pinned dsp-data objcopy mismatch')
         builder.write_text(btext.replace(n5,'"--only-section=.lcode", "--only-section=.ovl_*", "--only-section=.frost_global_eq", str(elf), str(xbin)'))
