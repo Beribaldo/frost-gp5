@@ -9,8 +9,10 @@
  * (resonance, 50 = the classic setting), LEVEL 0..100 (50 = unity), EXP
  * OFF/ON. With EXP ON the position follows the expression pedal (MIDI CC 11,
  * docs/Midi%20Command.md) once one has been moved; until then, and with EXP
- * OFF, PEDAL sets it (a fixed "cocked" wah). Position changes glide (~8 ms)
- * so a 7-bit expression pedal does not step. Mono, no latency, no workspace. */
+ * OFF, PEDAL sets it (a fixed "cocked" wah). Each new position ramps over the
+ * time it took to arrive (5..40 ms), then a ~5 ms glide rounds the corners, so a
+ * 7-bit expression pedal sweeps smoothly instead of stepping. Mono, no latency,
+ * no workspace. */
 #include <stdint.h>
 #define FROST_WAH_STATE 8u
 typedef struct { float z[FROST_WAH_STATE]; } FrostWah;

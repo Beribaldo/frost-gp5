@@ -440,7 +440,8 @@ to toe (100, about 2.2 kHz), **Q** its resonance (50 is the classic setting),
 **LEVEL** the output (50 = unity). With **EXP ON** an expression pedal on MIDI
 CC 11 moves it, for example one plugged into an M-VAVE Chocolate Plus; see
 [MIDI commands](Midi%20Command.md#expression-pedal-and-wah). With EXP OFF,
-or before the pedal has moved, PEDAL holds it in place.
+or before the pedal has moved, PEDAL holds it in place. While no WAH is
+switched on, the same pedal is an input volume pedal.
 
 ### Add a capture model
 

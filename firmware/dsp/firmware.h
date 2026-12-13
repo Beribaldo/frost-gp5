@@ -405,6 +405,30 @@ static const unsigned frost_bench_mute=1;
 #endif
 /* Stage 2b global input gain (linear; the audio path glides to the target). */
 static float frost_in_gain=1.0f,frost_in_gain_target=1.0f;
+/* Expression pedal input volume (expression_wire.h kind 2): pedal position 0..1 (target,
+ * written by the command), the ramp toward it, its step per block and the blocks since
+ * the target last changed. Set in fw_init (LARGE is zeroed at start-up). */
+typedef struct {float target,last,ramp,step,blocks;} FrostExprVolume;
+#ifdef GP5_LARGE
+static FrostExprVolume frost_expr_volume GP5_LARGE;
+#else
+static FrostExprVolume frost_expr_volume;
+#endif
+#define FROST_EXPR_RAMP_MIN 4.0f    /* blocks: ~6 ms */
+#define FROST_EXPR_RAMP_MAX 28.0f   /* blocks: ~41 ms */
+/* Once per block. Like the WAH position (effects/wah/wah.c), a 7-bit pedal arrives as
+ * steps at irregular times, so each new position starts a straight ramp lasting as long
+ * as it took to arrive (6..41 ms): a swell is a continuous motion, not a staircase. The
+ * input gain glide in fw_process then rounds the corners. Square taper, 1 = unity. */
+FROST_LARGE_ONLY FROST_NOINLINE static float frost_expr_volume_gain(void)
+{
+    FrostExprVolume *v=&frost_expr_volume;float t=v->target,r;
+    if(t!=v->last){v->step=(t-v->ramp)/(v->blocks<FROST_EXPR_RAMP_MIN?FROST_EXPR_RAMP_MIN:v->blocks);v->last=t;v->blocks=0.0f;}
+    if(v->blocks<FROST_EXPR_RAMP_MAX)v->blocks+=1.0f;
+    r=v->ramp+v->step;
+    if((v->step>0.0f && r>=t) || (v->step<0.0f && r<=t)){r=t;v->step=0.0f;}
+    v->ramp=r;return r*r;
+}
 static int32_t frost_global_gain_ddb;static uint32_t frost_global_mode;
 static float frost_bypass_mix;
 /* Continue the chain/IR transport while crossfading to dry. Tuner and numeric
@@ -435,6 +459,7 @@ FROST_XCODE_TAIL FROST_NOINLINE void frost_ovl_init(void)
 FROST_COLD static void fw_init(void)
 {
     frost_bypass_mix=0.0f;frost_global_eq_init();
+    frost_expr_volume.target=frost_expr_volume.last=frost_expr_volume.ramp=1.0f;frost_expr_volume.step=0.0f;frost_expr_volume.blocks=FROST_EXPR_RAMP_MAX;
     frost_in_gain=frost_in_gain_target=1.0f;frost_global_gain_ddb=0;frost_global_mode=0;frost_stereo_output=0;frost_tuner_stop(&frost_tuner);
     frost_ir_file_init();
     frost_ir_bypass=0;frost_ir_bypass_pending=2u;
@@ -502,16 +527,19 @@ FROST_COLD static void fw_init(void)
 #endif
 FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_process(const int32_t *in,int32_t *left,int32_t *right)
 {
-    float dry[GP5_BLOCK],wet[GP5_BLOCK],side[GP5_BLOCK],g=frost_in_gain;unsigned i;
+    float dry[GP5_BLOCK],wet[GP5_BLOCK],side[GP5_BLOCK],g=frost_in_gain,dg=0.0f,target=frost_expr_volume_gain();unsigned i;
     unsigned recall=frost_chain.recall_token,phase=frost_chain.transition,position=frost_chain.fade_position;
     frost_side=side;   /* beta.14: this block's stereo side signal (engine/stereo.h) */
-    if(g!=frost_in_gain_target){float d=frost_in_gain_target-g;g=d<1e-4f && d>-1e-4f?frost_in_gain_target:g+0.25f*d;frost_in_gain=g;}
+    /* The tuner (output muted anyway) hears the full input, so it works with the pedal at heel. */
+    target=frost_in_gain_target*(frost_tuner.active?1.0f:target);
+    /* Glide toward the target, ramped across the block (an expression volume sweep must not step). */
+    if(g!=target){float d=target-g,g1=d<1e-4f && d>-1e-4f?target:g+0.25f*d;dg=(g1-g)*(1.0f/(float)GP5_BLOCK);frost_in_gain=g1;}
     for(i=0;i<GP5_BLOCK;++i){
         float input=frost_input_sample(&frost_input_meter,in[i]);
 #ifdef FROST_AUDIO_ADC
-        dry[i]=input*g;++sample_number;
+        g+=dg;dry[i]=input*g;++sample_number;
 #else
-        (void)input;dry[i]=(float)((int)((sample_number++)&255u)-128)*0.001f;
+        (void)input;(void)dg;dry[i]=(float)((int)((sample_number++)&255u)-128)*0.001f;
 #endif
     }
     /* Nonzero fault counter = silent. The guarded core returns independently of
@@ -654,11 +682,13 @@ FROST_LARGE_ONLY FROST_NOINLINE void frost_route_write_large(const uint8_t *p,ui
 static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 {
     unsigned i,b;
-    if(cmd==FROST_EXPRESSION_COMMAND){   /* expression pedal for WAH: store only (expression_wire.h) */
+    if(cmd==FROST_EXPRESSION_COMMAND){   /* expression pedal (WAH position or input volume): store only (expression_wire.h) */
         uint8_t reply[FROST_EXPRESSION_REPLY_BYTES]={0x52,0x7f,FROST_EXPRESSION_REPLY_BYTES,0};uint32_t status=FROST_SLOT_BAD_FRAME;
-        if(p && n==FROST_EXPRESSION_REQUEST_BYTES && p[0]==0x52 && p[1]==0x7f && p[2]==FROST_EXPRESSION_REQUEST_BYTES && !p[3] && gp5_get32(p+4)==1u){
+        uint32_t kind=p && n==FROST_EXPRESSION_REQUEST_BYTES?gp5_get32(p+4):0u;
+        if(p && n==FROST_EXPRESSION_REQUEST_BYTES && p[0]==0x52 && p[1]==0x7f && p[2]==FROST_EXPRESSION_REQUEST_BYTES && !p[3] && (kind==1u || kind==2u)){
             uint32_t v=gp5_get32(p+8);
-            if(v<=127u){frost_expression_q=v+1u;status=FROST_SLOT_APPLIED;}else status=FROST_SLOT_BAD_VALUE;
+            if(v>127u)status=FROST_SLOT_BAD_VALUE;
+            else {if(kind==1u)frost_expression_q=v+1u;else frost_expr_volume.target=(float)v*(1.0f/127.0f);status=FROST_SLOT_APPLIED;}
         }
         for(b=0;b<4;++b)reply[4+b]=(uint8_t)(status>>(8*b));
         gp5_reply(reply,sizeof reply);return 1;
