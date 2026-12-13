@@ -116,9 +116,42 @@ into Valeton presets by changing firmware.
 | File rejected | Extract the ZIP and select its GP-5 `.bin`; copy/download again if corrupted |
 | Old website information | Hard reload with Ctrl+Shift+R and select the file again |
 | Interrupted update | Use the factory update-mode procedure above |
-| "Refused the erase" (error code 01) every time, nothing written | Unplug and reconnect: the pedal keeps its current firmware. If Valeton's own updater also fails (Valeton Suite stays at 0 %), see [DSP updater fault](#dsp-updater-fault) |
+| "Reached the pedal damaged" (error code 01), nothing written | Unplug and reconnect: the pedal keeps its current firmware. This is not the DSP updater fault: see [Error code 01](#error-code-01) |
 | "Did not answer the erase" (no answer), nothing written | Unplug and reconnect, then retry with another data cable, no hub and other MIDI applications closed. If it happens every time, see [DSP updater fault](#dsp-updater-fault) |
 | Transfer finished, reconnect failed | Check the pedal, reconnect USB and reload before considering another update |
+
+## Error code 01
+
+The install may stop at the erase of the first DSP section (`dsp`) with
+**error code 01**, before anything is written. Error 01 means the pedal
+received a **damaged** message. It is not the DSP updater fault below: a
+pedal with that fault does not answer at all.
+
+The likely cause is Windows 11. Since updates in early 2026 (KB5074105,
+KB5077181), Windows may split a long MIDI message over several USB packets.
+The pedal's update mode reads each packet as a whole message, so it refuses
+the pieces. Valeton Suite can fail the same way. Microsoft tracks this in
+[microsoft/MIDI #944](https://github.com/microsoft/MIDI/issues/944), where
+owners of other Valeton pedals fixed it by changing the driver:
+
+1. Connect the pedal and open **Device Manager**.
+2. Under **Sound, video and game controllers**, right-click the GP-5's MIDI
+   entry and choose **Update driver**.
+3. Choose **Browse my computer for drivers**, then **Let me pick from a list
+   of available drivers on my computer**.
+4. Choose **USB Audio Device** instead of **UsbMidi2-ACX**. If it is not
+   listed, clear **Show compatible hardware**.
+5. Put the pedal in update mode (hold the footswitch and PARA while you
+   connect it) and check its entry again: Windows may list the pedal
+   separately in update mode.
+6. Install again.
+
+Windows may switch back to the other driver after an update. Installing from
+a Mac, Linux or Windows 10 avoids the problem. On any system, connect the
+pedal directly (no hub) and try another cable, port or computer if it
+persists. These steps come from the OpenGP5 project's
+[known limits](https://opengp5.github.io/docs/platform/known-limits/#windows-11-error-code-01)
+and have not yet been confirmed on a GP-5; please report how they went.
 
 ## DSP updater fault
 
@@ -129,8 +162,10 @@ the pedal, not of Frost, and it was found and fixed by the OpenGP5 project.
 **Symptoms** (all of them):
 
 - The install stops at the erase of the first DSP section (`dsp`), before
-  anything is written: "refused the erase" or "did not answer the erase".
-- It happens every time, with every tool. Valeton Suite stays at 0 %.
+  anything is written: "did not answer the erase" (no answer). Error code
+  01 is a different problem: see [Error code 01](#error-code-01).
+- It happens every time, with every tool and every computer. Valeton Suite
+  stays at 0 %.
 - Unplugging and reconnecting the pedal starts its current firmware again.
 
 **Fix:** follow OpenGP5's [J7 recovery](https://opengp5.github.io/docs/platform/j7-recovery/).

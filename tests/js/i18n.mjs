@@ -105,9 +105,10 @@ const flasher = await import(new URL('flasher/gp5flash.js', root));
 for (const line of ['The pedal is running the stock firmware; asking it to restart into update mode.',
   'dsp (0x63): erasing, then 49992 bytes in 2632 packets',
   'The pedal stopped acknowledging at the erase of the dsp section (error code 01).',
-  'Nothing was written: unplug the pedal and plug it back in, and it runs its current firmware. The pedal refused the erase. ' +
-  'If this happens every time, Valeton\'s own updater included, the pedal most likely has the known GP-5 DSP updater fault. ' +
-  'It can be fixed with a USB debug adapter: see "DSP updater fault" in the Installation Guide.',
+  'Nothing was written: unplug the pedal and plug it back in, and it runs its current firmware. The erase request reached ' +
+  'the pedal damaged; this is not the DSP updater fault. On Windows 11, switch the pedal\'s MIDI driver to "USB Audio Device" ' +
+  'in Device Manager and try again. On any system, connect without a hub, or try another cable, port or computer. ' +
+  'See "Error code 01" in the Installation Guide.',
   ...flasher.RECOVERY.split('\n')]) assert.notEqual(pt(line), null, `installer line left in English: ${line}`);
 assert.equal(pt('The pedal stopped acknowledging at the erase of the dsp section (error code 01).'),
   'O pedal parou de confirmar no apagamento da seção dsp (código de erro 01).');
