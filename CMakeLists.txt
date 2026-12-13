@@ -40,6 +40,17 @@ add_library(frost_dsp STATIC
   effects/shimmer/shimmer.c
   effects/tape_sat/tape_sat.c
   effects/freeze/freeze.c
+  effects/reverse/reverse.c
+  effects/dualecho/dualecho.c
+  effects/octavia/octavia.c
+  effects/slicer/slicer.c
+  effects/opto/opto.c
+  effects/lofi/lofi.c
+  effects/verbity2/verbity2.c
+  effects/duckverb/duckverb.c
+  effects/clearcoat/clearcoat.c
+  effects/clipper/clipper.c
+  effects/doubler/doubler.c
   effects/foxx/foxx.c
   effects/tape/tape.c
   effects/vintage_fuzz/vintage_fuzz.c

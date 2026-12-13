@@ -296,6 +296,7 @@ API int ge_global(unsigned field){int v[]={globals.in_gain_db,(int)globals.out_l
 API int ge_dsp_global(unsigned field){int v[]={(int)(frost_in_gain_target*1000.0f+0.5f),(int)frost_ir_bypass,(int)frost_global_mode,frost_global_gain_ddb};return field<4?v[field]:0;}
 API unsigned ge_settings_row(void){return settings_row;}
 API const char *ge_firmware_text(void){static char s[24];settings_value(SET_VERSION,s);return s;}
+API const char *ge_out_mode_text(void){static char s[24];settings_value(SET_OUT_MODE,s);return s;}
 API unsigned ge_current_preset(void){return current_preset;}
 API void ge_tick_draw(void){(void)fw_draw(0,0);}
 /* Stage 2c tuner */
@@ -328,11 +329,14 @@ API const char *ge_firmware_name(void){static char s[24];settings_value(SET_FIRM
 
 #ifdef FROST_TEST_USB_MONITOR
 API unsigned ge_bluetooth_saved(void){return globals.bluetooth;}
+API void ge_usb_rec_record(unsigned encoded);
 API unsigned ge_bluetooth_now(void){return host_bluetooth;}
 API unsigned ge_monitor_saved(void){return globals.direct_monitor;}
 API unsigned ge_monitor_now(void){return direct_monitor_now();}
 API void ge_monitor_override(unsigned on){gp5_usb_audio_set_direct((int)on);}
 API const char *ge_monitor_label(void){static char text[24];settings_value(SET_DIRECT_MONITOR,text);return text;}
+API unsigned ge_usb_rec(void){return globals.usb_rec;}
+API const char *ge_usb_rec_label(void){static char text[24];settings_value(SET_USB_REC,text);return text;}
 /* Simulate an older or corrupt-field record with a valid CRC. */
 static void ge_media_record(unsigned offset,unsigned encoded)
 {
@@ -343,6 +347,7 @@ static void ge_media_record(unsigned offset,unsigned encoded)
 }
 API void ge_monitor_record(unsigned encoded){ge_media_record(22,encoded);}
 API void ge_bluetooth_record(unsigned encoded){ge_media_record(23,encoded);}
+API void ge_usb_rec_record(unsigned encoded){ge_media_record(28,encoded);}
 #endif
 /* Plant a named IR (index 0..FROST_IR_SLOTS-1) or NAM model (index 0..FROST_FCM_MODELS-1) record in the simulated flash, keeping the
  * other records of its group; the name is the record's first 16 bytes, the record CRCs are valid. 1 = written. */

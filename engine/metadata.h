@@ -28,6 +28,20 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_SHIMMER,   /* effects/shimmer: shimmer reverb, the tail climbs an octave (delay ring) */
        FROST_TAPESAT,   /* effects/tape_sat: tape saturation colour, its own state (no delay ring) */
        FROST_FREEZE,    /* effects/freeze: holds the guitar as a sustained pad (delay ring) */
+       FROST_REVERSE,   /* effects/reverse: reverse reverb, each note swells up and stops (delay ring) */
+       FROST_LOFI,      /* effects/lofi: lo-fi tape reverb, wow, flutter and saturation in the loop (delay ring) */
+       FROST_VERBITY2,  /* effects/verbity2: Airwindows Verbity2 port, 5x5 Householder FDN (delay ring) */
+       FROST_DUCKVERB,  /* effects/duckverb: ducking hall reverb, ducks while you play (delay ring) */
+       FROST_CLEARCOAT, /* effects/clearcoat: Airwindows ClearCoat port, short studio room, 16-line Householder network (delay ring) */
+       FROST_CLIPPER,   /* effects/clipper: TANH / CLIP / HEAVY clipper distortion, its own state */
+       FROST_DOUBLER,   /* effects/doubler: a second guitar, randomly drifting copy (modulation ring) */
+       FROST_LINESEL,   /* effects/linesel: OFF sends the signal straight to the output, past the blocks after it */
+       FROST_RAINSEL,   /* effects/rainsel: the clean guitar (OFF), or a blend of it with the blocks before (ON) */
+       FROST_DUALECHO,  /* effects/dualecho: two parallel echoes, A left and B right (delay ring) */
+       FROST_OCTAVIA,   /* effects/octavia: octave-up fuzz */
+       FROST_SLICER,    /* effects/slicer: tremolo in rhythmic patterns */
+       FROST_OPTO,      /* effects/opto: optical studio compressor */
+       FROST_SPLIT,     /* effects/split: path A so far, path B again from the clean guitar, summed later */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 8 };
 /* Original layout: nine types with at most three parameters. Version-1 preset
@@ -66,8 +80,8 @@ FROST_META_INLINE unsigned frost_type_workspace(unsigned type)
 {
     switch(type){
     case FROST_IR:return FROST_WORKSPACE_IR;
-    case FROST_DELAY:case FROST_DD3:case FROST_DM2:case FROST_TAPE:case FROST_PINGPONG:case FROST_SHIMMER:case FROST_FREEZE:return FROST_WORKSPACE_DELAY;
-    case FROST_CHORUS:case FROST_FLANGER:case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_POG:case FROST_FCM:case FROST_DROP:
+    case FROST_DELAY:case FROST_DD3:case FROST_DM2:case FROST_TAPE:case FROST_PINGPONG:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:return FROST_WORKSPACE_DELAY;
+    case FROST_CHORUS:case FROST_FLANGER:case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_POG:case FROST_FCM:case FROST_DROP:case FROST_DOUBLER:
         return FROST_WORKSPACE_MODULATION;
     case FROST_REVERB:case FROST_RV6:case FROST_SPRING:return FROST_WORKSPACE_REVERB;
     default:return FROST_WORKSPACE_NONE;
@@ -122,6 +136,13 @@ typedef struct {
 #define FROST_PARAM_REVERB_DECAY(X) X("DECAY","DECAY","",0,950,25,750,1000,0.0f,0.95f,0.75f)
 #define FROST_PARAM_REVERB_DAMP(X) X("DAMP","DAMP","",0,1000,25,500,1000,0.0f,1.0f,0.5f)
 #define FROST_PARAM_REVERB_MIX(X) X("MIX","MIX","",0,1000,25,250,1000,0.0f,1.0f,0.25f)
+/* QUALITY: 0 = STD (half-rate FDN, about half the DSP), 1 = HQ (full-rate
+ * FDN). Stepped, stored in the slot's fourth parameter float; presets
+ * written before this parameter existed store 0 there, so they load STD
+ * with DECAY/DAMP/MIX untouched. The named-macro plumbing below gives it
+ * the STEPPED DSP flag and the STD/HQ control labels like library
+ * switches (FROST_SWITCH in engine/library.h). */
+#define FROST_PARAM_REVERB_QUALITY(X) X("QUALITY","QUALITY","",0,1,1,0,1,0.0f,1.0f,0.0f)
 /* Diagnostic asset control: not an IR DSP parameter or a cabinet selector. */
 #define FROST_DIAGNOSTIC_TAPS(X) X("TAPS","TAPS","",16,512,16,128,1,16.0f,512.0f,128.0f)
 #define FROST_PARAM_ENABLE(X) X("ENABLE","ENABLE","",0,1,1,1,1,0.0f,1.0f,1.0f)
@@ -134,7 +155,7 @@ typedef struct {
 #define FROST_DELAY_PARAMETERS(X) FROST_PARAM_DELAY_TIME(X),FROST_PARAM_DELAY_FEEDBACK(X),FROST_PARAM_DELAY_MIX(X)
 #define FROST_CHORUS_PARAMETERS(X) FROST_PARAM_CHORUS_RATE(X),FROST_PARAM_MOD_DEPTH(X),FROST_PARAM_CHORUS_MIX(X)
 #define FROST_FLANGER_PARAMETERS(X) FROST_PARAM_FLANGER_RATE(X),FROST_PARAM_MOD_DEPTH(X),FROST_PARAM_FLANGER_REGEN(X)
-#define FROST_REVERB_PARAMETERS(X) FROST_PARAM_REVERB_DECAY(X),FROST_PARAM_REVERB_DAMP(X),FROST_PARAM_REVERB_MIX(X)
+#define FROST_REVERB_PARAMETERS(X) FROST_PARAM_REVERB_DECAY(X),FROST_PARAM_REVERB_DAMP(X),FROST_PARAM_REVERB_MIX(X),FROST_PARAM_REVERB_QUALITY(X)
 #define FROST_PARAMETER_DSP(name,label,unit,lo,hi,step,initial,scale,dlo,dhi,dinitial) \
     {name,dlo,dhi,dinitial,0u}
 #define FROST_PARAMETER_CONTROL(name,label,unit,lo,hi,step,initial,scale,dlo,dhi,dinitial) \
@@ -157,6 +178,7 @@ typedef struct {
 #define FROST_CHORUS_TITLE "MONO CHORUS"
 #define FROST_FLANGER_TITLE "MONO FLANGER"
 #define FROST_REVERB_TITLE "MONO REVERB"
+static const char *const frost_labels_reverb_quality[]={"STD","HQ"};
 #define FROST_GAIN_PARAMETER_COUNT 1u
 #define FROST_GATE_PARAMETER_COUNT 1u
 #define FROST_EQ_PARAMETER_COUNT 3u
@@ -165,5 +187,5 @@ typedef struct {
 #define FROST_DELAY_PARAMETER_COUNT 3u
 #define FROST_CHORUS_PARAMETER_COUNT 3u
 #define FROST_FLANGER_PARAMETER_COUNT 3u
-#define FROST_REVERB_PARAMETER_COUNT 3u
+#define FROST_REVERB_PARAMETER_COUNT 4u
 #endif

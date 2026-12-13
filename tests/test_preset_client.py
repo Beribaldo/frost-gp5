@@ -111,7 +111,7 @@ class PresetClientTests(unittest.TestCase):
         budget=c.ge_load_default()
         self.assertLessEqual(est([30,45,3,20]),budget)
         self.assertGreater(est([33,28,13,45]),budget)
-        self.assertGreater(est([33,28,13,45])/278494,1.1)
+        self.assertGreater(est([33,28,13,45])/278494,1.0)                                 # OCTAVE 145,500 -> 119,400 (2026-12-11)
         for row in json.loads((ROOT/'presets/factory.json').read_text())['presets']:
             self.assertLessEqual(est([b['type'] for b in row['chain']]),budget,row['name'])
             self.assertLessEqual(est_modes(row['chain']),budget,row['name'])          # beta.10: SPACE costed by its MODE
@@ -141,12 +141,10 @@ class PresetClientTests(unittest.TestCase):
             v=list(live);v[i]=dict(type=t,params={} if mode is None else {'MODE':mode});return est_modes(v)
         for t in (11,10,14,15,56,62,64):self.assertLessEqual(swap(2,t),budget,t)        # KLON BD-2 DS-1 RAT MUFF YELLOW SAW (<= 229.8k)
         for t in (13,63,65):self.assertLessEqual(swap(2,t),budget,t)                     # round 2: OBSESS MEGA BLAST block entries (215-221k measured)
-        self.assertLessEqual(swap(7,42),budget);self.assertGreater(swap(7,18),budget)      # round 2: TAPE fits (207.7k); BBD estimate 230.5k (223.4k measured) still out
+        for t in (42,18):self.assertLessEqual(swap(7,t),budget,t)                         # round 2: TAPE fits (207.7k); BBD too since its echo path runs at half rate (2026-12-12)
         self.assertEqual(swap(7,42)-swap(7,17),28200-20100)
         self.assertLessEqual(swap(3,31),budget)                                           # EQ-7 block entry (222.0k measured)
         self.assertLessEqual(swap(8,19,2),budget)                                         # PLATE fits
-        # SHIMMER was refused here (251.8k); 2026-12-09 half-rate SHIMMER (56,000, pedal-measured 39.1k slot) fits (221.3k).
-        self.assertEqual(swap(8,19,4),221300);self.assertLessEqual(swap(8,19,4),budget)
     def test_space_mode_edit_is_refused_when_the_chain_would_not_fit(self):
         """beta.10: SPACE MODE costs 61-106k cycles (measured while playing). On a
         full chain a costlier MODE is refused with the DSP LIMIT popup and the
@@ -155,9 +153,9 @@ class PresetClientTests(unittest.TestCase):
         try:
             c.ge_load_budget(10**9)
             for slot,t in enumerate((57,49,3,17,19)):self.assertEqual(c.ge_type_change(slot,t),1);self.settle()
-            c.ge_load_budget(c.ge_load_chain()+5000)           # MODE 1 (default) fits, SHIMMER does not
+            c.ge_load_budget(c.ge_load_chain()+5000)           # MODE 1 (default) fits, MOD does not
             self.assertEqual(c.ge_value(4,3),1)
-            self.assertEqual(c.ge_queue(4,3,4),1);self.settle()
+            self.assertEqual(c.ge_queue(4,3,3),1);self.settle()
             self.assertEqual(c.ge_error(),5);self.assertEqual(c.ge_message(),b'DSP LIMIT');self.assertEqual(c.ge_value(4,3),1)
             self.draw();self.assertEqual(c.ge_popup(),2)
             self.assertEqual(c.ge_queue(4,3,0),1);self.settle();self.assertEqual(c.ge_value(4,3),0)   # ROOM: cheaper, accepted

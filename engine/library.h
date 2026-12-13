@@ -15,8 +15,11 @@
 static const char *const frost_labels_ts[]={"CLASSIC","BRIGHT"};
 static const char *const frost_labels_ocd[]={"LP","HP"};
 static const char *const frost_labels_onoff[]={"OFF","ON"};
+static const char *const frost_labels_clipper[]={"TANH","CLIP","HEAVY"};
+static const char *const frost_labels_slicer[]={"HALF","QUARTER","EIGHTH","16THS","GALLOP","REV GAL","OFFBEAT","TRESILLO","CLAVE","SYNCO","TRANCE","STUTTER"};
+static const char *const frost_labels_clearcoat[]={"96 ROOM","107 CLUB","135 CLUB","143 CLUB","166 CLUB","189 CLUB","225 CLUB","252 CLUB","255 CLUB","323 CLUB","427 THTR","470 THTR","606 THTR","643 THTR","809 HALL","984 HALL","1541 HALL"};   /* ClearCoat's seat counts */
 static const char *const frost_labels_dd3_foot[]={"BYPASS","HOLD"};
-static const char *const frost_labels_rv6[]={"ROOM","HALL","PLATE","MOD","SHIMMER"};
+static const char *const frost_labels_rv6[]={"ROOM","HALL","PLATE","MOD"};
 static const char *const frost_labels_p90[]={"SCRIPT","BLOCK"};
 static const char *const frost_labels_vibe[]={"CHORUS","VIBRATO"};
 static const char *const frost_labels_vb2[]={"LATCH","UNLATCH"};
@@ -25,7 +28,8 @@ static const char *const frost_labels_pickup[]={"SINGLE","HUMBKR"};
 static const char *const frost_labels_ns2[]={"REDUCE","MUTE"};
 static const char *const frost_labels_rotary[]={"SLOW","FAST"};
 static const char *const frost_labels_fcm_quality[]={"ENHANCED","STANDARD"};   /* 0 = 2x oversampled, 1 = 1x with ADAA (was 2X, LITE) */
-static const char *const frost_labels_shimmer_quality[]={"STD","HQ"};
+static const char *const frost_labels_shimmer_quality[]={"STD","HQ"};   /* SHIMMER, REVERSE */
+static const char *const frost_labels_tape_quality[]={"HQ","STD"};      /* TAPE: 0 = HQ, so presets saved before the switch keep their sound */
 static const char *const frost_labels_drop[]={"1/2 STEP","1 STEP","3/2 STEP","2 STEP","5/2 STEP","3 STEP"};
 #define FROST_KNOB(X,label,initial) X(label,"",0,100,1,initial,1,0u,0)
 #define FROST_SWITCH(X,label,hi,initial,names) X(label,"",0,hi,1,initial,1,FROST_PARAM_STEPPED,names)
@@ -43,10 +47,10 @@ static const char *const frost_labels_drop[]={"1/2 STEP","1 STEP","3/2 STEP","2 
 #define FROST_LIB_DD3(X) FROST_KNOB(X,"E.LEVEL",50),FROST_KNOB(X,"F.BACK",30),X("TIME","MS",13,800,5,320,1,0u,0), \
     FROST_SWITCH(X,"HOLD",1,0,frost_labels_onoff),FROST_SWITCH(X,"FOOT",1,0,frost_labels_dd3_foot),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
 #define FROST_LIB_DM2(X) X("RATE","MS",20,300,5,150,1,0u,0),FROST_KNOB(X,"ECHO",50),FROST_KNOB(X,"INTENS",40),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
-#define FROST_LIB_RV6(X) FROST_KNOB(X,"E.LEVEL",25),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"TIME",30),FROST_SWITCH(X,"MODE",4,1,frost_labels_rv6),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
+#define FROST_LIB_RV6(X) FROST_KNOB(X,"MIX",25),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"TIME",30),FROST_SWITCH(X,"MODE",3,1,frost_labels_rv6),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
 #define FROST_LIB_SPRING(X) FROST_KNOB(X,"DWELL",40),FROST_KNOB(X,"MIX",20),FROST_KNOB(X,"TONE",60),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
 #define FROST_LIB_PHASE90(X) FROST_RATE(X,"SPEED",10,1000,50),FROST_SWITCH(X,"VOICE",1,0,frost_labels_p90)
-#define FROST_LIB_CE2(X) FROST_RATE(X,"RATE",10,800,80),FROST_KNOB(X,"DEPTH",50)
+#define FROST_LIB_CE2(X) FROST_RATE(X,"RATE",10,800,80),FROST_KNOB(X,"DEPTH",50),FROST_KNOB(X,"MIX",50)
 #define FROST_LIB_MISTRESS(X) FROST_RATE(X,"RATE",2,200,20),FROST_KNOB(X,"RANGE",50),FROST_KNOB(X,"COLOR",50),FROST_SWITCH(X,"MATRIX",1,0,frost_labels_onoff)
 #define FROST_LIB_M117(X) FROST_KNOB(X,"MANUAL",50),FROST_KNOB(X,"WIDTH",50),FROST_RATE(X,"SPEED",5,500,30),FROST_KNOB(X,"REGEN",50)
 #define FROST_LIB_UNIVIBE(X) FROST_RATE(X,"SPEED",30,1000,150),FROST_KNOB(X,"INTENS",70),FROST_SWITCH(X,"MODE",1,0,frost_labels_vibe),FROST_KNOB(X,"VOLUME",50)
@@ -90,12 +94,48 @@ static const char *const frost_labels_fz2[]={"BOOST","I","II"};
 /* effects/bass: SUB is the octave below, DRY the guitar itself; LEVEL 50 = unity. */
 #define FROST_LIB_BASS(X) FROST_KNOB(X,"SUB",100),FROST_KNOB(X,"DRY",0),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"LEVEL",50)
 #define FROST_LIB_SHIMMER(X) FROST_KNOB(X,"DECAY",60),FROST_KNOB(X,"SHIMMER",50),FROST_KNOB(X,"MIX",35),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"SIZE",80),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_shimmer_quality)
+/* effects/dualecho: two parallel echoes, stereo A left / B right. TIME in ms (HQ stops at 500),
+ * each line its own F.BACK; QUALITY after TAIL (0 STD 11,025 Hz, 1 HQ 22,050 Hz). */
+#define FROST_LIB_DUALECHO(X) X("TIME A","MS",20,1000,5,375,1,0u,0),X("TIME B","MS",20,1000,5,500,1,0u,0),FROST_KNOB(X,"FBACK A",35),FROST_KNOB(X,"FBACK B",35),FROST_KNOB(X,"TONE",60),FROST_KNOB(X,"MIX",35),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_shimmer_quality)
+/* effects/octavia: DRIVE into the clipper, OCTAVE plain fuzz .. rectified guitar, TONE low-pass 800 Hz .. 9 kHz, LEVEL 50 = unity. */
+#define FROST_LIB_OCTAVIA(X) FROST_KNOB(X,"DRIVE",60),FROST_KNOB(X,"OCTAVE",70),FROST_KNOB(X,"TONE",60),FROST_KNOB(X,"LEVEL",50)
+/* effects/slicer: RATE in beats a second (2.00 = 120 BPM; tap tempo sets it like the other modulation rates), WIDTH in STEREO only. */
+#define FROST_LIB_SLICER(X) FROST_SWITCH(X,"PATTERN",11,2,frost_labels_slicer),FROST_RATE(X,"RATE",50,500,200),FROST_KNOB(X,"DEPTH",100),FROST_KNOB(X,"SHAPE",25),FROST_KNOB(X,"WIDTH",0)
+/* effects/opto: PEAK reduction, GAIN make-up in dB, MIX parallel, WARMTH output stage colour. */
+#define FROST_LIB_OPTO(X) FROST_KNOB(X,"PEAK",50),X("GAIN","DB",-60,180,5,40,10,0u,0),FROST_KNOB(X,"MIX",100),FROST_KNOB(X,"WARMTH",20)
 /* effects/tape_sat: a tape-recording colour, not an echo. DRIVE record gain,
  * BIAS even-harmonic warmth (100 = symmetric), TONE gap-loss brightness,
  * MIX dry/tape, LEVEL 50 = unity. */
-/* effects/freeze: HOLD freezes the last 186 ms as a pad; RISE 10 ms .. 2 s, FALL 20 ms .. 4 s,
- * TONE the pad's low-pass (800 Hz .. 16 kHz), LEVEL the pad over the dry guitar (always at unity). */
-#define FROST_LIB_FREEZE(X) FROST_SWITCH(X,"HOLD",1,0,frost_labels_onoff),FROST_KNOB(X,"RISE",25),FROST_KNOB(X,"FALL",40),FROST_KNOB(X,"TONE",65),FROST_KNOB(X,"LEVEL",60),FROST_SWITCH(X,"FOOT",2,1,frost_labels_freeze_foot)
+/* effects/freeze: HOLD freezes 186 ms of the guitar as a pad; RISE 10 ms .. 2 s, FALL 20 ms .. 4 s,
+ * TONE the pad's low-pass (800 Hz .. 16 kHz), LEVEL the pad over the dry guitar (always at unity),
+ * STACK adds the sounding pad into the next freeze. */
+#define FROST_LIB_FREEZE(X) FROST_SWITCH(X,"HOLD",1,0,frost_labels_onoff),FROST_KNOB(X,"RISE",25),FROST_KNOB(X,"FALL",40),FROST_KNOB(X,"TONE",65),FROST_KNOB(X,"LEVEL",60),FROST_SWITCH(X,"FOOT",2,1,frost_labels_freeze_foot),FROST_SWITCH(X,"STACK",1,0,frost_labels_onoff)
+/* effects/reverse: TIME the swell's length (ms), SHAPE from a gated reverb (0) to the reverse
+ * swell (100), MIX dry / wash, TONE the wash's low-pass (1 .. 9 kHz). */
+#define FROST_LIB_REVERSE(X) X("TIME","MS",100,700,5,400,1,0u,0),FROST_KNOB(X,"SHAPE",75),FROST_KNOB(X,"MIX",50),FROST_KNOB(X,"TONE",60),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_shimmer_quality)
+/* effects/lofi: DECAY tank gain, WEAR wow / flutter / saturation / hiss, TONE the tape's top
+ * (700 Hz .. 4.2 kHz), MIX dry / wet, SIZE the four lines (55 .. 100 %); TAIL last (engine). */
+#define FROST_LIB_LOFI(X) FROST_KNOB(X,"DECAY",55),FROST_KNOB(X,"WEAR",45),FROST_KNOB(X,"TONE",45),FROST_KNOB(X,"MIX",35),FROST_KNOB(X,"SIZE",70),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_shimmer_quality)
+/* effects/verbity2: Airwindows Verbity2 port (MIT). SIZE room size, DECAY
+ * regeneration, TONE brightness (original Darkness inverted), MIX crossfade. */
+#define FROST_LIB_VERBITY2(X) FROST_KNOB(X,"SIZE",50),FROST_KNOB(X,"DECAY",50),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"MIX",35),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_tape_quality)
+/* effects/duckverb: DECAY the hall's RT60 (0.4 .. 12.8 s), TONE its damping (1.2 .. 11.8 kHz),
+ * DUCK how far the wet drops while you play (100 = -22 dB, never muted), RELEASE how slowly it
+ * blooms back (60 ms .. 1.5 s), MIX dry / wet; TAIL last (engine). */
+#define FROST_LIB_DUCKVERB(X) FROST_KNOB(X,"DECAY",60),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"DUCK",70),FROST_KNOB(X,"RELEASE",40),FROST_KNOB(X,"MIX",40),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
+/* effects/clearcoat: Airwindows ClearCoat port (MIT). SELECT one of the original's 17 rooms (96 seat room
+ * .. 1541 seat hall, 5..203 ms), MIX full crossfade; TAIL last (engine). */
+/* effects/clipper: DRIVE 0..36 dB (HEAVY +12), TONE low-pass 1.5..12 kHz, LEVEL (50 = unity), TYPE. */
+/* effects/linesel: levels of the two ways out, 100 = unity. */
+#define FROST_LIB_LINESEL(X) X("FX LEVEL","",0,150,1,100,1,0u,0),X("OUT LEVEL","",0,150,1,100,1,0u,0)
+/* effects/rainsel: levels of the clean guitar and of the blocks before it, 100 = unity. 50 + 50: no jump when switched. */
+#define FROST_LIB_RAINSEL(X) X("DRY","",0,150,1,50,1,0u,0),X("WET","",0,150,1,50,1,0u,0)
+/* effects/split: levels of the two paths, 100 = unity; 50 + 50: in STEREO with WIDTH 100 each side plays at unity. */
+#define FROST_LIB_SPLIT(X) X("AMP A","",0,150,1,50,1,0u,0),X("AMP B","",0,150,1,50,1,0u,0),FROST_KNOB(X,"WIDTH",100)
+/* effects/doubler: TIGHT (10..16 .. 10..40 ms), DETUNE (1..8 cents of drift), MIX (constant power), WIDTH (STEREO). */
+#define FROST_LIB_DOUBLER(X) FROST_KNOB(X,"TIGHT",40),FROST_KNOB(X,"DETUNE",40),FROST_KNOB(X,"MIX",50),FROST_KNOB(X,"WIDTH",100)
+#define FROST_LIB_CLIPPER(X) FROST_KNOB(X,"DRIVE",50),FROST_KNOB(X,"TONE",60),FROST_KNOB(X,"LEVEL",50),FROST_SWITCH(X,"TYPE",2,0,frost_labels_clipper)
+#define FROST_LIB_CLEARCOAT(X) FROST_SWITCH(X,"SELECT",16,8,frost_labels_clearcoat),FROST_KNOB(X,"MIX",35),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_shimmer_quality)
 #define FROST_LIB_TAPESAT(X) FROST_KNOB(X,"DRIVE",40),FROST_KNOB(X,"BIAS",50),FROST_KNOB(X,"TONE",60),FROST_KNOB(X,"MIX",100),FROST_KNOB(X,"LEVEL",50)
 #define FROST_LIB_WAH(X) FROST_KNOB(X,"PEDAL",50),FROST_KNOB(X,"Q",50),FROST_KNOB(X,"LEVEL",50),FROST_SWITCH(X,"EXP",1,1,frost_labels_onoff)
 #define FROST_LIB_FZ2(X) FROST_KNOB(X,"GAIN",60),FROST_KNOB(X,"BASS",50),FROST_KNOB(X,"TREBLE",50),FROST_KNOB(X,"LEVEL",50),     FROST_SWITCH(X,"MODE",2,1,frost_labels_fz2)
@@ -120,7 +160,7 @@ static const char *const frost_labels_acoustic[]={"STANDARD","JUMBO","PIEZO","EN
 #define FROST_LIB_AUTOWAH(X) FROST_KNOB(X,"SENS",50),FROST_KNOB(X,"MANUAL",25),X("DECAY","MS",10,1000,10,250,1,0u,0),FROST_SWITCH(X,"MODE",4,0,frost_labels_aw3),FROST_SWITCH(X,"VOWEL 1",4,0,frost_labels_vowels),FROST_SWITCH(X,"VOWEL 2",4,3,frost_labels_vowels),FROST_RATE(X,"RATE",25,500,100),FROST_KNOB(X,"MIX",100)
 #define FROST_LIB_TREBLE_BOOST(X) FROST_KNOB(X,"BOOST",60),FROST_KNOB(X,"RANGE",80),FROST_KNOB(X,"LEVEL",50)
 #define FROST_LIB_FOXX(X) FROST_RATE(X,"SPEED",5,800,40),FROST_KNOB(X,"DEPTH",65),FROST_KNOB(X,"REGEN",20),FROST_SWITCH(X,"STAGES",1,1,frost_labels_foxx),FROST_KNOB(X,"MANUAL",50),FROST_SWITCH(X,"MODE",1,0,frost_labels_phase_mode),FROST_KNOB(X,"MIX",100)
-#define FROST_LIB_TAPE(X) X("TIME","MS",20,800,5,350,1,0u,0),FROST_KNOB(X,"REPEAT",40),FROST_KNOB(X,"MIX",30),FROST_KNOB(X,"WOW",35),FROST_KNOB(X,"AGE",40),FROST_KNOB(X,"DRIVE",30),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
+#define FROST_LIB_TAPE(X) X("TIME","MS",20,800,5,350,1,0u,0),FROST_KNOB(X,"REPEAT",40),FROST_KNOB(X,"MIX",30),FROST_KNOB(X,"WOW",35),FROST_KNOB(X,"AGE",40),FROST_KNOB(X,"DRIVE",30),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff),FROST_SWITCH(X,"QUALITY",1,0,frost_labels_tape_quality)
 #define FROST_LIB_VINTAGE_FUZZ(X) FROST_KNOB(X,"FUZZ",65),FROST_KNOB(X,"VOL",50),FROST_KNOB(X,"BIAS",50)
 #define FROST_LIB_ACOUSTIC(X) FROST_KNOB(X,"BODY",50),FROST_KNOB(X,"TOP",60),FROST_SWITCH(X,"MODE",3,0,frost_labels_acoustic),FROST_KNOB(X,"MIX",100),FROST_KNOB(X,"LEVEL",50)
 #define FROST_AMP_CONTROLS(X,detail,gain,master,level) FROST_KNOB(X,"GAIN",gain),FROST_KNOB(X,"BASS",50),FROST_KNOB(X,"MID",50),FROST_KNOB(X,"TREBLE",50),FROST_KNOB(X,detail,50),FROST_KNOB(X,"MASTER",master),FROST_KNOB(X,"LEVEL",level)
@@ -153,7 +193,7 @@ enum { FROST_CATEGORY_OVERDRIVE, FROST_CATEGORY_DISTORTION, FROST_CATEGORY_DELAY
     M(FROST_DISTPLUS,"PLUS","PLUS DISTORTION",FROST_LIB_DISTPLUS,FROST_CATEGORY_DISTORTION) \
     M(FROST_DD3,"DIGI","DIGITAL DELAY",FROST_LIB_DD3,FROST_CATEGORY_DELAY) \
     M(FROST_DM2,"BBD","BUCKET BRIGADE DELAY",FROST_LIB_DM2,FROST_CATEGORY_DELAY) \
-    M(FROST_RV6,"SPACE","SPACE REVERB 5 MODES",FROST_LIB_RV6,FROST_CATEGORY_REVERB) \
+    M(FROST_RV6,"SPACE","SPACE REVERB 4 MODES",FROST_LIB_RV6,FROST_CATEGORY_REVERB) \
     M(FROST_SPRING,"SPRING","TUBE SPRING REVERB",FROST_LIB_SPRING,FROST_CATEGORY_REVERB) \
     M(FROST_PHASE90,"PHASE","SCRIPT PHASER",FROST_LIB_PHASE90,FROST_CATEGORY_MODULATION) \
     M(FROST_CE2,"WARM","WARM BBD CHORUS",FROST_LIB_CE2,FROST_CATEGORY_MODULATION) \
@@ -195,7 +235,7 @@ enum { FROST_CATEGORY_OVERDRIVE, FROST_CATEGORY_DISTORTION, FROST_CATEGORY_DELAY
     M(FROST_SWELL,"SWELL","VOLUME SWELL",FROST_LIB_SWELL,FROST_CATEGORY_DYNAMICS) \
     M(FROST_CALI_EQ,"CALIEQ","CALI 5-BAND EQ",FROST_LIB_CALI_EQ,FROST_CATEGORY_DYNAMICS) \
     M(FROST_PINGPONG,"PING","PING PONG DELAY",FROST_LIB_PINGPONG,FROST_CATEGORY_DELAY) \
-    M(FROST_SL100,"SL-100","SUPER LEAD 100",FROST_LIB_SL100,FROST_CATEGORY_AMP)     M(FROST_SD1,"YELLOW","SUPER YELLOW OD",FROST_LIB_SD1,FROST_CATEGORY_OVERDRIVE)     M(FROST_MT2,"MEGA","MEGA METAL DIST",FROST_LIB_MT2,FROST_CATEGORY_DISTORTION)     M(FROST_HM2,"SAW","SWEDISH SAW DIST",FROST_LIB_HM2,FROST_CATEGORY_DISTORTION)     M(FROST_FZ2,"BLAST","BLAST FUZZ",FROST_LIB_FZ2,FROST_CATEGORY_DISTORTION)     M(FROST_BASS,"BASS","BASS SIMULATOR",FROST_LIB_BASS,FROST_CATEGORY_PITCH)     M(FROST_WAH,"WAH","CLASSIC WAH",FROST_LIB_WAH,FROST_CATEGORY_MODULATION)     M(FROST_SHIMMER,"SHIMMER","SHIMMER REVERB",FROST_LIB_SHIMMER,FROST_CATEGORY_REVERB)     M(FROST_TAPESAT,"TAPESAT","TAPE SATURATOR",FROST_LIB_TAPESAT,FROST_CATEGORY_OVERDRIVE)     M(FROST_FREEZE,"FREEZE","FREEZE PAD",FROST_LIB_FREEZE,FROST_CATEGORY_REVERB)
+    M(FROST_SL100,"SL-100","SUPER LEAD 100",FROST_LIB_SL100,FROST_CATEGORY_AMP)     M(FROST_SD1,"YELLOW","SUPER YELLOW OD",FROST_LIB_SD1,FROST_CATEGORY_OVERDRIVE)     M(FROST_MT2,"MEGA","MEGA METAL DIST",FROST_LIB_MT2,FROST_CATEGORY_DISTORTION)     M(FROST_HM2,"SAW","SWEDISH SAW DIST",FROST_LIB_HM2,FROST_CATEGORY_DISTORTION)     M(FROST_FZ2,"BLAST","BLAST FUZZ",FROST_LIB_FZ2,FROST_CATEGORY_DISTORTION)     M(FROST_BASS,"BASS","BASS SIMULATOR",FROST_LIB_BASS,FROST_CATEGORY_PITCH)     M(FROST_WAH,"WAH","CLASSIC WAH",FROST_LIB_WAH,FROST_CATEGORY_MODULATION)     M(FROST_SHIMMER,"SHIMMER","SHIMMER REVERB",FROST_LIB_SHIMMER,FROST_CATEGORY_REVERB)     M(FROST_TAPESAT,"TAPESAT","TAPE SATURATOR",FROST_LIB_TAPESAT,FROST_CATEGORY_OVERDRIVE)     M(FROST_FREEZE,"FREEZE","FREEZE PAD",FROST_LIB_FREEZE,FROST_CATEGORY_REVERB)     M(FROST_REVERSE,"REVERSE","REVERSE REVERB",FROST_LIB_REVERSE,FROST_CATEGORY_REVERB)     M(FROST_LOFI,"LOFI","LOFI TAPE",FROST_LIB_LOFI,FROST_CATEGORY_REVERB)     M(FROST_VERBITY2,"VERBITY2","VERBITY2 REVERB",FROST_LIB_VERBITY2,FROST_CATEGORY_REVERB)     M(FROST_DUCKVERB,"DUCKVERB","DUCKING REVERB",FROST_LIB_DUCKVERB,FROST_CATEGORY_REVERB) M(FROST_CLEARCOAT,"CLEARCOAT","CLEARCOAT ROOM",FROST_LIB_CLEARCOAT,FROST_CATEGORY_REVERB) M(FROST_CLIPPER,"CLIPPER","CLIPPER DIST",FROST_LIB_CLIPPER,FROST_CATEGORY_DISTORTION) M(FROST_DOUBLER,"DOUBLER","GUITAR DOUBLER",FROST_LIB_DOUBLER,FROST_CATEGORY_MODULATION) M(FROST_LINESEL,"LINESEL","LINE SELECTOR",FROST_LIB_LINESEL,FROST_CATEGORY_UTILITY) M(FROST_RAINSEL,"RAINSEL","RAIN SELECTOR",FROST_LIB_RAINSEL,FROST_CATEGORY_UTILITY) M(FROST_DUALECHO,"DUALECHO","DUAL ECHO",FROST_LIB_DUALECHO,FROST_CATEGORY_DELAY) M(FROST_OCTAVIA,"OCTAVIA","OCTAVE UP FUZZ",FROST_LIB_OCTAVIA,FROST_CATEGORY_DISTORTION) M(FROST_SLICER,"SLICER","PATTERN SLICER",FROST_LIB_SLICER,FROST_CATEGORY_MODULATION) M(FROST_OPTO,"OPTO","OPTICAL COMPRESSOR",FROST_LIB_OPTO,FROST_CATEGORY_DYNAMICS)     M(FROST_SPLIT,"SPLIT","TWO AMP SPLIT",FROST_LIB_SPLIT,FROST_CATEGORY_UTILITY)
 
 static inline unsigned frost_type_category(unsigned type)
 {

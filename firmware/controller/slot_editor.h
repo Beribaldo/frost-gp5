@@ -63,6 +63,10 @@ static uint16_t effect_color(unsigned type){return category_color(frost_type_cat
 /* The letters on a lit block: white on the deep cobalt (DYNAMICS) and red (AMP), dark on the light colours. */
 static uint16_t category_ink(unsigned c){return c==5u || c==7u?INK:BG;}
 static uint16_t effect_ink(unsigned type){return category_ink(frost_type_category(type));}
+/* The selection ring: FOCUS blue, but white around the cobalt DYNAMICS/EQ blocks, where the blue ring vanished
+ * (2026-12-10, a tester's photo of the EQ picker). */
+static uint16_t category_focus(unsigned c){return c==5u?INK:FOCUS;}
+static uint16_t effect_focus(unsigned type){return type==FROST_EMPTY?FOCUS:category_focus(frost_type_category(type));}
 typedef FrostControlParameter Parameter;
 enum { CHAIN, PARAMETERS, VALUE, PRESETS, PRESET_CONFIRM, VIEW_RETIRED_5, VIEW_RETIRED_6 /* IR SOURCE picker, removed; numbers kept */, TYPE_CATEGORY, TYPE_MODEL,
        SETTINGS, SETTINGS_VALUE, SETTINGS_CONFIRM, PRESET_HOME, STOMP, TUNER, SETLIST_HOME,
@@ -78,7 +82,7 @@ static unsigned foot_down,foot_long,foot_pending,tuner_ref_dirty,tuner_ref_unloc
 static uint32_t foot_down_ms;
 static unsigned tuner_home;                      /* the home view to return to */
 /* Stage 2b: global settings menu, home screens, long press (docs/User%20Guide.md). */
-enum { SET_IN_GAIN, SET_OUT_LEVEL, SET_OUT_MODE, SET_CAB, SET_BRIGHT, SET_HOME, SET_HOLD, SET_VERSION, SET_RESET, SET_FACTORY, SET_EQ_BASS, SET_EQ_MIDDLE, SET_EQ_TREBLE, SET_TAP_NOTE, SET_TEMPO_LIGHT, SET_TAP_TEMPO, SET_TAP_TARGET, SET_BACK, SET_FOOTSWITCH, SET_FIRMWARE, SET_DIRECT_MONITOR, SET_BLUETOOTH, SET_LED_ON, SET_LED_OFF, SET_CHAIN, SET_LIST, SET_ROWS };
+enum { SET_IN_GAIN, SET_OUT_LEVEL, SET_OUT_MODE, SET_CAB, SET_BRIGHT, SET_HOME, SET_HOLD, SET_VERSION, SET_RESET, SET_FACTORY, SET_EQ_BASS, SET_EQ_MIDDLE, SET_EQ_TREBLE, SET_TAP_NOTE, SET_TEMPO_LIGHT, SET_TAP_TEMPO, SET_TAP_TARGET, SET_BACK, SET_FOOTSWITCH, SET_FIRMWARE, SET_DIRECT_MONITOR, SET_BLUETOOTH, SET_LED_ON, SET_LED_OFF, SET_CHAIN, SET_LIST, SET_USB_REC, SET_ROWS };
 #define FROST_LONG_PRESS_MS 700u
 #define FROST_HOME_RETURN_MS 15000u
 /* DISPLAY -> LED ON / LED OFF (global_settings.h FROST_LED_*): names on screen and colours (0..32 per channel).
@@ -95,11 +99,11 @@ enum { SE_AUDIO=32, SE_DISPLAY, SE_SYSTEM, SE_EQ, SE_TAP };
 static const uint8_t settings_menus[SM_MENUS][9]={
     {SE_AUDIO,SE_DISPLAY,SE_TAP,SE_SYSTEM,SET_BACK,255,255,255,255},
 #ifdef FROST_USB_AUDIO
-    {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_DIRECT_MONITOR,SET_BACK,255,255},
+    {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_DIRECT_MONITOR,SET_USB_REC,SET_BACK,255},
 #else
     {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_BACK,255,255,255},
 #endif
-    {SET_HOME,SET_LIST,SET_CHAIN,SET_BRIGHT,SET_HOLD,SET_FOOTSWITCH,SET_LED_ON,SET_LED_OFF,SET_BACK},
+    {SET_HOME,SET_CHAIN,SET_LIST,SET_BRIGHT,SET_HOLD,SET_FOOTSWITCH,SET_LED_ON,SET_LED_OFF,SET_BACK},
 #ifdef FROST_USB_AUDIO
     {SET_FIRMWARE,SET_VERSION,SET_BLUETOOTH,SET_RESET,SET_FACTORY,SET_BACK,255,255,255},
 #else
@@ -426,9 +430,10 @@ static void settings_value(unsigned row,char out[24])
     case SET_IN_GAIN:n=(unsigned)(globals.in_gain_db<0?-globals.in_gain_db:globals.in_gain_db);*q++=globals.in_gain_db<0?'-':'+';q=number(q,n);*q++=' ';*q++='D';*q++='B';*q=0;break;
     case SET_EQ_BASS:case SET_EQ_MIDDLE:case SET_EQ_TREBLE:{int db=globals.eq_db[row-SET_EQ_BASS];*q++=db<0?'-':'+';q=number(q,(unsigned)(db<0?-db:db));*q++=' ';*q++='D';*q++='B';*q=0;break;}
     case SET_OUT_LEVEL:q=number(q,globals.out_level);*q++='%';*q=0;break;
-    case SET_OUT_MODE:{const char *t=globals.out_mode?"STEREO":"MONO";while(*t)*q++=*t++;*q=0;break;}
+    case SET_OUT_MODE:{const char *t=globals.out_mode==2u?"BALANCED":globals.out_mode?"STEREO":"MONO";while(*t)*q++=*t++;*q=0;break;}
     case SET_CAB:{const char *t=globals.cab_override?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
     case SET_DIRECT_MONITOR:{const char *t=direct_monitor_now()?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
+    case SET_USB_REC:{const char *t=globals.usb_rec?"WET+DRY":"STEREO";while(*t)*q++=*t++;*q=0;break;}
     case SET_BLUETOOTH:{const char *t=globals.bluetooth?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
     case SET_BRIGHT:q=number(q,globals.brightness);*q++='%';*q=0;break;
     case SET_HOME:{const char *t=globals.home==HOME_STOMP?"STOMP":"CHAIN";while(*t)*q++=*t++;*q=0;break;}
@@ -447,9 +452,12 @@ static void settings_value(unsigned row,char out[24])
     default:*q=0;
     }
 }
+/* Row i of a menu as shown: SIGNAL CHAIN (the chain grid size) is hidden while HOME is STOMP (2026-12-10). */
+static unsigned settings_at(unsigned menu,unsigned i)
+{unsigned k;for(k=0;k<9u && settings_menus[menu][k]!=255u;++k){if(settings_menus[menu][k]==SET_CHAIN && globals.home==HOME_STOMP)continue;if(!i--)return settings_menus[menu][k];}return 255u;}
 static unsigned settings_count(unsigned menu)
-{unsigned n=0;while(n<9u && settings_menus[menu][n]!=255u)++n;return n;}
-static unsigned settings_entry(void){return settings_menus[settings_menu][settings_pos];}
+{unsigned n=0;while(settings_at(menu,n)!=255u)++n;return n;}
+static unsigned settings_entry(void){return settings_at(settings_menu,settings_pos);}
 static void settings_select(unsigned menu,unsigned pos)
 {settings_menu=menu;settings_pos=pos;settings_row=settings_entry()<SET_ROWS?settings_entry():SET_BACK;}
 /* Lists (presets, effect picker): no hint line at the bottom; the title row, and an error message in its place. */
@@ -527,14 +535,21 @@ static void __attribute__((unused)) card_name(int x,int y,int w,int h,const char
  * one size for all, letters 4 x 4 at normal proportions, centred in (x, y, w, h) on two lines split at the most even
  * space (one line for a single word). A line too long for that (over six letters) takes the next smaller normal size,
  * 3 x 3 and so on, never stretched. mark=1 ends the name with a '*' of the same size (STOMP: the effect has its own
- * footswitch mode, 2026-12-08); it counts as one more letter of the last line. */
+ * footswitch mode, 2026-12-08); it counts as one more letter of the last line.
+ * 2026-12-12: a name with no space too long for 3 x 3 on one line (over eight letters) splits after a sign instead
+ * (FREEZE& / SATURATE), and one of twelve or more letters with no sign either, in half: never the 1 x 1 letters. */
 static void stomp_name_mark(int x,int y,int w,int h,const char *name,uint16_t c,int mark)
 {
-    char l1[17],l2[18];int m=(int)length(name),k,cut=-1,best=99,n,adv,lh,n2;
+    char l1[17],l2[18];int m=(int)length(name),k,cut=-1,best=99,n,adv,lh,n2,skip=1;
     for(k=0;k<m;++k)if(name[k]==' '){int a=k,b=m-k-1,d=a>b?a-b:b-a;if(d<best){best=d;cut=k;}}
+    if(cut<0 && m+mark>8){
+        skip=0;   /* the sign stays at the end of the first line */
+        for(k=2;k<m;++k){char q=name[k-1];if(q=='&' || q=='-' || q=='/' || q=='+' || q=='.' || q==',' || q==':'){int d=2*k>m?2*k-m:m-2*k;if(d<best){best=d;cut=k;}}}
+        if(cut<0 && m+mark>11)cut=(m+1)/2;
+    }
     if(cut>0){
         for(k=0;k<cut && k<16;++k)l1[k]=name[k];l1[k]=0;
-        for(k=0;k<16 && name[cut+1+k];++k)l2[k]=name[cut+1+k];l2[k]=0;
+        for(k=0;k<16 && name[cut+skip+k];++k)l2[k]=name[cut+skip+k];l2[k]=0;
     }else{for(k=0;k<16 && name[k];++k)l2[k]=name[k];l2[k]=0;}
     if(mark){n2=(int)length(l2);l2[n2]='*';l2[n2+1]=0;}
     n2=(int)length(l2);
@@ -567,19 +582,19 @@ static uint16_t part_color(const char *name,unsigned index)
 }
 static void render_stage2b(const char *message)
 {
-    static const char *const labels[SET_ROWS]={"INPUT GAIN","OUTPUT LEVEL","OUTPUT MODE","CAB OVERRIDE","BRIGHTNESS","HOME SCREEN","FOOTSWITCH HOLD","VERSION","RESET SETTINGS","FACTORY RESET","GLOBAL BASS","GLOBAL MIDDLE","GLOBAL TREBLE","TAP NOTE","TEMPO LIGHT","TAP TEMPO","TAP TARGET","BACK","FOOTSWITCH","FIRMWARE","DIRECT MONITORING","BLUETOOTH","LED ON","LED OFF","SIGNAL CHAIN","LIST"};
+    static const char *const labels[SET_ROWS]={"INPUT GAIN","OUTPUT LEVEL","OUTPUT MODE","CAB OVERRIDE","BRIGHTNESS","HOME SCREEN","FOOTSWITCH HOLD","VERSION","RESET SETTINGS","FACTORY RESET","GLOBAL BASS","GLOBAL MIDDLE","GLOBAL TREBLE","TAP NOTE","TEMPO LIGHT","TAP TEMPO","TAP TARGET","BACK","FOOTSWITCH","FIRMWARE","DIRECT MONITORING","BLUETOOTH","LED ON","LED OFF","SIGNAL CHAIN","LIST","USB RECORDING"};
     static const char *const menus[]={"AUDIO","DISPLAY","SYSTEM","GLOBAL EQ","TAP TEMPO"};
     static const char *const titles[SM_MENUS]={"GLOBAL SETTINGS","AUDIO","DISPLAY","SYSTEM","AUDIO / GLOBAL EQ","TAP TEMPO"};
     unsigned i;char value[24];
     if(view==SETTINGS || view==SETTINGS_VALUE){
         /* three big rows, no hint line; the labels short for the screen (the settings are unchanged) */
         static const char *const shorts[SET_ROWS]={"INPUT","OUTPUT","MODE","CAB OVR","BRIGHT","HOME","HOLD","VER","RESET","FACTORY",
-            "BASS","MIDDLE","TREBLE","NOTE","TEMPO LED","TAP TEMPO","TARGET","BACK","FOOTSW","FW","MONITOR","BLUETOOTH","LED ON","LED OFF","CHAIN","LIST"};
+            "BASS","MIDDLE","TREBLE","NOTE","TEMPO LED","TAP TEMPO","TARGET","BACK","FOOTSW","FW","MONITOR","BLUETOOTH","LED ON","LED OFF","CHAIN","LIST","REC"};
         unsigned count=settings_count(settings_menu),first=settings_pos>=3?settings_pos-2:0;
         (void)labels;
         list_title(titles[settings_menu],message);
         for(i=first;i<count && i<first+3;++i){
-            unsigned e=settings_menus[settings_menu][i];
+            unsigned e=settings_at(settings_menu,i);
             if(e>=SE_AUDIO){setting_line(i-first,menus[e-SE_AUDIO],0,i==settings_pos,0,1);continue;}
             settings_value(e,value);
             setting_line(i-first,shorts[e],value,i==settings_pos,i==settings_pos && view==SETTINGS_VALUE,0);
@@ -794,7 +809,7 @@ static void render(void)
         unsigned n=FROST_CATEGORIES+1u,k;
         for(k=0;k<3u;++k){
             unsigned c=(pick_category+n+k-1u)%n,back=c==FROST_CATEGORIES;int x=big_xs[k];
-            if(k==1u)big_ring(x);
+            if(k==1u)big_ring(x,back?FOCUS:category_focus(c));
             if(back)big_word(x,"BACK",BG,WIRE,INK);else big_word(x,pick_tags[c],category_color(c),category_color(c),category_ink(c));
         }
         if(message){rect(0,0,160,11,BG);text(80-(int)(length(message)*6u-1u)/2,2,message,LIST_ALERT);}
@@ -804,7 +819,7 @@ static void render(void)
         unsigned count=picker_count(pick_category),total=count+1u,first=two_first(pick_model,total),k;
         for(k=0;k<2u && first+k<total;++k){
             unsigned at=first+k;int x=two_xs[k];
-            if(at==pick_model)two_ring(x);
+            if(at==pick_model)two_ring(x,at==count?FOCUS:effect_focus(picker_type(pick_category,at)));
             if(at==count)two_word(x,"BACK",BG,WIRE,INK);
             else {unsigned t=picker_type(pick_category,at);two_pedal(x,t,1u);
                   if(t==editor.types[selected])round_fill(x+67,6,5,5,2,effect_ink(t));}   /* the block's current effect: a dot in the corner */
@@ -856,7 +871,7 @@ static void render(void)
             if(vrow==0u){   /* the effect: its block, outlined when off, a blue ring when selected */
                 unsigned t=editor.types[selected],empty=t==FROST_EMPTY,on=!empty && editor.desired_enabled[selected];
                 uint16_t ink=on?effect_ink(t):empty?MUTED:INK;
-                if(param_head && view==PARAMETERS){round_fill(1,1,104,78,6,FOCUS);round_fill(3,3,100,74,4,BG);}
+                if(param_head && view==PARAMETERS){round_fill(1,1,104,78,6,effect_focus(t));round_fill(3,3,100,74,4,BG);}
                 round_box(5,5,96,70,4,on?color:BG,color);
                 if(empty)fit_word(53,29,"+",ink,88,1);else fit_name(53,40,screen_name(t),ink,88,0,0);
                 continue;
@@ -1479,7 +1494,7 @@ static void settings_up(void)
 {
     unsigned parent=settings_menu==SM_EQ?SM_AUDIO:SM_TOP,i,want=settings_menu_entry(settings_menu);
     if(settings_menu==SM_TOP){settings_leave();return;}
-    for(i=0;i<settings_count(parent);++i)if(settings_menus[parent][i]==want)break;
+    for(i=0;i<settings_count(parent);++i)if(settings_at(parent,i)==want)break;
     settings_select(parent,i);
 }
 static void settings_leave(void)
@@ -1518,9 +1533,10 @@ static void settings_turn(int d)
     case SET_EQ_BASS:case SET_EQ_MIDDLE:case SET_EQ_TREBLE:{int v=globals.eq_db[settings_row-SET_EQ_BASS]+d;globals.eq_db[settings_row-SET_EQ_BASS]=v<-12?-12:v>12?12:v;break;}
     case SET_IN_GAIN:{int v=globals.in_gain_db+d;globals.in_gain_db=v<-20?-20:v>20?20:v;break;}
     case SET_OUT_LEVEL:{int v=(int)globals.out_level+d;globals.out_level=(unsigned)(v<0?0:v>100?100:v);break;}
-    case SET_OUT_MODE:globals.out_mode=(unsigned)(((int)globals.out_mode+d%2+2)%2);break;
+    case SET_OUT_MODE:globals.out_mode=(unsigned)(((int)globals.out_mode+d%3+3)%3);break;
     case SET_CAB:globals.cab_override=(unsigned)(((int)globals.cab_override+d%2+2)%2);break;
     case SET_DIRECT_MONITOR:globals.direct_monitor=(unsigned)(((int)direct_monitor_now()+d%2+2)%2);globals_apply_direct_monitor();break;
+    case SET_USB_REC:if(d%2)globals.usb_rec=!globals.usb_rec;break;
     case SET_BLUETOOTH:globals.bluetooth=(unsigned)(((int)globals.bluetooth+d%2+2)%2);globals_apply_bluetooth();break;
     case SET_BRIGHT:{int v=(int)globals.brightness+10*d;globals.brightness=(unsigned)(v<0?0:v>100?100:v);globals_apply_backlight();break;}
     case SET_HOME:if(d%2)globals.home=globals.home==HOME_STOMP?HOME_CHAIN:HOME_STOMP;break;   /* CHAIN / STOMP */

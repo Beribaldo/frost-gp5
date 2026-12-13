@@ -170,9 +170,9 @@ matching the number of choices:
 | 5 | **0**, **32**, **64**, **95**, **127** |
 | 6 | **0**, **25**, **51**, **76**, **102**, **127** |
 
-Example: SPACE MODE choices are ROOM, HALL, PLATE, MOD, SHIMMER.
-PLATE is the third of five choices → **MIDI value 64**.
-With SPACE in block 6, MODE is control 4 → **CC 75, value 64**.
+Example: SPACE MODE choices are ROOM, HALL, PLATE, MOD.
+PLATE is the third of four choices → **MIDI value 85**.
+With SPACE in block 6, MODE is control 4 → **CC 75, value 85**.
 For COMP+ PICKUP, **0 = SINGLE**, **127 = HUMBKR**.
 
 ### Time, frequency and other ranges
@@ -407,6 +407,7 @@ the processed sound. Input gain, global output EQ, master output controls and sa
 apply. It is software bypass, consumes the chain's normal DSP budget, and does
 not recover a DSP overload or numeric fault (the pedal resumes after a single numeric fault by itself; see the User Guide troubleshooting table). Global bypass is volatile and
 remains active across patch changes until turned off or the pedal restarts.
+The controller-to-DSP global settings word behind it is bit 0 = STEREO output, bit 1 = global bypass (CC 90), bit 2 = BALANCED output (mono chain, right output inverted; chosen in GLOBAL SETTINGS → AUDIO → OUTPUT MODE, not by MIDI), bit 3 = USB recording WET+DRY (AUDIO → REC, not by MIDI).
 
 ## Preset recall, busy operations and saving
 
@@ -568,6 +569,8 @@ For example, COMP+ **2 LEVEL** means use the **Control 2** column.
 | FACE | **1 FUZZ** (0–100); **2 VOL** (0–100); **3 BIAS** (0–100) |
 | BIG PI | **1 SUSTAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100) |
 | BLAST | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (BOOST / I / II) |
+| CLIPPER | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 TYPE** (TANH / CLIP / HEAVY) |
+| OCTAVIA | **1 DRIVE** (0–100); **2 OCTAVE** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100) |
 | CRUSH | **1 BITS** (2–16); **2 RATE** (1–44.1 khz); **3 MIX** (0–100) |
 
 ### Delay
@@ -577,24 +580,32 @@ For example, COMP+ **2 LEVEL** means use the **Control 2** column.
 | DIGI | **1 E.LEVEL** (0–100); **2 F.BACK** (0–100); **3 TIME** (13–800 ms); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / HOLD); **6 TAIL** (OFF / ON) |
 | BBD | **1 RATE** (20–300 ms); **2 ECHO** (0–100); **3 INTENS** (0–100); **4 TAIL** (OFF / ON) |
 | DELAY | **1 TIME** (1–500 ms); **2 REPEAT** (0–100); **3 MIX** (0–100) |
-| TAPE | **1 TIME** (20–800 ms); **2 REPEAT** (0–100); **3 MIX** (0–100); **4 WOW** (0–100); **5 AGE** (0–100); **6 DRIVE** (0–100); **7 TAIL** (OFF / ON) |
+| TAPE | **1 TIME** (20–800 ms); **2 REPEAT** (0–100); **3 MIX** (0–100); **4 WOW** (0–100); **5 AGE** (0–100); **6 DRIVE** (0–100); **7 TAIL** (OFF / ON); **8 QUALITY** (HQ / STD) |
 | PING | **1 TIME** (20–400 ms); **2 F.BACK** (0–100); **3 E.LEVEL** (0–100); **4 WIDTH** (0–100); **5 TAIL** (OFF / ON) |
+| DUALECHO | **1 TIME A** (20–1000 ms); **2 TIME B** (20–1000 ms); **3 FBACK A** (0–100); **4 FBACK B** (0–100); **5 TONE** (0–100); **6 MIX** (0–100); **7 TAIL** (OFF / ON); **8 QUALITY** (STD / HQ) |
 
 ### Reverb
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SPACE | **1 E.LEVEL** (0–100); **2 TONE** (0–100); **3 TIME** (0–100); **4 MODE** (ROOM / HALL / PLATE / MOD / SHIMMER); **5 TAIL** (OFF / ON) |
+| SPACE | **1 MIX** (0–100); **2 TONE** (0–100); **3 TIME** (0–100); **4 MODE** (ROOM / HALL / PLATE / MOD); **5 TAIL** (OFF / ON) |
 | SPRING | **1 DWELL** (0–100); **2 MIX** (0–100); **3 TONE** (0–100); **4 TAIL** (OFF / ON) |
-| REVERB | **1 DECAY** (0–100); **2 TONE** (0–100); **3 MIX** (0–100) |
-| FREEZE | **1 HOLD** (OFF / ON); **2 RISE** (0–100); **3 FALL** (0–100); **4 TONE** (0–100); **5 LEVEL** (0–100); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| REVERB | **1 DECAY** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 QUALITY** (STD / HQ) |
+| FREEZE | **1 HOLD** (OFF / ON); **2 RISE** (0–100); **3 FALL** (0–100); **4 TONE** (0–100); **5 LEVEL** (0–100); **6 FOOT** (BYPASS / LATCH / MOMENT); **7 STACK** (OFF / ON) |
+| REVERSE | **1 TIME** (100–700 ms); **2 SHAPE** (0–100); **3 MIX** (0–100); **4 TONE** (0–100); **5 QUALITY** (STD / HQ) |
+| LOFI | **1 DECAY** (0–100); **2 WEAR** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 SIZE** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
+| VERBITY2 | **1 SIZE** (0–100); **2 DECAY** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 TAIL** (OFF / ON); **6 QUALITY** (HQ / STD) |
+| DUCKVERB | **1 DECAY** (0–100); **2 TONE** (0–100); **3 DUCK** (0–100); **4 RELEASE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON) |
+| CLEARCOAT | **1 SELECT** (0–16: 96 ROOM, 107 CLUB, 135 CLUB, 143 CLUB, 166 CLUB, 189 CLUB, 225 CLUB, 252 CLUB, 255 CLUB, 323 CLUB, 427 THTR, 470 THTR, 606 THTR, 643 THTR, 809 HALL, 984 HALL, 1541 HALL); **2 MIX** (0–100); **3 TAIL** (OFF / ON); **4 QUALITY** (STD / HQ) |
 
 ### Modulation
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
 | PHASE | **1 SPEED** (0.1–10 hz); **2 VOICE** (SCRIPT / BLOCK) |
-| WARM | **1 RATE** (0.1–8 hz); **2 DEPTH** (0–100) |
+| WARM | **1 RATE** (0.1–8 hz); **2 DEPTH** (0–100); **3 MIX** (0–100, 50 = the classic blend) |
+| DOUBLER | **1 TIGHT** (0–100); **2 DETUNE** (0–100); **3 MIX** (0–100); **4 WIDTH** (0–100) |
+| SLICER | **1 PATTERN** (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER); **2 RATE** (0.5–5 hz); **3 DEPTH** (0–100); **4 SHAPE** (0–100); **5 WIDTH** (0–100) |
 | LADY | **1 RATE** (0.02–2 hz); **2 RANGE** (0–100); **3 COLOR** (0–100); **4 MATRIX** (OFF / ON) |
 | JET | **1 MANUAL** (0–100); **2 WIDTH** (0–100); **3 SPEED** (0.05–5 hz); **4 REGEN** (0–100) |
 | VIBE | **1 SPEED** (0.3–10 hz); **2 INTENS** (0–100); **3 MODE** (CHORUS / VIBRATO); **4 VOLUME** (0–100) |
@@ -621,6 +632,7 @@ For example, COMP+ **2 LEVEL** means use the **Control 2** column.
 | NOISEX | **1 THRESH** (0–100); **2 DECAY** (0–100); **3 DAMP** (0–100); **4 MODE** (REDUCE / GATE / MUTE) |
 | MB-CMP | **1 LOW THR** (-60–0 dB); **2 MID THR** (-60–0 dB); **3 HI THR** (-60–0 dB); **4 RATIO** (1–10); **5 ATTACK** (1–100 ms); **6 RELEASE** (20–1000 ms); **7 MIX** (0–100); **8 LEVEL** (0–100) |
 | SWELL | **1 ATTACK** (50–3000 ms); **2 SENS** (0–100); **3 LEVEL** (0–100) |
+| OPTO | **1 PEAK** (0–100); **2 GAIN** (-6–18 dB); **3 MIX** (0–100); **4 WARMTH** (0–100) |
 
 ### Utility / Cab
 
@@ -633,6 +645,9 @@ For example, COMP+ **2 LEVEL** means use the **Control 2** column.
 | HPF | **1 FREQ** (20–18000 hz); **2 Q** (0.5–2); **3 SLOPE** (12 DB / 24 DB) |
 | LPF | **1 FREQ** (20–18000 hz); **2 Q** (0.5–2); **3 SLOPE** (12 DB / 24 DB) |
 | ACOUST | **1 BODY** (0–100); **2 TOP** (0–100); **3 MODE** (STANDARD / JUMBO / PIEZO / ENHANCE); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| LINESEL | **1 FX LEVEL** (0–150); **2 OUT LEVEL** (0–150) |
+| RAINSEL | **1 DRY** (0–150); **2 WET** (0–150) |
+| SPLIT | **1 AMP A** (0–150); **2 AMP B** (0–150); **3 WIDTH** (0–100) |
 
 ### Amp / Capture
 

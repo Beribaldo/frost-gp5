@@ -38,6 +38,14 @@ listening volume. Computer playback is mixed into the pedal outputs after
 the effects; it does not feed back into the recording. Leave headroom in
 patches: recording clips above digital full scale even with a low volume knob.
 
+To record a clean guitar together with your sound, set **GLOBAL SETTINGS → AUDIO →
+REC** to **WET+DRY**: the left channel carries the finished effects in mono and the
+right channel the dry guitar as it enters the pedal, before INPUT and the effects, in
+time with each other. Record the GP-5 as a stereo track and split it, or make one mono
+track for each input, then re-amp or mix the dry one. What you hear from the pedal does
+not change. Set it back to **STEREO** (default) for a normal recording and for the
+website's Looper, which would otherwise loop the dry guitar on one side.
+
 Bluetooth advertises as **Frost** with the BLE MIDI service. Connect through
 a BLE MIDI client; normal Bluetooth audio pairing is not the MIDI connection.
 Use the same CC/program-change mappings as USB. Firmware updates remain USB-only.
@@ -120,8 +128,8 @@ Tap tempo is **off** by default: the footswitch then works as described above.
 Turn it on in GLOBAL SETTINGS → TAP TEMPO → **TAP TEMPO**. That menu also holds
 TAP NOTE, TAP TARGET and TEMPO LIGHT (see [section 8](#8-global-settings-and-tuner)).
 
-Tempo effects are the delays (DIGI, BBD, DELAY, TAPE, PING) and the modulation
-effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE). With
+Tempo effects are the delays (DIGI, BBD, DELAY, TAPE, PING, DUALECHO: a tap sets its TIME A only) and the modulation
+effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE, SLICER). With
 one of them selected on the Chain or Stomp screen:
 
 - **Tap** the footswitch on the beat. The first tap opens the full-screen
@@ -216,8 +224,8 @@ and clicking its name opens preset search.
 
 There are nine slots, but processing capacity depends on the effects chosen.
 An amp with several lighter effects fits; nine heavy effects together do not,
-and long nine-block chains are still being checked on the pedal. A second amp
-or a chain over the limit is refused. If a chain overloads, simplify it or
+and long nine-block chains are still being checked on the pedal. Two amps can play
+at once (see [Two amps with SPLIT](#two-amps-with-split)). A chain over the limit is refused. If a chain overloads, simplify it or
 select a lighter preset.
 
 Effects also share a fixed amount of effect memory on the audio processor.
@@ -230,17 +238,22 @@ The pedal also estimates the processing load of a chain before it plays, from
 costs measured for each effect while playing guitar. A chain estimated above
 about 83% of the DSP is refused with **DSP LIMIT**, so it does not overload,
 crackle or mute. The rest is kept for the work around the effects and for
-knob edits: on a fuller chain, turning a knob could make the cabinet IR drop out. The heaviest effects are OCTAVE (about 52% on its own), NAM
+knob edits: on a fuller chain, turning a knob could make the cabinet IR drop out. The heaviest effects are OCTAVE (about 43% on its own), NAM
 capture (about 28% at ENHANCED), the UK-800, CALI and BROWN heads (about 29%) and the
-reverbs (REVERB 25%, SPRING 24%). SPACE depends on its MODE: ROOM and HALL
-about 15%, PLATE 19%, MOD 25% and SHIMMER 33%. Changing SPACE to a costlier
+reverbs (REVERB about 24% in STD or 40% in HQ, SPRING 15%). SPACE depends on its MODE: ROOM and HALL
+about 15%, PLATE 19% and MOD 25%. Changing SPACE to a costlier
 MODE on a full chain is refused with DSP LIMIT and the old mode keeps
-playing. NAM's QUALITY works the same way: STANDARD costs about 15%, and
-switching back to ENHANCED on a full chain is refused. Both refusals appear as a popup for about 2.5 seconds.
+playing. NAM's QUALITY and REVERB's QUALITY work the same way: STANDARD
+costs about 15%, REVERB STD (the default) about 24% against HQ's 40%,
+REVERSE STD (the default) about 6% against HQ's 12%, TAPE HQ (the default) about 10% against
+STD's 7%, and switching back to the costlier setting on a full chain is refused. Both refusals appear as a popup for about 2.5 seconds.
 
 ### Delay and reverb tails
 
-DIGI, BBD, TAPE, PING, SPACE and SPRING have a **TAIL** setting (OFF by default):
+DIGI, BBD, TAPE, PING, DUALECHO, SPACE and SPRING have a **TAIL** setting (OFF by default).
+TAPE also has a **QUALITY** switch after TAIL: HQ (the default, the sound TAPE always had) or
+STD, a darker, vintage tape for about two thirds of the DSP; switching it restarts the tape
+empty.
 
 - **TAIL OFF:** switching the effect off fades it out within a few
   milliseconds. While it is off it uses no DSP, and when you switch it on
@@ -263,12 +276,12 @@ feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
 soft), **SIZE** the size of the room. It uses the delay memory, so it cannot
-share a chain with DIGI, BBD, DELAY, TAPE or PING; it costs about 1.4 times
-TAPE's DSP (under half of SPACE in SHIMMER mode). It starts about 23 ms after you switch it on (it clears its memory first). The octave
+share a chain with DIGI, BBD, DELAY, TAPE or PING; it costs about 1.5 times
+TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave
 runs at twice the tank's rate, so the shimmer reaches up to 9 kHz (TONE sets how high).
 With OUTPUT MODE on STEREO the two halves of the tank and the octave's two grains are
 spread left and right; left plus right is exactly the mono sound, so a mono amp loses
-nothing. In STEREO it costs about 1.7 times TAPE's DSP.
+nothing. In STEREO it costs about 1.8 times TAPE's DSP.
 **QUALITY** STD (default) or HQ: HQ reads the octave in grains twice as long (372 ms), so
 it crossfades half as often: a steadier, cleaner octave with fewer seams, for barely more
 DSP than STD (about 2% more). Changing
@@ -278,13 +291,19 @@ fit the chain is refused like a costlier SPACE MODE.
 ### Freeze
 
 **FREEZE** (REVERB) holds a moment of your playing as a pad. Play a chord and
-set **HOLD** to ON: the last 186 ms are frozen and loop as a smooth, sustained
-sound, and you keep playing over it (your guitar always passes at full level).
+set **HOLD** to ON: a tenth of a second later (so the pick attack is left out)
+the sound is frozen as a smooth, sustained pad, and you keep playing over it
+(your guitar always passes at full level).
 Set **HOLD** to OFF to let the pad go. **RISE** is how fast the pad comes in
 (10 ms to 2 s) and **FALL** how fast it goes when you release it (20 ms to
 4 s). **TONE** darkens the pad so it sits under a clean guitar (higher is
 brighter), and **LEVEL** sets the pad's volume. If you set HOLD to ON again
-while the last pad is still fading, the old pad fades out under the new one.
+while the last pad is still fading, the new pad takes its place. With the
+STEREO output the pad spreads left and right.
+
+**STACK** ON keeps the pad that is still sounding inside the next freeze, so
+you can build a chord a note at a time: freeze a note, play the next one and
+freeze again while the first is still heard (a high FALL gives you time).
 
 **FOOT** sets what the footswitch does while FREEZE is the selected block on
 the CHAIN or STOMP screen:
@@ -300,6 +319,92 @@ on, and the footswitch light is on while the pad is held. CTL mode (GLOBAL
 SETTINGS → DISPLAY → FOOTSWITCH = CTL) takes priority on the CHAIN screen.
 FREEZE uses the delay memory, so it cannot share a chain with a delay or
 SHIMMER.
+
+### Reverse
+
+**REVERSE** (REVERB) is a reverse reverb, the dream-pop and shoegaze sound:
+each note comes back as a wash that swells up and then stops dead, instead of
+fading away. **TIME** is how long the swell lasts (100 to 700 ms). **SHAPE**
+sets how it grows: at 100 it starts almost silent and rises steeply to the
+end, a true reverse sound; at 0 it stays at one level and then cuts off (a
+gated reverb). **MIX** is the balance between the guitar and the wash (100 =
+wash only) and **TONE** how bright the wash is. Turning TIME while you play
+bends the wash rather than clicking. It has no feedback, so it never rings on
+past TIME. **QUALITY** STD (the default) is a little darker and costs about
+60% of TAPE's DSP; HQ is denser and brighter and costs about 1.15 TAPE.
+Switching QUALITY clears the wash (23 ms of dry guitar). It uses the delay
+memory, so it cannot share a chain with a delay, SHIMMER or FREEZE. It starts
+about 23 ms after you switch it on (it clears its memory first).
+
+### Lo-fi tape reverb
+
+**LOFI** (REVERB) is a dark, warm reverb that sounds as if it had been played
+back from a worn cassette or VHS tape: its tail wobbles in pitch and melts
+into soft tape saturation as it fades. **DECAY** is how long the tail rings
+(from a short room to several seconds). **WEAR** is how worn the tape is: it
+adds the slow wow and the faster flutter, pushes the tail harder into
+saturation, and above 30 adds a little tape hiss that rides on the tail (it
+stops with the tail, so the pedal stays silent when you are not playing).
+**TONE** goes from a muffled cassette (0) to warm tape (100); the reverb never
+gets bright, that is the point. **MIX** is the balance between the guitar and
+the reverb (100 = reverb only) and **SIZE** how big the room is. With **TAIL**
+ON the reverb rings out when you switch the slot off. With a STEREO output the
+reverb is wide, and left plus right still adds up to the mono sound. It uses
+the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE or
+REVERSE. **QUALITY** STD (the default) trims the tank for less DSP (about the
+same as TAPE); HQ is the full tank (about 1.1 TAPE). They sound almost the
+same, and switching keeps the tail ringing. It starts about 23 ms after you
+switch it on (it clears its memory first).
+
+### Verbity2
+
+**VERBITY2** (REVERB) is a port of Chris Johnson's Airwindows Verbity2 (MIT): five
+groups of feedback delays cross-coupled by Householder matrices, mixing the
+input's repeats into a dense, coloured tail. **SIZE** sets the room size,
+**DECAY** how long the tail rings, **TONE** how bright the tail stays (0 dark,
+100 bright) and **MIX** the dry/wet balance (100 = reverb only). With **TAIL**
+on, the tail rings out when you switch it off. **QUALITY** HQ (the default)
+runs the tank at 22,050 Hz; STD runs a lighter tank (three of the five
+groups) at 11,025 Hz with a darker top for about 35% of HQ's DSP (about 1.3
+TAPE; HQ costs about 3.8 TAPE). Switching QUALITY clears the tail (23 ms of dry guitar). With a
+STEREO output it spreads left and right while staying exactly mono when
+summed. It uses the delay memory, so it cannot share a chain with a delay,
+SHIMMER, FREEZE, REVERSE or LOFI. It starts about 23 ms after you switch it
+on (it clears its memory first).
+
+### Ducking reverb
+
+**DUCKVERB** (REVERB) is a hall reverb that gets out of the way while you play
+and blooms in the pauses, so a long tail never washes over the notes. It
+listens to your playing: the louder you play, the lower the reverb goes, and
+when you stop it swells back up on its own. **DECAY** is how long the hall
+rings (0.4 to 12.8 seconds), **TONE** how bright the tail stays (0 dark,
+100 bright), **DUCK** how far the reverb drops while you play (0 none, 100
+about 22 dB down; it never goes fully silent) and **RELEASE** how slowly it
+comes back after you stop (60 ms to 1.5 seconds). **MIX** is the balance
+between the guitar and the reverb (100 = reverb only). With **TAIL** on, the
+tail rings out when you switch the slot off. With a STEREO output the reverb
+is wide, and left plus right still adds up to the mono sound. It uses the
+delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE,
+REVERSE, LOFI or VERBITY2 (about 1.1 TAPE of DSP). It starts about 12 ms
+after you switch it on (it clears its memory first).
+
+### ClearCoat
+
+**CLEARCOAT** (REVERB) is a port of Chris Johnson's Airwindows ClearCoat (MIT):
+a very dense, short studio room or ambience, sixteen feedback delays in four
+groups cross-coupled by Householder matrices.
+**SELECT** picks one of the original's 17 rooms by its seat count: 96 ROOM
+(5 to 51 ms), the CLUBs (107 to 323 seats), THTR theatres (427 to 643) and
+HALLs (809, 984 and 1541 seats, up to 203 ms of delays). **MIX** is the dry/wet
+balance (0 dry, 100 reverb only). With **TAIL** on, the tail rings out when you
+switch it off. **QUALITY** STD (the default) runs the room at 22,050 Hz for
+about half the DSP (about 1.6 TAPE); HQ runs it at the full 44,100 Hz (about 3
+TAPE). Changing SELECT or QUALITY fades the room out in about 1.5 ms and clears
+it (23 ms of dry guitar), then the new room starts. With a STEREO output it
+spreads left and right while staying exactly mono when summed. It uses the delay memory (so it cannot share a chain with a
+delay, SHIMMER, FREEZE, REVERSE, LOFI or VERBITY2) and starts about 23 ms
+after you switch it on.
 
 ### Tape saturator
 
@@ -330,6 +435,57 @@ stereo effect plays.
   echoes would skip that block otherwise); move PING after it to get stereo.
 - PING's TIME is the time between echoes, up to 400 ms: each side repeats at
   twice that. (DIGI and TAPE go up to 800 ms; they share the same delay memory.)
+
+### Dual Echo
+
+**DUALECHO** (DELAY) is two separate echoes, A and B, each with its own TIME
+and FBACK. With OUTPUT MODE **STEREO**, A comes out of the left only and B out
+of the right only (as with PING, put no amp, drive, cab, pitch or dynamics
+block after it, or it plays mono); in mono you hear both, each at half level.
+
+- Try TIME A 375 ms and TIME B 500 ms for a wide, rhythmic pair.
+- **QUALITY** STD (the default) is darker and reaches 1,000 ms; HQ is brighter
+  and stops at 500 ms (longer TIME settings play as 500 ms). Switching it
+  empties both echoes.
+
+### Slicer
+
+**SLICER** (MODULATION) cuts the guitar in a rhythm. PATTERN picks which
+sixteenth notes of the bar sound and RATE is the tempo in beats a second:
+2 HZ is 120 BPM. The easiest way to set it is
+[tap tempo](#tap-tempo-with-the-footswitch) or MIDI clock.
+
+- Put it after the amp and cab; held chords with distortion work best.
+- With OUTPUT MODE **STEREO**, raise **WIDTH** to send each pulse to the other
+  side. As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
+- The tempo follows the clock, but the bar starts when the effect loads: it does
+  not lock to the first beat of a song.
+
+### Two amps with SPLIT
+
+**SPLIT** (UTILITY / CAB) plays two chains side by side. The order of the blocks
+decides which is which: everything before SPLIT is path A, and everything after
+it is path B, which starts again from the clean guitar.
+
+**US-DLX → IR → SPLIT → CHIME → IR**
+
+On the pedal:
+
+1. Select a block and press PARA two times. The list of effects opens.
+2. For another category, tap the footswitch, turn PARA and press it. The amps
+   are in AMP / CAPTURE; IR and SPLIT are in UTILITY / CAB.
+3. Turn to the effect and press PARA. Check that **POWER** is ON.
+4. Do the same for each block. Choose a cabinet in each IR block with **CAB**.
+   Use **POSITION** to move a block.
+5. Save the preset.
+
+- **AMP A** and **AMP B** are the level of each path (100 = unity; both start at 50).
+- **WIDTH** works with OUTPUT MODE **STEREO**: at 100, A is on the left and B on the right.
+- SPLIT off plays path A alone. Both amps use DSP all the time.
+- A drive before amp A is not heard in amp B: add another one after SPLIT.
+- To share a cabinet, delay or reverb, put a **RAINSEL** after amp B, with DRY and
+  WET at 100, and the shared blocks after it:
+  **US-DLX → SPLIT → CHIME → RAINSEL → IR → REVERB**.
 
 ### Read the DSP meter
 
@@ -659,10 +815,11 @@ and exits.
 |---|---|---|---|
 | AUDIO | **INPUT** (input gain) | -20 to +20 dB, default +0 dB | Input level; match your pickups (single coils about +3 to +6 dB, see section 4) |
 | AUDIO | **OUTPUT** (output level) | 0–100%, default 100% | Scale overall output |
-| AUDIO | **MODE** (output mode) | MONO (default), STEREO | MONO sends the same signal to both outputs. STEREO lets stereo effects (PING) spread across the left and right outputs; everything else stays mono |
+| AUDIO | **MODE** (output mode) | MONO (default), STEREO, BALANCED | MONO sends the same signal to both outputs. STEREO lets stereo effects (PING) spread across the left and right outputs; everything else stays mono. BALANCED is a mono balanced line: the left output carries the signal and the right output the same signal inverted, for a TRS cable into a balanced input (tip minus ring then gives twice the signal) — not for a stereo amp setup |
 | AUDIO | **CAB OVR** (cab override) | OFF (default), ON | ON bypasses IR blocks globally without changing presets |
 | AUDIO → GLOBAL EQ | **BASS**, **MIDDLE**, **TREBLE** | -12 to +12 dB, default +0 dB | Three-band output EQ; 0 dB is flat |
 | AUDIO | **MONITOR** (direct monitoring) | ON (default), OFF | ON (default) mixes the chain with USB playback; OFF hears USB playback alone. Recording is unchanged; without USB playback, direct sound remains audible |
+| AUDIO | **REC** (USB recording) | STEREO (default), WET+DRY | What the computer records. STEREO: the pedal's output (in BALANCED, the mono signal on both channels). WET+DRY: left the effects in mono, right the dry guitar before INPUT and the effects |
 | DISPLAY | **HOME** | CHAIN (default), STOMP | The home screen |
 | DISPLAY | **LIST** | PRESETS (default), SETLIST | What the LIST screen before block 1 shows: the preset card or the song card. With SETLIST the pedal starts on the song card |
 | DISPLAY | **CHAIN** (signal chain size) | SMALL, MEDIUM (default), LARGE | Size of the CHAIN home screen. SMALL: every block in a 3×3 grid. MEDIUM (default): the 2×3 grid; with more than six blocks, turning PARA past the last block shows the next page (dots at the bottom right). LARGE: the selected block large in the centre with its category, its neighbours either side and a dot per block below. PARA and the footswitch work the same in all three |

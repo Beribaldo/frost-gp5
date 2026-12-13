@@ -41,24 +41,20 @@ class Reverb16Tests(unittest.TestCase):
     def test_integer_rail_test_matches_original_float_clamp(self):
         self.assertEqual(self.lib.rv16_limit_random(2000000),0)
     def test_all_rv6_modes_block_match_reference_and_wraps(self):
-        for mode in range(5):
+        for mode in range(4):
             with self.subTest(mode=mode):self.assertEqual(self.lib.rv16_block_sample(1,mode,20000),-1)
     def test_poisoned_reset_is_silent_for_every_network(self):
-        for kind,mode,p in [(0,0,(.95,.5,1)),*[(1,m,(100,50,100)) for m in range(5)],(2,0,(100,100,50))]:
+        for kind,mode,p in [(0,0,(.95,.5,1)),(0,1,(.95,.5,1)),*[(1,m,(100,50,100)) for m in range(4)],(2,0,(100,100,50))]:
             with self.subTest(kind=kind,mode=mode):self.assertEqual(self.render(1,kind,mode,[0.]*14000,p),[0.]*14000)
     def test_error_and_tail_energy_against_float_network(self):
         # Full-rate float implementation independently checks storage error.
         x=[.35*math.exp(-i/18000)*sum(math.sin(i*.0157*j)/j for j in range(1,6)) if i<44100 else 0. for i in range(132300)]
         rows=[]
-        for kind,mode,p in [(0,0,(.9,.5,1)),*[(1,m,(100,50,85)) for m in range(5)],(2,0,(50,100,50))]:
+        for kind,mode,p in [(0,1,(.9,.5,1)),*[(1,m,(100,50,85)) for m in range(4)],(2,0,(50,100,50))]:
             a=self.render(0,kind,mode,x,p);b=self.render(1,kind,mode,x,p)
-            if kind==1 and mode<4:
-                # ROOM..MOD run their wet network at half rate (2026-12-01): no sample match with the
-                # full-rate float network; test_half_rate_modes_track_the_full_rate_tail checks them.
-                self.assertTrue(all(math.isfinite(v) and abs(v)<=16 for v in b));continue
-            if (kind,mode)==(1,4):
-                # 32a: compact SHIMMER aligns its grain restarts; the frozen
-                # float legacy copy does not, so only bounds are comparable.
+            if kind==2 or kind==1 and mode<4:
+                # ROOM..MOD (2026-12-01) and SPRING (2026-12-12) run their wet network at half rate: no sample
+                # match with the full-rate float network; the test_half_rate_* tests check them.
                 self.assertTrue(all(math.isfinite(v) and abs(v)<=16 for v in b));continue
             err=math.sqrt(sum((v-w)**2 for v,w in zip(a,b))/len(a))
             peak=max(abs(v-w) for v,w in zip(a,b))
@@ -77,38 +73,9 @@ class Reverb16Tests(unittest.TestCase):
     def test_spring_block_is_bitwise_the_per_sample_reference(self):
         for seed in (1,2,3):
             with self.subTest(seed=seed):self.assertEqual(self.lib.rv16_spring_block_matches(150000,seed),-1)
-    def test_shimmer_octave_is_in_tune_for_every_note(self):
-        # 32a: with fixed grain restarts the octave landed up to ~150 cents
-        # off, depending on the note. 32b: held note, wet only, measured 3 s
-        # in, once the tank's own onset ringing has decayed (earlier, that
-        # ringing rather than the shifter dominates the low notes).
-        # beta.11: a 32768-sample window (an 8192 window is ~42 cents wide at
-        # 220 Hz) and the median over three input levels. Low notes' octave
-        # moves with level (110 Hz: -60..+51 cents over 0.2..0.4 input, before
-        # and after the beta.11 tail codec); a single level measured luck.
-        # 2026-12-09: SHIMMER is voiced like the SHIMMER effect (long equal-power grains, no
-        # splice search). Its octave is a cluster of lines 5.4 Hz apart (one per grain
-        # restart, 186 ms) around 2 f0, and the network's own resonances pick the strongest;
-        # the SHIMMER effect's STD grains measure the same (82 Hz: +42 cents = 4 Hz). So the
-        # bound is in Hz, one grain line: still far from 32a's ~150 cents (15..20 Hz).
-        fs,n=44100,32768
-        hann=[.5-.5*math.cos(2*math.pi*i/n) for i in range(n)]
-        def power(s,f):
-            c=2*math.cos(2*math.pi*f/fs);p=q=0.
-            for v,h in zip(s,hann):p,q=v*h+c*p-q,p
-            return p*p+q*q-c*p*q
-        for f0 in (82,110,147,196,262,330,392,440):
-            with self.subTest(f0=f0):
-                found=[]
-                for level in (.25,.3,.35):
-                    x=[level*math.sin(2*math.pi*f0*i/fs) for i in range(int(fs*4.0))]
-                    y=self.render(1,1,4,x,(100,50,60));s=[a-b for a,b in zip(y,x)][int(2.8*fs):int(2.8*fs)+n]
-                    c=max(range(-150,151,3),key=lambda c:power(s,2*f0*2**(c/1200)))
-                    found.append(round(abs(2*f0*(2**(c/1200)-1)),2))
-                self.assertLessEqual(sorted(found)[1],6.5,found)
     def test_high_input_stays_bounded_for_every_network(self):
         x=[16. if i%2 else -16. for i in range(20000)]
-        for kind,mode,p in [(0,0,(.95,0,1)),*[(1,m,(100,100,100)) for m in range(5)],(2,0,(100,100,100))]:
+        for kind,mode,p in [(0,0,(.95,0,1)),(0,1,(.95,0,1)),*[(1,m,(100,100,100)) for m in range(4)],(2,0,(100,100,100))]:
             with self.subTest(kind=kind,mode=mode):self.assertTrue(all(math.isfinite(v) and abs(v)<=16 for v in self.render(1,kind,mode,x,p)))
     def test_tail_codec_is_ieee_half_round_to_nearest_even(self):
         """The host C model must equal the DSP's VCVTB: IEEE binary16, ties to
@@ -132,7 +99,7 @@ class Reverb16Tests(unittest.TestCase):
         n=44100*6;x=[0.]*n
         for f in (82.41,123.47,164.81,207.65):
             for i in range(66150):x[i]+=.06*math.exp(-2.5*i/44100)*sum(math.sin(2*math.pi*f*h*i/44100)/h for h in range(1,6))
-        for kind,mode,p in [(0,0,(.9,.5,1)),(1,0,(100,50,70)),(1,1,(100,50,70)),(1,2,(100,50,70)),(1,3,(100,50,70)),(2,0,(100,50,70))]:
+        for kind,mode,p in [(0,1,(.9,.5,1)),(1,0,(100,50,70)),(1,1,(100,50,70)),(1,2,(100,50,70)),(1,3,(100,50,70)),(2,0,(100,50,70))]:
             with self.subTest(kind=kind,mode=mode):
                 a=self.render(0,kind,mode,x,p);b=self.render(1,kind,mode,x,p)
                 a=[v-d for v,d in zip(a,x)];b=[v-d for v,d in zip(b,x)]
@@ -140,7 +107,7 @@ class Reverb16Tests(unittest.TestCase):
                 for s in range(66150,n,11025):
                     sig=sum(v*v for v in a[s:s+11025])/11025
                     if not 1e-10<sig<1e-4:continue          # -100..-40 dBFS windows
-                    if kind==1 and mode<4:
+                    if kind==2 or kind==1 and mode<4:
                         # half-rate modes: the tail level tracks the float network down to -100 dBFS
                         # (6 dB: this low chord sits on different comb peaks when the lines change length,
                         # and half-rate PLATE decays its lows a little faster: -3.7..-5.4 dB here, within
@@ -178,6 +145,60 @@ class Reverb16Tests(unittest.TestCase):
                         if ea<1e-9:continue
                         self.assertLess(abs(10*math.log10(eb/ea)),2.5,(s/44100))
                     if tone==50:self.assertLess(above(b[22050:22050+4096],11025),above(a[22050:22050+4096],11025)+(10 if mode==2 else 3))
+    def test_half_rate_spring_keeps_the_drip_the_decay_and_the_knobs(self):
+        """2026-12-12: the SPRING tank at 22,050 Hz against the full-rate float tank: the same tail level for
+        2.5 s at every DWELL and TONE, and the same chirp: in the first echo of a click, each band arrives
+        at the same time (the dispersion that makes the drip)."""
+        import cmath,random
+        r=random.Random(5);n=44100*3;x=[0.]*n;l1=l2=0.
+        for i in range(22050):v=r.uniform(-1,1);l1+=.35*(v-l1);l2+=.35*(l1-l2);x[i]=.3*l2
+        for p in ((20,100,50),(60,100,0),(60,100,100),(100,100,50)):
+            a=[v-d for v,d in zip(self.render(0,2,0,x,p),x)];b=[v-d for v,d in zip(self.render(1,2,0,x,p),x)]
+            for s in range(11025,n-11025,11025):
+                ea=sum(v*v for v in a[s:s+11025]);eb=sum(v*v for v in b[s:s+11025])
+                if ea<1e-9:continue
+                with self.subTest(p=p,t=s/44100):self.assertLess(abs(10*math.log10(eb/ea)),2.)
+        click=[0.]*8000;click[100]=.2
+        def arrival(y,hz):   # energy centroid of the band in the first echo, samples
+            z=0j;w=cmath.exp(2j*math.pi*hz/44100);e=t=0.
+            for i,v in enumerate(y[100:3200]):z=z*w*.985+v;g=abs(z)**2;e+=g;t+=g*i
+            return t/e
+        a=[v-d for v,d in zip(self.render(0,2,0,click,(40,100,100)),click)];b=[v-d for v,d in zip(self.render(1,2,0,click,(40,100,100)),click)]
+        for hz in (300,800,1500,2200,3000,3800):
+            with self.subTest(hz=hz):self.assertLess(abs(arrival(b,hz)-arrival(a,hz)),9.)   # 0.2 ms; the chirp spans ~6 ms
+        y=self.render(1,2,0,[.5]*132300,(100,100,100));self.assertLess(max(abs(v-.5) for v in y[-22050:]),1e-5)   # DC
+    def test_std_quality_tracks_hq_tail_and_stays_clean(self):
+        # STD (mode 0 for kind 0) runs the FDN at half rate: after a noise
+        # burst its tail level tracks the full-rate HQ float network within
+        # 2.5 dB (same decay time) in both backends, chunking-independent
+        # (sample form delegates to the half block form), and a settled DC
+        # excites no wet signal. Interpolation images above 11 kHz stay at
+        # the HQ level, like the rv6 half modes.
+        import cmath,random
+        r=random.Random(5);n=44100*3;x=[0.]*n;l1=l2=0.
+        for i in range(22050):
+            v=r.uniform(-1,1);l1+=.35*(v-l1);l2+=.35*(l1-l2);x[i]=.3*l2
+        def fft(a):
+            if len(a)==1:return a
+            e=fft(a[0::2]);o=fft(a[1::2]);h=len(a)//2
+            t=[cmath.exp(-2j*math.pi*k/len(a))*o[k] for k in range(h)]
+            return [e[k]+t[k] for k in range(h)]+[e[k]-t[k] for k in range(h)]
+        def above(y,hz):
+            N=len(y);Y=fft([y[i]*(.5-.5*math.cos(2*math.pi*i/N)) for i in range(N)]);P=[abs(v)**2 for v in Y[:N//2]]
+            return 10*math.log10(sum(P[int(hz*N/44100):])/sum(P[1:]))
+        for compact in (0,1):
+            for damp in (0.,.5,1.):
+                with self.subTest(compact=compact,damp=damp):
+                    a=[v-d for v,d in zip(self.render(compact,0,1,x,(.9,damp,1.)),x)]
+                    b=[v-d for v,d in zip(self.render(compact,0,0,x,(.9,damp,1.)),x)]
+                    for s in range(22050,n-11025,11025):
+                        ea=sum(v*v for v in a[s:s+11025]);eb=sum(v*v for v in b[s:s+11025])
+                        if ea<1e-9:continue
+                        self.assertLess(abs(10*math.log10(eb/ea)),3.5,(s/44100))
+                    if damp==.5:self.assertLess(above(b[22050:22050+4096],11025),above(a[22050:22050+4096],11025)+3)
+        for compact in (0,1):
+            y=self.render(compact,0,0,[.25]*132300,(.9,.5,1.))
+            self.assertLess(max(map(abs,y[-44100:])),2e-6)
     def test_quiet_tail_does_not_leave_persistent_quantizer_noise(self):
         x=[1.]+[0.]*440999
         for kind,mode,p in [(0,0,(.95,.5,1)),(1,1,(100,50,100)),(2,0,(50,100,50))]:
@@ -194,16 +215,17 @@ class Reverb16Tests(unittest.TestCase):
         x=[.3*math.sin(i*.13)+.2*math.sin(i*.017) for i in range(6000)]
         expected=[ct.c_float(v).value for v in x]
         for compact in (0,1):
-            for kind,mode,p in [(0,0,(.9,.8,0)),*[(1,m,(0,50,90)) for m in range(5)],(2,0,(80,0,50))]:
+            for kind,mode,p in [(0,0,(.9,.8,0)),*[(1,m,(0,50,90)) for m in range(4)],(2,0,(80,0,50))]:
                 with self.subTest(compact=compact,kind=kind,mode=mode):
                     self.assertEqual(self.render(compact,kind,mode,x,p),expected)
 
     def test_wet_excitation_rejects_sustained_dc(self):
         # Bass protection must act before the tanks, rather than just hiding
         # their buildup with an output filter. A settled DC input excites no
-        # wet signal apart from float roundoff; check the complete generic comb network in both backends.
+        # wet signal apart from float roundoff; check the complete generic comb network in both backends and both qualities.
         for compact in (0,1):
-            y=self.render(compact,0,0,[.25]*132300,(.9,.5,1))
-            self.assertLess(max(map(abs,y[-44100:])),2e-6)
+            for mode in (0,1):
+                y=self.render(compact,0,mode,[.25]*132300,(.9,.5,1))
+                self.assertLess(max(map(abs,y[-44100:])),2e-6)
 
 if __name__=='__main__':unittest.main()

@@ -22,7 +22,8 @@ static const FrostIR *read_ir(const FrostChain *chain,unsigned bank)
 __attribute__((noinline)) static uint32_t read_version(const FrostChain *chain)
 {
     unsigned i;
-    for(i=0;i<FROST_SLOTS;++i)if(chain->slots[i].type!=FROST_EMPTY && chain->slots[i].type>=FROST_LEGACY_EFFECTS)
+    for(i=0;i<FROST_SLOTS;++i)if(chain->slots[i].type!=FROST_EMPTY && (chain->slots[i].type>=FROST_LEGACY_EFFECTS ||
+        (chain->slots[i].type==FROST_REVERB && chain->slots[i].target[3]!=0.0f)))
         return FROST_PRESET_VERSION_EXTENDED;
     return FROST_PRESET_VERSION;
 }
@@ -78,7 +79,9 @@ static uint32_t read_preset_crc(const FrostChain *chain,unsigned compact)
     }
     return crc^UINT32_MAX;
 }
-void frost_preset_read_command(const FrostSlotProtocol *s,const FrostChain *chain,
+/* LARGE (.lcode, copied at start): a cold MIDI command handler, out of the full resident DSP
+ * flash (2026-12-11). Placement only. */
+FROST_LARGE_ONLY void frost_preset_read_command(const FrostSlotProtocol *s,const FrostChain *chain,
     const uint8_t *request,unsigned bytes,uint8_t *reply)
 {
     uint32_t v[5]={0},data[5]={0};unsigned i,index=0,count=0,status=FROST_SLOT_BAD_FRAME;

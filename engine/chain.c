@@ -12,7 +12,7 @@ FROST_CTL_RAM static int finite_float(float x)
     return (v.u & 0x7f800000u)!=0x7f800000u;
 }
 static int signal_valid(float x){return frost_signal_valid(x);}
-void frost_side_route(const FrostChain *s,const FrostAmpStage *amp);   /* beta.14, below */
+void frost_side_route(FrostChain *s,const FrostAmpStage *amp);   /* beta.14, below */
 FROST_COLD void frost_chain_init(FrostChain *s)
 {
     unsigned i;s->faults=0;s->started=0;s->delay_workspace=0;s->modulation_pool=0;s->reverb_workspace=0;
@@ -77,26 +77,50 @@ int frost_chain_configure(FrostChain *s,const unsigned *types,unsigned count)
     frost_side_route(s,0);
     return 1;
 }
+/* effects/split: WIDTH needs the two paths to meet at the output, or at a RAINSEL with only mono-safe blocks after
+ * it. Dsp-data flash tail: in .text it would move the platform's audio routine (audio_poll), and with it its timing. */
+void frost_split_route(FrostChain *s,const FrostAmpStage *amp);
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE __attribute__((flatten)) void frost_split_route(FrostChain *s,const FrostAmpStage *amp)
+{
+    unsigned q;
+    unsigned wide=1u,joined=0u,after=0u,t,c;
+    for(q=0;q<FROST_SLOTS;++q){FrostInstance *b=&s->slots[q];if((b->type==FROST_RAINSEL || b->type==FROST_SPLIT) && b->wet==1.0f)b->wet=FROST_RAINSEL_ON;}   /* effects/rainsel */
+    for(q=0;q<FROST_SLOTS;++q){
+        t=s->slots[s->order[q]].type;
+        if(t==FROST_SPLIT){after=1u;joined=0u;wide=1u;continue;}
+        if(t==FROST_EMPTY || !after)continue;
+        if(!joined){if(t==FROST_RAINSEL){joined=1u;if(q<s->pre_count && amp && amp->sample)wide=0u;}continue;}
+        if(t==FROST_RAINSEL)continue;
+        c=frost_type_category(t);
+        if(frost_type_is_stereo(t) || (c!=FROST_CATEGORY_DELAY && c!=FROST_CATEGORY_REVERB && c!=FROST_CATEGORY_MODULATION))wide=0u;
+    }
+    frost_split.wide=wide;
+}
 /* beta.14 stereo fold rule (engine/stereo.h): the first stereo block keeps
  * its side signal only when every non-empty block after it is a delay,
  * reverb or modulation and no amp stage follows it; otherwise it plays mono.
  * Decided when a route is configured or committed (the silent commit), so
  * audio blocks pay nothing. External linkage, cold flash. */
-void frost_side_route(const FrostChain *s,const FrostAmpStage *amp);
-FROST_COLD void frost_side_route(const FrostChain *s,const FrostAmpStage *amp)
+void frost_side_route(FrostChain *s,const FrostAmpStage *amp);
+FROST_COLD void frost_side_route(FrostChain *s,const FrostAmpStage *amp)
 {
     unsigned p,q,slot=FROST_SLOTS,ok=1u;
+    FROST_FAR(frost_split_route)(s,amp);   /* effects/split, effects/rainsel */
     for(p=0;p<FROST_SLOTS;++p)if(frost_type_is_stereo(s->slots[s->order[p]].type)){slot=s->order[p];break;}
     if(slot<FROST_SLOTS){
         if(p<s->pre_count && amp && amp->sample)ok=0u;
         for(q=p+1u;q<FROST_SLOTS && ok;++q){
             unsigned t=s->slots[s->order[q]].type,c;
-            if(t==FROST_EMPTY)continue;
+            if(t==FROST_EMPTY || t==FROST_RAINSEL)continue;   /* RAINSEL scales the side itself */
             c=frost_type_category(t);
             if(c!=FROST_CATEGORY_DELAY && c!=FROST_CATEGORY_REVERB && c!=FROST_CATEGORY_MODULATION)ok=0u;
         }
     }
     frost_side_slot=slot;frost_side_route_ok=ok;
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+    /* Keeps this function at its 0xf0 bytes: audio_poll, later in .text, must not move. */
+    __asm__ volatile(".rept 16\n\tnop\n\t.endr");
+#endif
 }
 FROST_CTL_RAM unsigned frost_chain_transition(const FrostChain *s){return s->transition;}
 FROST_COLD int frost_chain_request_route(FrostChain *s,const unsigned *types,const unsigned *order,unsigned pre_count)
@@ -399,7 +423,9 @@ void frost_side_follow(const FrostInstance *s,float w0,unsigned count);
 FROST_XCODE void frost_side_follow(const FrostInstance *s,float w0,unsigned count)
 {
     const FrostEffect *d=frost_effect_find(s->type);unsigned n;float w1=s->wet,step;
-    if(!d || !d->parameter_count || s->target[d->parameter_count-1u]>=0.5f)return;   /* TAIL ON */
+    if(!d)return;
+    /* TAIL ON (TAPE and VERBITY2 carry QUALITY after TAIL, so read TAIL by index) */
+    if(s->type==FROST_TAPE?s->target[6]>=0.5f:s->type==FROST_VERBITY2?s->target[4]>=0.5f:(d->parameter_count && s->target[d->parameter_count-1u]>=0.5f))return;
     if(count>FROST_SIDE_BLOCK)count=FROST_SIDE_BLOCK;
     step=count?(w1-w0)/(float)count:0.0f;
     for(n=0;n<count;++n){w0+=step;frost_side[n]*=w0;}

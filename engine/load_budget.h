@@ -57,11 +57,16 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* 6 CHORUS, 9 TS, 17 DIGI: block entries (B4, 2026-12-01). Pedal, no-limit test image, quiet
       * block total with the block removed from GATE BOOST TS EQ IR CHORUS DIGI SPACE (base 183.5k,
       * two runs): TS 22,200 (was 33,300), CHORUS 17,000 (22,600), DIGI 20,000 (35,400); +100. */
-     17100, 22500, 66900, 22300, 41200, 39300,   /*  6..11 */
+     17100, 22500, 111700, 22300, 41200, 39300,   /*  6..11 */
      /* 17 DIGI, 19 SPACE (HALL), 42 TAPE, 60 PING: half-rate echo/reverb paths (B1/B2, 2026-12-01),
       * pedal quiet block total with the block removed from the target chain (GATE BOOST TS EQ IR
       * CHORUS DIGI SPACE, no-limit test image): DIGI 35,400 (was costed 32,000, 9k under before
       * B2), SPACE HALL 42,300 (55,800 before B1), TAPE 32,200 and PING 28,300 swapped in for DIGI. */
+     /* 8 REVERB: 2026-12-09 Hadamard FDN kernel (tools/reverb_arm_bench.py,
+      * Unicorn Cortex-M4 emulator, settled 64-sample blocks): 22,605 -> 37,732
+      * instructions/block max, 1.669x the previous Schroeder block loops.
+      * NOT yet measured on the pedal: the old entry 66,900 scaled by that
+      * ratio, rounded up. Re-measure while playing before release. */
      /* 9-slot round 2 (2026-12-02): block entries, and the line/USB output in LARGE. Pedal,
       * no-limit test image, quiet totals with one block swapped into GATE BOOST TS EQ NAM-LITE IR
       * CHORUS DIGI SPACE (199.7k): cost = swapped-out block + difference, +100. OBSESS 38,800,
@@ -70,14 +75,23 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      27300, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
      /* 22 WARM: 24,000 -> 29,000 (2026-12-01): in the nine-block IR sweep, WARM in place of TREM
       * (18,300) raised the quiet block total by 10.5k, not 5.7k. */
-     43900, 42300, 68700, 18300, 29000, 28800,   /* 18..23 */
+     /* 18 BBD, 20 SPRING, 25 VIBE, 43 FACE, 44 ACOUST, 56 BIG PI (2026-12-12): block entries with the knob
+      * values once a block; BBD's echo path and SPRING's tank at 22,050 Hz. NOT yet measured on the pedal:
+      * ARM emulator (tools/block_arm_bench.py), block maxima before -> after in instructions: BBD
+      * 13,891 -> 5,982, SPRING 22,849 -> 13,968, VIBE 12,624 -> 6,081, FACE 15,330 -> 11,599, ACOUST
+      * 14,864 -> 9,159, BIG PI 13,011 -> 10,128 (TAPE 9,276 = 28,200 cycles in the same run). Each is the
+      * larger of its old pedal value (43,900 68,700 41,900 42,200 45,800 36,100) scaled by that ratio and
+      * TAPE's scaled by instructions, rounded up. Re-measure while playing before release. */
+     19000, 42300, 42000, 18300, 29000, 28800,   /* 18..23 */
      /* 28 OCTAVE, 34 DROP: beta.15 splicing shifters (effects/common/pitch_shift.h).
       * NOT yet measured on the pedal: the old pedal maxima (110,700 / 33,500)
       * scaled by the new/old Cortex-M4 emulator block maxima
       * (tools/pitch_arm_bench.py: 54,924/41,495 and 25,497/14,350, plus
-      * ~1,300 slot overhead each), rounded up. Re-measure while playing. */
-     29900, 41900, 33500, 12200,145500, 12200,   /* 24..29 */
-     22200, 28600, 17400, 78000, 57400, 32400,   /* 30..35 */
+      * ~1,300 slot overhead each): 145,500 / 57,400. 2026-12-11: same output bit for
+      * bit, cheaper search and one call a block; block maxima 55,535 -> 44,846 and
+      * 25,497 -> 20,456, so 119,400 / 46,600, rounded up. Re-measure while playing. */
+     29900, 21500, 33500, 12200,119400, 12200,   /* 24..29 */
+     22200, 28600, 17400, 78000, 46600, 32400,   /* 30..35 */
      28300, 12800, 12100, 21700, 15200, 29600,   /* 36..41 */
      /* 45..51 amp heads and 33 NAM FCM: 9-slot AMP kernels (2026-11-30, branch
       * nine-slot-amp), pedal slot-load meter, alone in slot 1, defaults, ON,
@@ -92,10 +106,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * US-DLX adds 35,416 and JAZZ 32,755 (their loop got cheaper); their entries stay. */
      /* 42 TAPE: 46,500 (2026-12-02): in the variant sweep TAPE in place of DIGI measured 233.1k
       * against an estimate of 218.8k (the B2 swap value was 14.3k low). Block entry: 28,200 (see 13). */
-     28200, 42200, 45800, 39200, 37800, 37800,   /* 42..47 */
+     28200, 35300, 28900, 39200, 37800, 37800,   /* 42..47 */
      37600, 73100, 73100, 73100,   /* 48..51 */
      /* 52..58 ROTARY RING CRUSH H-TREM MUFF BOOST SWELL */
-     32900, 13100,  9700, 18700, 36100,  7900, 16200,
+     32900, 13100,  9700, 18700, 30800,  7900, 16200,
      /* 59 CALI EQ: slot-load meter max 29,608 on the pedal (2026-11-25,
       * beta.14 check build, alone in slot 1, defaults, ON; signal-independent). */
      29700,
@@ -132,24 +146,87 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * 9,865 instructions in MONO against TAPE's 8,266 (1.193), 12,262 in STEREO (1.48). QUALITY
       * (2026-12-08): STD is the table value, HQ costs frost_load_shimmer_quality[1]; the runtime
       * switch costs STD 10,791 instructions (1.305, 36,900). 2026-12-08 less metallic (image filter on the
-      * tank output, parabolic LFOs, long HQ grains): STD 11,314 (1.369, 38,600). Until the slot-load
-      * meter says otherwise. */
-     38600,
+      * tank output, parabolic LFOs, long HQ grains): STD 11,314 (1.369, 38,600). 2026-12-09 denser: STD
+      * 12,225 (1.479, 41,800). Until the slot-load meter says otherwise. */
+     41800,
      /* 69 TAPESAT (effects/tape_sat): its own state, no delay ring. Block entry, record pre-emphasis,
       * saturation (ADAA1), treble lift, de-emphasis, 85 Hz TPT head bump, gap-loss one-pole, DC block.
       * NOT yet measured on the pedal: emulator block maximum 7,835 instructions against TAPE's
       * 8,256 (0.95x), scaled from TAPE's 28,200. */
      26800,
-     /* 70 FREEZE (effects/freeze): delay workspace rings. Per sample: one int16 write, two windowed
-      * head reads (four during a crossfade), two short allpasses, a one-pole and the envelope; only
-      * the write and the dry copy while no pad sounds. Pedal 2026-12-09 (beta.5), alone in slot 1,
-      * ON, silent: slot-load meter max 10,546 idle, 19,909 with HOLD on (the old 16,000 operation-count
-      * estimate was low). Costed at the HOLD maximum +2%, rounded up, so a chain admitted with the pad
-      * idle still fits when it engages. Not yet re-measured while playing. */
-     20400
+     /* 70 FREEZE (effects/freeze): ARM emulator (2026-12-09) block maximum 18,264 instructions
+      * (STEREO crossfade) against TAPE's 8,266 = 28,200 cycles. Not yet measured on the pedal: the
+      * upstream pedal measurement (beta.5, 19,909 with HOLD on, costed 20,400) is of the earlier
+      * FREEZE, before the random grains, cloud, stereo and STACK. */
+     63000,
+     /* 71 REVERSE (effects/reverse): delay workspace ring, no feedback. By QUALITY see
+      * frost_load_reverse_quality (STD 17,500, HQ 32,700); this default (QUALITY unknown) is HQ's.
+      * Not yet measured on the pedal. */
+     32700,
+     /* 72 LOFI (effects/lofi): delay workspace ring, four-line FDN at quarter rate. ARM emulator
+      * (tools/shimmer_arm_bench.py, 2026-12-10), STEREO block maximum (as SHIMMER's) against
+      * TAPE's 8,266 = 28,200 cycles: QUALITY STD (the default, the table's value) 8,087 = 27,600;
+      * HQ 8,855 = 30,300 (frost_load_lofi_quality). Before QUALITY: 9,530 = 32,600.
+      * Not yet measured on the pedal. */
+     27600,
+     /* 73 VERBITY2 (effects/verbity2): Airwindows Verbity2 port, five serial
+      * 5x5 Householder groups at half rate on the delay ring. By QUALITY see
+      * frost_load_verbity2_quality (0 = HQ 22,050 Hz core, the table's value;
+      * 1 = STD 11,025 Hz core). NOT yet measured on the pedal: ARM emulator
+      * (tools/verbity2_arm_bench.py, 2026-12-11, normalized matrix) block
+      * maximum HQ 19,834 instructions in STEREO (mono 18,958; 31,265 before the
+      * line rework of the same day, same output bit for bit) against TAPE's 8,317,
+      * so 28,200 x 19,834 / 8,317 = 67,250, rounded up. Replace with the
+      * slot-load meter while playing. */
+     67300,
+     /* 74 DUCKVERB (effects/duckverb): delay workspace ring, four-line FDN at 22,050 Hz (REVERB STD's
+      * topology) with the ducking follower. NOT pedal-measured: ARM emulator (tools/shimmer_arm_bench.py,
+      * 2026-12-11) STEREO block maximum 9,313 instructions (mono 8,200) against TAPE's 8,321 in the same
+      * run: 28,200 x 9,313 / 8,321 = 31,561, rounded up. Replace with the slot-load meter while playing. */
+     31600,
+     /* 75 CLEARCOAT (effects/clearcoat): Airwindows ClearCoat port, sixteen lines in four
+      * 4x4 Householder groups on the delay ring. By QUALITY see frost_load_clearcoat_quality
+      * (1 = HQ 44,100 Hz core, the table's value; 0 = STD 22,050 Hz). NOT pedal-measured: ARM
+      * emulator (tools/shimmer_arm_bench.py, 2026-12-11) STEREO block maximum HQ 22,455
+      * instructions (mono 21,805) against TAPE's 8,321: 28,200 x 22,455 / 8,321
+      * = 76,101, rounded up. Replace with the slot-load meter while playing. */
+     76200,
+     /* 76 CLIPPER (effects/clipper): three ADAA1 clippers, no workspace. NOT pedal-measured:
+      * ARM emulator (tools/shimmer_arm_bench.py, 2026-12-11) block maximum TANH 6,642 (its
+      * log2 slow path on big jumps), CLIP 3,633, HEAVY 4,797 against TAPE's 8,322 in the same
+      * run: 28,200 x 6,642 / 8,322 = 22,507, rounded up. */
+     22600,
+     /* 77 DOUBLER (effects/doubler): one drifting copy on the modulation ring. NOT pedal-measured:
+      * ARM emulator (tools/shimmer_arm_bench.py, 2026-12-11) block maximum 4,158 mono, 4,612
+      * STEREO against TAPE's 8,321 in the same run: 28,200 x 4,612 / 8,321 = 15,630, rounded up. */
+     15700,
+     /* 78 LINESEL (effects/linesel): NOT pedal-measured. Counted in the firmware's disassembly (2026-12-12),
+      * the output stage's add included: about 1,450 instructions a block while OFF, 3,300 while the switch or a
+      * knob moves, against TAPE's 8,321: 28,200 x 3,300 / 8,321 = 11,184, rounded up. The blocks after it keep
+      * running while it is OFF, so it saves no DSP. */
+     11200,
+     /* 79 RAINSEL (effects/rainsel): NOT pedal-measured. Counted in the firmware's disassembly (2026-12-12): about
+      * 1,300 instructions a block, 3,100 while the switch or a knob moves, against TAPE's 8,321:
+      * 28,200 x 3,100 / 8,321 = 10,506, rounded up. Like LINESEL, it saves no DSP. */
+     10600,
+     /* 80 DUALECHO (effects/dualecho): NOT pedal-measured. ARM emulator (tools/shimmer_arm_bench.py,
+      * 2026-12-12): STEREO block maximum HQ 6,774 instructions against TAPE's 8,321 in the same run:
+      * 28,200 x 6,774 / 8,321 = 22,957, rounded up (by QUALITY: frost_load_dualecho_quality). */
+     23000,
+     /* 81 OCTAVIA, 82 SLICER, 83 OPTO: no workspace, NOT pedal-measured. ARM emulator (tools/shimmer_arm_bench.py,
+      * 2026-12-12), block maximum against TAPE's 8,323 = 28,200 cycles in the same run, rounded up:
+      * OCTAVIA 4,266 = 14,454; SLICER STEREO 1,668 (mono 1,278) = 5,652; OPTO with WARMTH 3,761 (without
+      * 2,357) = 12,743. */
+     14500,
+     5700,
+     12800,
+     /* 84 SPLIT (effects/split): NOT pedal-measured. The linked firmware in the ARM emulator (2026-12-12), everything
+      * moving, the output stage's join with a stereo side included: 3,584 instructions a block against TAPE's 8,323:
+      * 28,200 x 3,584 / 8,323 = 12,144, rounded up. With a RAINSEL as the join the pair runs less than both entries. */
+     12200
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
-/* SPACE (RV-6) by MODE 0..4, measured while playing (2026-11-24): 61,400 63,500
+/* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
  * 81,600 97,000 106,200. 9-slot reverb work (2026-11-30): scaled by the silent
  * after/before slot-load maxima on the same pedal (ROOM 54,181 -> 47,238, HALL
  * 52,145 -> 45,694, PLATE 62,885 -> 53,898, MOD 81,909 -> 75,832, SHIMMER
@@ -163,8 +240,9 @@ typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0
  * 15,456 instructions, HALL 10,603. Pedal slot-load meter (beta.4 -> beta.5, alone in slot 1,
  * silent): SHIMMER 64,607 -> 39,111 cycles, HALL 29,822 -> 29,674. Costed at HALL's
  * table/meter ratio (42,300 / 29,674 x 39,111 = 55,800; the old SHIMMER's ratio gives 55,600),
- * rounded up. */
-static const uint32_t frost_load_rv6_mode[5] FROST_XDATA={40800,42300,53200,68300,56000};
+ * rounded up.
+ * 2026-12-12: the SHIMMER mode was removed (its 56,000 with it). */
+static const uint32_t frost_load_rv6_mode[4] FROST_XDATA={40800,42300,53200,68300};
 /* NAM (FCM) by QUALITY 0 = 2X (the table's 78,000), 1 = LITE: saturation at 1x
  * without the 20-tap anti-alias filters. Pedal 2026-12-01 (stage-b3, load meter,
  * NAM alone in slot 1, two runs each): process max empty 19,284, 2X 93,676, LITE
@@ -185,18 +263,63 @@ static const uint32_t frost_load_fcm_quality[2] FROST_XDATA={78000,40600};
  * long (372 ms). ARM emulator (tools/shimmer_arm_bench.py, 2026-12-08): block maximum STD
  * 11,314, HQ 11,570 (STEREO 14,200) against TAPE's 8,266 = 28,200 cycles, so HQ 28,200 x 1.400
  * = 39,500, rounded up. */
-static const uint32_t frost_load_shimmer_quality[2] FROST_XDATA={38600,39500};
+static const uint32_t frost_load_shimmer_quality[2] FROST_XDATA={41800,41900};
+/* REVERB (type 8) by QUALITY 0 = STD (half-rate FDN), 1 = HQ (full-rate
+ * FDN, the flat table value). Emulator (tools/reverb_arm_bench.py, Unicorn
+ * Cortex-M4, settled 64-sample blocks): STD max 22,565 vs HQ max 37,793
+ * instructions/block (0.597x), so STD = 111,700 x 0.597 rounded up: the
+ * pre-FDN cost, as it happens. NOT yet measured on the pedal. */
+static const uint32_t frost_load_reverb_quality[2] FROST_XDATA={66700,111700};
+/* REVERSE by QUALITY 0 = STD (core at 11,025 Hz, twelve taps), 1 = HQ (22,050 Hz, sixteen
+ * taps). ARM emulator (tools/shimmer_arm_bench.py, 2026-12-10): block maximum STD 5,103,
+ * HQ 9,563 instructions against TAPE's 8,266 = 28,200 cycles. Not yet measured on the pedal. */
+static const uint32_t frost_load_reverse_quality[2] FROST_XDATA={17500,32700};
+/* TAPE by QUALITY 0 = HQ (the echo at 22,050 Hz, the table's value), 1 = STD (11,025 Hz). ARM
+ * emulator (2026-12-10): block maximum HQ 8,319, STD 5,707 instructions (0.686); HQ keeps the
+ * pedal-measured 28,200 (51 instructions more, but one divide, about 14 cycles, less a half-rate
+ * sample), STD = 28,200 x 5,707 / 8,266 rounded up; the old TAPE's
+ * 8,266 = 28,200 cycles on the pedal scales them. STD not yet measured on the pedal. */
+static const uint32_t frost_load_tape_quality[2] FROST_XDATA={28200,19500};
+/* DUALECHO by QUALITY 0 = STD (11,025 Hz lines), 1 = HQ (22,050 Hz, the table's value). NOT
+ * pedal-measured. ARM emulator (tools/shimmer_arm_bench.py, 2026-12-12): STEREO block maximum
+ * STD 6,518, HQ 6,774 against TAPE's 8,321 (mono 4,780 / 5,408): 28,200 x 6,518 / 8,321 = 22,089
+ * and 28,200 x 6,774 / 8,321 = 22,957, rounded up. */
+static const uint32_t frost_load_dualecho_quality[2] FROST_XDATA={22100,23000};
+/* VERBITY2 by QUALITY 0 = HQ (22,050 Hz core, five groups, the table's value), 1 = STD
+ * (11,025 Hz core, the first three groups on one masked pointer). ARM emulator
+ * (tools/verbity2_arm_bench.py, 2026-12-11): STEREO block maximum HQ 19,834, STD 8,896
+ * (mono 18,958 / 8,042) against TAPE's 8,317 =
+ * 28,200 cycles, rounded up. NOT pedal-measured. */
+static const uint32_t frost_load_verbity2_quality[2] FROST_XDATA={67300,30200};
+/* LOFI by QUALITY 0 = STD (C1..C3 in effects/lofi/lofi.c), 1 = HQ (the full tank, LFOs every 16
+ * steps). ARM emulator (tools/shimmer_arm_bench.py, 2026-12-10), STEREO block maximum (the
+ * dearer output, as the table's value): STD 8,087, HQ 8,855 (mono 7,102 / 7,870) against TAPE's 8,266 = 28,200
+ * cycles. NOT pedal-measured. */
+static const uint32_t frost_load_lofi_quality[2] FROST_XDATA={27600,30300};
+/* CLEARCOAT by QUALITY 0 = STD (22,050 Hz core, same network, half the lengths), 1 = HQ (44,100 Hz).
+ * ARM emulator (tools/shimmer_arm_bench.py, 2026-12-11), STEREO block maximum: STD 13,202, HQ 22,455
+ * (mono 12,296 / 21,805) against TAPE's 8,321 = 28,200 cycles: STD 28,200 x 13,202 / 8,321 = 44,742,
+ * HQ 76,101, rounded up. NOT pedal-measured. */
+static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={45000,76200};
 #define FROST_LOAD_MODE_UNKNOWN 255u
-/* The parameter whose value changes a block's cost: SPACE MODE (3), NAM QUALITY (6), SHIMMER QUALITY (6). */
-static inline unsigned frost_load_mode_param(unsigned type)
-{ return type==FROST_RV6?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:FROST_LOAD_MODE_UNKNOWN; }
+/* The parameter whose value changes a block's cost: SPACE MODE (3), NAM
+ * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7). */
+FROST_LARGE_ONLY static inline unsigned frost_load_mode_param(unsigned type)
+{ return type==FROST_RV6||type==FROST_REVERB?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO?7u:FROST_LOAD_MODE_UNKNOWN; }
 /* The overlay firmware fills these once in fw_init. Keep the original flash
  * tables and estimator placement intact; only the command-path reads move. */
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
 static uint32_t frost_load_cost_ram[FROST_EFFECTS] FROST_RAM_TAIL;
-static uint32_t frost_load_rv6_ram[5] FROST_RAM_TAIL;
+static uint32_t frost_load_rv6_ram[4] FROST_RAM_TAIL;
 static uint32_t frost_load_fcm_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_shimmer_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_reverb_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_reverse_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_tape_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_verbity2_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_lofi_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_clearcoat_ram[2] FROST_RAM_TAIL;
+static uint32_t frost_load_dualecho_ram[2] FROST_RAM_TAIL;
 #endif
 /* Cost of type at mode (FROST_LOAD_MODE_UNKNOWN or out of range = the table's default). In
  * the estimator's section (LARGE, with the route-write path): outlining in DSP
@@ -204,9 +327,9 @@ static uint32_t frost_load_shimmer_ram[2] FROST_RAM_TAIL;
 FROST_LARGE_ONLY static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
 {
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
-    return type==FROST_RV6 && mode<5u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:frost_load_cost_ram[type];
+    return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type];
 #else
-    return type==FROST_RV6 && mode<5u?frost_load_rv6_mode[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_quality[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_quality[mode]:frost_load_cost[type];
+    return type==FROST_RV6 && mode<4u?frost_load_rv6_mode[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_quality[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_quality[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_quality[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_quality[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_quality[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_quality[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_quality[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_quality[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_quality[mode]:frost_load_cost[type];
 #endif
 }
 /* modes[i]: SPACE MODE / NAM or SHIMMER QUALITY of slot i (FROST_LOAD_MODE_UNKNOWN = the default cost); may be NULL. */
@@ -220,6 +343,8 @@ FROST_LARGE_ONLY uint32_t frost_load_estimate_modes(const unsigned *types,const 
 }
 static inline uint32_t frost_load_estimate(const unsigned *types){return frost_load_estimate_modes(types,0);}
 static inline int frost_load_fits(const unsigned *types){return frost_load_estimate(types)<=FROST_LOAD_BUDGET_CYCLES;}
-static inline int frost_load_fits_modes(const unsigned *types,const unsigned *modes)
+/* LARGE when not inlined (Os outlines them once several callers use them): the resident
+ * DSP flash is full (2026-12-10, 22eed33 had ~100 bytes left). Placement only. */
+FROST_LARGE_ONLY static inline int frost_load_fits_modes(const unsigned *types,const unsigned *modes)
 {return frost_load_estimate_modes(types,modes)<=FROST_LOAD_BUDGET_CYCLES;}
 #endif

@@ -49,6 +49,8 @@ its own DSP and are not exact reproductions.
 | FACE | Round Face Fuzz | FUZZ, VOL, BIAS | Dallas Arbiter Fuzz Face |
 | BIG PI | Big Pi Fuzz: two clipping stages; TONE in the middle scoops the mids | SUSTAIN, TONE, VOLUME | Electro-Harmonix Big Muff Pi |
 | BLAST | Blast Fuzz, three MODEs: BOOST (clean-ish 0 to +20 dB boost), I (classic fuzz) and II (more gain, scooped mids); BASS and TREBLE are ±12 dB with 50 flat | GAIN, BASS, TREBLE, LEVEL, MODE | Boss FZ-2 Hyper Fuzz |
+| CLIPPER | Clipper Dist: three plain clippers with anti-aliasing, picked by TYPE: TANH (soft, odd and even harmonics), CLIP (symmetric hard clip, a flat top) and HEAVY (tight low end, two hard-clip stages, the most compressed); DRIVE up to +36 dB (HEAVY +48), TONE a low-pass from 1.5 to 12 kHz, LEVEL 50 = unity; about 0.8 TAPE of DSP | DRIVE, TONE, LEVEL, TYPE (TANH / CLIP / HEAVY) | — |
+| OCTAVIA | Octave Up Fuzz: the guitar is folded over by a rectifier, which doubles its pitch, and pushed into a fuzz; OCTAVE goes from the plain fuzz (0) to the octave alone (100); clearest with single notes above the 12th fret on the neck pickup, chords growl | DRIVE, OCTAVE, TONE, LEVEL | Roger Mayer Octavia |
 | CRUSH | Bit Crusher: fewer BITS and a lower RATE (kHz) sound harsher | BITS, RATE, MIX | — |
 
 The overdrive, distortion and fuzz models use anti-aliased clipping, so high
@@ -62,10 +64,11 @@ adds. The very top octave (above about 8 kHz) is a touch softer.
 | DELAY | Mono Delay | TIME, REPEAT, MIX | — |
 | DIGI | Digital Delay | E.LEVEL, F.BACK, TIME, HOLD, FOOT, TAIL | Boss DD-3 |
 | BBD | Bucket Brigade Delay | RATE, ECHO, INTENS, TAIL | Boss DM-2 |
-| TAPE | Tape Echo | TIME, REPEAT, MIX, WOW, AGE, DRIVE, TAIL | — |
+| TAPE | Tape Echo; QUALITY HQ (default) or STD, darker for about two thirds of the DSP | TIME, REPEAT, MIX, WOW, AGE, DRIVE, TAIL, QUALITY | — |
 | PING | Ping Pong Delay: stereo, echoes alternate left and right (WIDTH sets the spread); plays as a mono delay with OUTPUT MODE MONO or when an amp, drive, cab, pitch or dynamics block follows it | TIME, F.BACK, E.LEVEL, WIDTH, TAIL | — |
+| DUALECHO | Dual Echo: two separate delays side by side. In stereo A plays only left and B only right; in mono both, each at half level. TIME 20–1000 ms; QUALITY HQ is brighter but stops at 500 ms | TIME A, TIME B, FBACK A, FBACK B, TONE, MIX, TAIL, QUALITY | Valeton GP-200 Dual Echo |
 
-**TAIL** (DIGI, BBD, TAPE, SPACE, SPRING; OFF by default): with TAIL ON the
+**TAIL** (DIGI, BBD, TAPE, DUALECHO, SPACE, SPRING; OFF by default): with TAIL ON the
 echoes or reverb ring out when you switch the effect off; with TAIL OFF it
 stops at once. See [Delay and reverb tails](User%20Guide.md#delay-and-reverb-tails).
 
@@ -75,24 +78,27 @@ The reverbs cut the lowest bass from the reverb sound only (your dry guitar is
 untouched), so the tail stays clear. SPRING has a short tank (about 1.8 s);
 DWELL drives the tank rather than lengthening it.
 
-SPACE has five MODEs: ROOM, HALL, PLATE, MOD and SHIMMER. SHIMMER is a long hall
-(about 2 to 10 seconds with TIME) voiced like the SHIMMER pedal: the octave
-climbs from inside the reverb as the sound sustains, rather than sitting in
-front of it as a pitch-shifted copy, and stops around the second octave; TIME
-also sets how much octave climbs and TONE the brightness. The modes cost
-different amounts of DSP (ROOM and HALL least, MOD and SHIMMER most), so a
-heavy chain may refuse a costlier mode with DSP LIMIT.
+SPACE has four MODEs: ROOM, HALL, PLATE and MOD. They cost different amounts of
+DSP (ROOM and HALL least, MOD most), so a heavy chain may refuse a costlier mode
+with DSP LIMIT. Its old SHIMMER mode is gone: the SHIMMER pedal does that sound.
+A preset saved with it loads as HALL. MIX sets how much reverb is added; your dry
+guitar stays at full level, as with SPRING.
 
 A MODE change or chain reconfiguration restarts SPACE's reverb history,
 including with TAIL ON.
 
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
-| REVERB | Mono Reverb | DECAY, TONE, MIX | — |
-| SPACE | Space Reverb 5 Modes | E.LEVEL, TONE, TIME, MODE, TAIL | Boss RV-6 |
+| REVERB | Mono Reverb | DECAY, TONE, MIX, QUALITY (STD: lighter DSP, slightly darker tail / HQ: full rate) | — |
+| SPACE | Space Reverb 4 Modes | MIX, TONE, TIME, MODE, TAIL | Boss RV-6 |
 | SPRING | Tube Spring Reverb | DWELL, MIX, TONE, TAIL | Fender 6G15 reverb unit |
-| SHIMMER | Shimmer Reverb: a dense reverb whose tail climbs an octave each time round and blooms into a high pad (SHIMMER sets how much octave, 0 = a plain reverb); uses the delay memory, so it cannot share a chain with a delay; about 1.4 TAPEs of DSP (QUALITY HQ: a steadier, cleaner octave, about the same DSP) | DECAY, SHIMMER, MIX, TONE, SIZE, TAIL, QUALITY (STD / HQ) | — |
-| FREEZE | Freeze Pad: HOLD ON freezes the last 186 ms of the guitar and loops it as a smooth, sustained pad (two crossfaded read heads, light diffusion, TONE low-pass) while you keep playing over it at full level; RISE and FALL fade the pad in and out; uses the delay memory, so it cannot share a chain with a delay or SHIMMER | HOLD (OFF / ON), RISE, FALL, TONE, LEVEL, FOOT (BYPASS / LATCH / MOMENT) | — |
+| SHIMMER | Shimmer Reverb: a dense reverb whose tail climbs an octave each time round and blooms into a high pad (SHIMMER sets how much octave, 0 = a plain reverb); uses the delay memory, so it cannot share a chain with a delay; about 1.5 TAPEs of DSP (QUALITY HQ: a steadier, cleaner octave, about the same DSP) | DECAY, SHIMMER, MIX, TONE, SIZE, TAIL, QUALITY (STD / HQ) | — |
+| FREEZE | Freeze Pad: HOLD ON freezes 186 ms of the guitar and plays it as a smooth, sustained pad (random grains, a diffused and gently moving cloud, TONE low-pass, wider in stereo) while you keep playing over it at full level; RISE and FALL fade the pad in and out; STACK layers each new freeze on the one still sounding; uses the delay memory, so it cannot share a chain with a delay or SHIMMER | HOLD (OFF / ON), RISE, FALL, TONE, LEVEL, FOOT (BYPASS / LATCH / MOMENT), STACK (OFF / ON) | — |
+| REVERSE | Reverse Reverb: each note comes back as a wash that swells up over TIME (100–700 ms) and stops dead, the dream-pop / shoegaze sound; SHAPE goes from a gated reverb (0) to a steep reverse swell (100); no feedback; QUALITY STD (default, about 0.6 TAPE of DSP) or HQ (denser, brighter, about 1.15 TAPE); uses the delay memory, so it cannot share a chain with a delay, SHIMMER or FREEZE | TIME (ms), SHAPE, MIX, TONE, QUALITY | — |
+| LOFI | Lo-Fi Tape Reverb: a dark, warm reverb on a worn tape; WEAR adds wow, flutter, saturation in the tail and (above 30) hiss that follows the tail; TONE from muffled cassette to warm tape; STEREO wide, mono compatible; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE or REVERSE; about 1.0 TAPE of DSP in QUALITY STD (the default), 1.1 in HQ | DECAY, WEAR, TONE, MIX, SIZE, TAIL, QUALITY | — |
+| VERBITY2 | Verbity2 Reverb: five serial Householder groups (Airwindows Verbity2 port, MIT) running at 22,050 Hz (11,025 Hz in STD) on the delay memory; SIZE room size, DECAY regeneration, TONE brightness, MIX dry/wet; stereo spread in STEREO output mode; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE, REVERSE or LOFI; about 3.8 TAPEs of DSP in HQ, about 1.3 in STD | SIZE, DECAY, TONE, MIX, TAIL, QUALITY (HQ / STD: STD is a lighter tank at 11,025 Hz for about a third of the DSP) | Airwindows Verbity2 |
+| DUCKVERB | Ducking Reverb: a hall reverb that ducks while you play and blooms in the pauses; DECAY the hall's RT60 (0.4 – 12.8 s), TONE its damping, DUCK how far the reverb drops under your playing (100 = about −22 dB, never muted), RELEASE how slowly it comes back (60 ms – 1.5 s), MIX dry/wet; stereo spread in STEREO output mode; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE, REVERSE, LOFI or VERBITY2; about 1.1 TAPE of DSP | DECAY, TONE, DUCK, RELEASE, MIX, TAIL | — |
+| CLEARCOAT | ClearCoat Room: a very dense, short studio room (Airwindows ClearCoat port, MIT): sixteen delay lines in four Householder groups on the delay memory; SELECT picks one of the original's 17 rooms, from a 96 seat room (5 to 51 ms) through clubs and theatres to a 1541 seat hall (24 to 203 ms); MIX dry/wet; stereo spread in STEREO output mode; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE, REVERSE, LOFI or VERBITY2; QUALITY STD (default, 22,050 Hz, about 1.6 TAPEs of DSP) or HQ (44,100 Hz, about 3.0 TAPEs) | SELECT, MIX, TAIL, QUALITY (STD / HQ) | Airwindows ClearCoat |
 
 ## Modulation
 
@@ -101,7 +107,9 @@ including with TAIL ON.
 | CHORUS | Mono Chorus | RATE, DEPTH, MIX | — |
 | FLANGE | Mono Flanger | RATE, DEPTH, RESO | — |
 | PHASE | Script Phaser | SPEED, VOICE | MXR Phase 90 |
-| WARM | Warm BBD Chorus | RATE, DEPTH | Boss CE-2 |
+| WARM | Warm BBD Chorus | RATE, DEPTH, MIX | Boss CE-2 |
+| DOUBLER | Guitar Doubler: a second guitar from the one you play, a copy 10 to 40 ms late whose timing, pitch (a few cents) and level drift at random like a second take; TIGHT from a tight double to a loose one, DETUNE how far the pitch may wander, MIX from dry to the double alone (constant power); in STEREO the dry guitar leans left and the double right (WIDTH), mono compatible; uses the modulation memory, so it cannot share a chain with a chorus, flanger or other modulation-memory effect; about 0.55 TAPE of DSP | TIGHT, DETUNE, MIX, WIDTH | TC Electronic Mimiq-style |
+| SLICER | Pattern Slicer: a tremolo that opens and closes in a rhythm, one bar of sixteenth notes; RATE is beats a second (2 HZ = 120 BPM), so tap tempo and MIDI clock set it; DEPTH 100 = silence between the pulses, SHAPE from a hard chopper to a soft pulse; in STEREO, WIDTH sends each pulse to the other side, mono compatible | PATTERN (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER), RATE, DEPTH, SHAPE, WIDTH | — |
 | LADY | Electric Lady Flange | RATE, RANGE, COLOR, MATRIX | Electro-Harmonix Electric Mistress |
 | JET | Jet Flanger | MANUAL, WIDTH, SPEED, REGEN | MXR M117 Flanger |
 | VIBE | Photocell Vibe | SPEED, INTENS, MODE, VOLUME | Shin-ei Uni-Vibe |
@@ -126,6 +134,7 @@ including with TAIL ON.
 | NOISEX | Adaptive Suppressor | THRESH, DECAY, DAMP, MODE | Boss NS-1X |
 | MB-CMP | Three Band Compressor | LOW THR, MID THR, HI THR, RATIO, ATTACK, RELEASE, MIX, LEVEL | — |
 | SWELL | Volume Swell: each note after a pause fades in over ATTACK ms; higher SENS swells quieter notes | ATTACK, SENS, LEVEL | — |
+| OPTO | Optical Compressor: a smooth studio leveller with a soft attack and a release in two stages, quick at first and then slow; PEAK how much it squashes, GAIN the level after it, MIX blends the dry guitar back in, WARMTH a little tube colour | PEAK, GAIN, MIX, WARMTH | Teletronix LA-2A |
 
 ## Utility / Cab
 
@@ -138,6 +147,9 @@ including with TAIL ON.
 | HPF | High Pass Filter | FREQ, Q, SLOPE | — |
 | LPF | Low Pass Filter | FREQ, Q, SLOPE | — |
 | ACOUST | Acoustic Simulator | BODY, TOP, MODE, MIX, LEVEL | Boss AC-3 |
+| LINESEL | Line Selector: a switch for everything after it. ON the signal goes on to the next blocks; OFF it goes straight to the output and the blocks after it get silence, so delays and reverbs there ring out. FX LEVEL the level into the next blocks, OUT LEVEL the level straight to the output (100 = unity) | FX LEVEL, OUT LEVEL | Zoom MS-50G LineSel |
+| RAINSEL | Rain Selector: a switch and a blend for everything before it. ON mixes the clean guitar (DRY) with what the blocks before it made (WET); OFF plays only the clean guitar. 100 = unity | DRY, WET | RainSel, the community's variation of the Zoom LineSel |
+| SPLIT | Two Amp Split: two chains in parallel. The blocks before it are path A; the blocks after it start again from the clean guitar and are path B. Both are summed at the output, or at a RAINSEL placed after path B. OFF plays path A alone. 100 = unity; in STEREO, WIDTH 100 puts A on the left and B on the right | AMP A, AMP B, WIDTH | — |
 
 ## Amp / Capture
 
@@ -206,6 +218,25 @@ cached coefficients before processing the new model.
 - **ACOUST:** choose STANDARD, JUMBO, PIEZO or ENHANCE, then adjust BODY,
   TOP and MIX. For a starting acoustic-like sound, bypass electric amp/cab
   blocks and add only a little compression and reverb.
+- **LINESEL:** place it before the blocks you want to switch together and
+  use its footswitch or a CTL group: one press takes the rest of the chain in
+  or out. It also skips an amp or cabinet placed after it, so for a delay and
+  reverb send put it after the cab. It does not save DSP: the blocks after it
+  keep running so their tails can ring out. With OUTPUT MODE STEREO, put
+  stereo effects after it; one before it plays in mono.
+- **SPLIT:** for two amps at once, use amp A, cab A, SPLIT, amp B, cab B. Path B
+  starts where the chain begins, so a drive or gate before amp A is not heard in
+  amp B: add another one after SPLIT if you want it there too. To share a cab,
+  delay or reverb, put a RAINSEL after amp B and the shared blocks after it (DRY
+  is then path A and WET path B; set both to 100 to keep SPLIT's levels). Without
+  a RAINSEL, a delay or reverb after amp B plays on path B only. Both amps always
+  use DSP, also while SPLIT is off.
+- **RAINSEL:** place it after the blocks you want to switch or blend together.
+  ON is a parallel mix of the clean guitar and those blocks, for example for a
+  clean blend with a fuzz on bass. The clean guitar is the sound where the chain
+  begins, so OFF also skips an amp or cabinet placed before it: for an effects
+  blend, put the amp and cab after it. It does not save DSP, and stereo effects
+  before it keep their width.
 - **DROP:** choose the tuning shift and mix. Each pick attack plays about
   1.5 ms after you hit the string; held notes then lag by up to about one
   period of the lowest note (up to about 25 ms for a low chord). Very dense or

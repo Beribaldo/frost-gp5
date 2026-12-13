@@ -120,7 +120,7 @@
       "id": "rv6",
       "type_id": 19,
       "folder": "effects/reverbs",
-      "status": "implemented; SHIMMER mode experimental (compact build: steady-loop octave with phase-aligned splices, host- and emulator-checked)",
+      "status": "implemented",
       "physical": "not qualified"
     },
     {
@@ -463,6 +463,104 @@
       "id": "freeze",
       "type_id": 70,
       "folder": "effects/freeze",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "reverse",
+      "type_id": 71,
+      "folder": "effects/reverse",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "lofi",
+      "type_id": 72,
+      "folder": "effects/lofi",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "verbity2",
+      "type_id": 73,
+      "folder": "effects/verbity2",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "duckverb",
+      "type_id": 74,
+      "folder": "effects/duckverb",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "clearcoat",
+      "type_id": 75,
+      "folder": "effects/clearcoat",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "clipper",
+      "type_id": 76,
+      "folder": "effects/clipper",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "doubler",
+      "type_id": 77,
+      "folder": "effects/doubler",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "linesel",
+      "type_id": 78,
+      "folder": "effects/linesel",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "rainsel",
+      "type_id": 79,
+      "folder": "effects/rainsel",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "dualecho",
+      "type_id": 80,
+      "folder": "effects/dualecho",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "octavia",
+      "type_id": 81,
+      "folder": "effects/octavia",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "slicer",
+      "type_id": 82,
+      "folder": "effects/slicer",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "opto",
+      "type_id": 83,
+      "folder": "effects/opto",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "split",
+      "type_id": 84,
+      "folder": "effects/split",
       "status": "implemented",
       "physical": "not qualified"
     }

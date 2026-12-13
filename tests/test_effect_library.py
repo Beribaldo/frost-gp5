@@ -67,10 +67,10 @@ class LibraryTests(unittest.TestCase):
         return self.run_(x)[warm:]
     # ---------------- registry/controls ----------------
     def test_registry_appends_ids_and_keeps_original_nine(self):
-        c=self.c;self.assertEqual(c.lib_effect_count(),71)
-        self.assertEqual([c.lib_parameter_count(t) for t in range(9)],[1,1,3,3,3,3,3,3,3])
+        c=self.c;self.assertEqual(c.lib_effect_count(),85)
+        self.assertEqual([c.lib_parameter_count(t) for t in range(9)],[1,1,3,3,3,3,3,3,4])
         counts={TS:4,BD2:3,KLON:3,BB:3,OCD:4,DS1:3,RAT:3,DISTPLUS:2,DD3:6,DM2:4,RV6:5,SPRING:4,   # beta.10: +TAIL on delays/reverbs
-                PH90:2,CE2:2,
+                PH90:2,CE2:3,   # CE2 +MIX (2026-12-11)
                 MISTRESS:4,M117:4,VIBE:4,VB2:4,TR2:3,POG:3,DYNA:2,COMPPLUS:5,GE7:8,NS2:3,FCM:7}   # 9-slot work: NAM +QUALITY
         self.assertEqual({t:c.lib_parameter_count(t) for t in counts},counts)
         for t in counts:
@@ -80,7 +80,7 @@ class LibraryTests(unittest.TestCase):
                 lo,hi,init,flags=(c.lib_bound(t,p,i) for i in range(4))
                 self.assertTrue(lo<=init<=hi,(t,p))
                 if flags:self.assertEqual(init,int(init))
-        self.assertEqual(c.lib_parameter_count(71),0)
+        self.assertEqual(c.lib_parameter_count(85),0)
     def test_workspace_classes_and_categories(self):
         c=self.c
         self.assertEqual({t for t in range(52) if c.lib_workspace(t)==2},{5,DD3,DM2,42})
@@ -229,6 +229,12 @@ class LibraryTests(unittest.TestCase):
         self.assertLess(corr(chorus,vib),.99)
         ce2=self.render(CE2,x)
         self.assertLess(corr([v/rms(chorus) for v in chorus],[v/rms(ce2) for v in ce2]),.98) # vibe is not a chorus
+    def test_warm_chorus_keeps_the_level_of_the_dry_signal(self):
+        # user report (2026-12-11): the old fixed 0.55 blend dropped about 2.5 dB when switched on
+        n=2*FS;x=[sum(.08*math.sin(2*math.pi*f*i/FS) for f in (82.4,123.5,164.8,207.7,246.9,329.6,659.3,987.8)) for i in range(n)]
+        for mix in (0.,25.,50.,75.,100.):
+            y=self.render(CE2,x,{1:50.,2:mix});db=20*math.log10(rms(y[FS//2:])/rms(x[FS//2:]))
+            self.assertLess(abs(db),1.2,(mix,db))
     def test_mistress_filter_matrix_is_static_and_range_moves_it(self):
         noise=[((i*1103515245+12345)%65536/32768.-1.)*.2 for i in range(44100)]
         a=self.render(MISTRESS,noise,{3:1.,1:20.,0:2.});b=self.render(MISTRESS,noise,{3:1.,1:80.,0:2.})
@@ -267,7 +273,7 @@ class LibraryTests(unittest.TestCase):
     def test_overlay_block_entries_equal_the_sample_entries_bitwise(self):
         """Block entries against per-sample calls, with random chunks and knobs."""
         self.c.lib_block_entry_matches.restype=ct.c_int
-        for t in (9,10,11,12,15,16,17,31,13,63,64,65,42,18):
+        for t in (9,10,11,12,15,16,17,31,13,63,64,65,42,18,VIBE,43,44,56):
             total=180000 if t in (17,42,18) else 50000
             for seed in (3,11,4093):self.assertEqual(self.c.lib_block_entry_matches(t,total,seed),-1,(t,seed))
     def test_drive_model_replacement_invalidates_cached_coefficients(self):
@@ -279,22 +285,16 @@ class LibraryTests(unittest.TestCase):
     def test_rv6_modes_decay_tails_and_stability(self):
         impulse=[0.]*1000+[1.]+[0.]*(44100*2)
         tails={}
-        for mode in range(5):
+        for mode in range(4):
             short=self.render(RV6,impulse,{3:float(mode),2:10.,0:100.});long=self.render(RV6,impulse,{3:float(mode),2:90.,0:100.})
             self.assertGreater(rms(long[44100:66150]),rms(short[44100:66150]),mode)
             tails[mode]=long
-        for a in range(5):
-            for b in range(a+1,5):self.assertLess(corr(tails[a][1001:20000],tails[b][1001:20000]),.9,(a,b))
+        for a in range(4):
+            for b in range(a+1,4):self.assertLess(corr(tails[a][1001:20000],tails[b][1001:20000]),.9,(a,b))
         loud=[.8*math.sin(i*.3) for i in range(44100*4)]
-        for mode in range(5):
+        for mode in range(4):
             y=self.render(RV6,loud,{3:float(mode),2:100.,0:100.,1:100.})
             self.assertTrue(all(math.isfinite(v) and abs(v)<=8 for v in y),mode)
-    def test_shimmer_climbs_an_octave(self):
-        tone=sine(330,22050,.3)+[0.]*44100
-        y=self.render(RV6,tone,{3:4.,2:60.,0:100.});tail=y[22050+4410:]
-        hall=self.render(RV6,tone,{3:1.,2:60.,0:100.})[22050+4410:]
-        ratio=lambda t:tone_amp(t,660)/max(tone_amp(t,330),1e-9)
-        self.assertGreater(ratio(tail),3*ratio(hall))
     def test_reverb_reset_and_mode_change_restart_tail(self):
         self.chain([RV6],params={0:{2:90.,0:100.}});self.run_([0.]*2048);self.run_([.5]+[0.]*4000)
         self.c.lib_reset(0);self.assertEqual(max(map(abs,self.run_([0.]*8192))),0.)
@@ -388,6 +388,10 @@ class LibraryTests(unittest.TestCase):
         self.chain([0,1,2,3,EMPTY,EMPTY],c=1);self.assertEqual(c.lib_recall(1),1);self.run_([0.]*512,c=1)
         self.assertEqual([c.lib_type(1,i) for i in range(4)],[GE7,DD3,VB2,TS]);self.assertEqual(c.lib_target(1,0,6),-7.5)
         c.lib_snapshot_set_version(1);self.assertEqual(c.lib_recall(1),0) # new types need version 2
+        # REVERB (type 8) reached four parameters with QUALITY: HQ (parameter 3
+        # nonzero) needs version 2 or it reads back as STD; STD stays version 1.
+        self.chain([8,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:1.}});self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),2);self.assertEqual(c.lib_snapshot_parameter(0,3),1.)
+        self.chain([8,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:0.}});self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),1)
         c.lib_snapshot_set_version(2);c.lib_snapshot_set_parameter(3,3,.5);self.assertEqual(c.lib_recall(1),0) # stepped
         c.lib_snapshot_set_parameter(3,3,1.);c.lib_snapshot_set_parameter(1,6,1.);self.assertEqual(c.lib_recall(1),0) # unused (DD3 has 6 since beta.10 TAIL)
     def word_exchange(self,fn,c,fmt,*v):
@@ -398,7 +402,7 @@ class LibraryTests(unittest.TestCase):
         c=self.c;self.chain([0,1,2,3,EMPTY,EMPTY])
         x=lambda p:ct.string_at(c.lib_download(0,p,len(p)),48)
         d=down_decode(x(down(1,0)));self.assertEqual(d['data'][1],L.PRESET_WORDS)
-        self.chain([GE7,RV6,TS,3,EMPTY,EMPTY],params={0:{0:4.5,7:-2.},1:{3:4.},2:{3:1.}})
+        self.chain([GE7,RV6,TS,3,EMPTY,EMPTY],params={0:{0:4.5,7:-2.},1:{3:3.},2:{3:1.}})
         d=down_decode(x(down(2,0)));self.assertEqual(d['data'][1],L.PRESET_MAX_WORDS);rev=d['revision'];words=[]
         for i in range(0,L.PRESET_MAX_WORDS,5):words+=list(down_decode(x(down(3+i,1,rev,i)))['data'][:min(5,L.PRESET_MAX_WORDS-i)])
         self.assertEqual(checksum(words),d['data'][0]);self.assertEqual(words[0],2)
@@ -464,7 +468,7 @@ class LibraryEditorTests(unittest.TestCase):
         self.assertEqual(c.ge_queue(4,6,-75),1);self.settle()
         self.assertEqual(c.ge_human_text(4,6),b'-7.5DB');self.assertEqual(c.ge_actual_value(4,6),-7.5)
         self.put(5,RV6);self.assertEqual(c.ge_human_text(5,3),b'HALL')
-        self.assertEqual(c.ge_queue(5,3,4),1);self.settle();self.assertEqual(c.ge_human_text(5,3),b'SHIMMER')
+        self.assertEqual(c.ge_queue(5,3,3),1);self.settle();self.assertEqual(c.ge_human_text(5,3),b'MOD')
         self.put(4,VB2);self.assertEqual(c.ge_human_text(4,2),b'500MS');self.assertEqual(c.ge_human_text(4,0),b'4.00HZ')
     def test_eight_parameters_sync_and_survive_reconnect(self):
         c=self.c;self.put(4,GE7)
@@ -482,7 +486,7 @@ class LibraryEditorTests(unittest.TestCase):
         self.assertEqual(c.ge_type(4),RAT);self.assertEqual(c.ge_enabled(4),0)
         c.ge_turn(-1);c.ge_press() # the title bar (no TYPE row): straight into the block's category (2026-12-04)
         self.assertEqual((c.ge_view(),c.ge_pick_category(),c.ge_pick_model()),(8,1,1)) # opens on current model
-        c.ge_turn(8);self.assertEqual(c.ge_pick_model(),9) # BACK entry after CRUSH (32l: MUFF, CRUSH; drives2: MEGA, SAW, BLAST)
+        c.ge_turn(10);self.assertEqual(c.ge_pick_model(),11) # BACK entry after OCTAVIA (32l: MUFF, CRUSH; drives2: MEGA, SAW, BLAST; CLIPPER; OCTAVIA)
         c.ge_press();self.assertEqual(c.ge_view(),7);c.ge_turn(8);c.ge_press() # category BACK (after PITCH) -> PARAMETERS
         self.assertEqual(c.ge_view(),1);self.assertEqual(c.ge_type(4),RAT)
         self.assertEqual(c.ge_paint(),0) # full frame drawn, no out-of-range blits

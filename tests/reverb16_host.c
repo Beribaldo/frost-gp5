@@ -77,22 +77,22 @@ API int rv16_block_sample(unsigned kind,unsigned mode,unsigned count)
 {
     static FrostReverb16 a,b;FrostReverbModel16 am={&a},bm={&b};
     unsigned k,base;uint32_t rng=1979;float p[4]={50,50,85,(float)mode};
-    if(!kind){p[0]=.95f;p[1]=.7f;p[2]=.7f;frost_reverb16_reset(&a);frost_reverb16_reset(&b);}
+    if(!kind){p[0]=.95f;p[1]=.7f;p[2]=.7f;p[3]=1.0f;frost_reverb16_reset(&a);frost_reverb16_reset(&b);}
     else{frost_16_rv6_reset(&am);frost_16_rv6_reset(&bm);}
     for(base=0;base<count;){
-        float x[16],y[16],z[16],params[16][3];unsigned n=1+(base%16);if(n>count-base)n=count-base;
+        float x[16],y[16],z[16],params[16][4];unsigned n=1+(base%16);if(n>count-base)n=count-base;
         for(k=0;k<n;++k){rng=rng*1664525u+1013904223u;x[k]=((int)(rng>>16)-32768)*(1.0f/32768.0f);
-            params[k][0]=p[0];params[k][1]=p[1];params[k][2]=p[2];
-            /* Every mode runs at half rate (ROOM..MOD 2026-12-01, SHIMMER 2026-12-09): the reference
+            params[k][0]=p[0];params[k][1]=p[1];params[k][2]=p[2];params[k][3]=1.0f;
+            /* Every mode runs at half rate (2026-12-01): the reference
              * is the same code fed one sample at a time (chunking independence). */
             y[k]=kind?frost_16_rv6_sample(&am,x[k],p):frost_reverb16_sample(&a,x[k],p);}
-        if(kind)frost_16_rv6_block(&bm,x,z,n,p);else frost_reverb16_block(&b,x,z,n,(const float (*)[3])params);
+        if(kind)frost_16_rv6_block(&bm,x,z,n,p);else frost_reverb16_block(&b,x,z,n,(const float (*)[4])params);
         if(memcmp(y,z,n*sizeof(float)))return (int)base;
         base+=n;
     }
     return -1;
 }
-/* 32e: SPRING block body vs the per-sample reference, bitwise, from stale
+/* SPRING blocks vs one sample at a time, bitwise (half-rate tank, 2026-12-12), from stale
  * workspaces, chunks 1..64, DWELL/MIX/TONE changing between chunks and the
  * output and every state word compared at the end. -1 = identical. */
 API int rv16_spring_block_matches(unsigned total,unsigned seed)
@@ -106,8 +106,8 @@ API int rv16_spring_block_matches(unsigned total,unsigned seed)
         if(((r>>9)&15u)==0)p[1]=(float)((r>>14)%101u);
         if(((r>>10)&15u)==0)p[2]=(float)((r>>16)%101u)+0.5f;
         for(k=0;k<n;++k){r=r*1664525u+1013904223u;x[k]=(i+k)%6000u<300u?((int)(r>>16)-32768)*(1.2f/32768.0f):0.0f;}
-        for(k=0;k<n;++k)y[k]=frost_16_spring_sample_reference(&am,x[k],p);
-        if(n&1u)for(k=0;k<n;++k)z[k]=frost_16_spring_sample(&bm,x[k],p);else frost_16_spring_block(&bm,x,z,n,p);
+        for(k=0;k<n;++k)y[k]=frost_16_spring_sample(&am,x[k],p);
+        frost_16_spring_block(&bm,x,z,n,p);
         if(memcmp(y,z,n*sizeof(float)))return (int)i;
         i+=n;
     }
