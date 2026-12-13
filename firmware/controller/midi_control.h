@@ -29,6 +29,8 @@ static int midi_scene(unsigned first,unsigned count,unsigned value)
  * controller loop. No UART IO, allocation or flash writes in this callback.
  * Performance edits use the same coalescing queue as PARA and the website. */
 static unsigned midi_expression_slot,midi_expression_param;
+static unsigned midi_expression_last=255u,midi_expression_assigned;static int midi_expression_dir;   /* CC 11 jitter filter; CC 80/81 sent */
+static uint32_t midi_expression_ms;   /* when CC 11 last moved */
 static unsigned midi_preset=255,midi_clock_enabled,midi_clock_ticks,midi_clock_running,midi_tempo_pending;
 static uint32_t midi_tap_mark,midi_clock_mark,midi_clock_last,midi_tempo;
 static void fsw_reset(void);
@@ -38,6 +40,8 @@ static void midi_boot(void){led_dirty=0;led_changed_ms=0;midi_init();}
 static void midi_init(void)
 {
     midi_volume=127;midi_expression_slot=midi_expression_param=midi_bypass=0;
+    midi_expression_last=255u;midi_expression_dir=0;midi_expression_assigned=0;vol_sent=127u;   /* the DSP starts at unity */
+    expr_want=255u;expr_awaiting=0;expr_next_ms=gp5_ms();
     midi_preset=255;midi_clock_enabled=midi_clock_ticks=midi_clock_running=midi_tempo_pending=0;
     midi_tap_mark=midi_clock_mark=midi_clock_last=midi_tempo=0;
     midi_tap_tempo=midi_tap_note=midi_tap_target=255u;
@@ -297,6 +301,19 @@ static void midi_service(void)
     }
     if(midi_preset==255u && midi_tempo_pending && midi_editable())midi_tempo_apply(midi_tempo);
 }
+/* A WAH block with EXP ON in the chain (engaged: also switched on). */
+static int midi_wah_exp(int engaged)
+{
+    unsigned i;
+    for(i=0;i<FROST_SLOT_COUNT;++i)
+        if(editor.types[i]==FROST_WAH && editor_integer(&editor,i,3)>=1 && (!engaged || editor.desired_enabled[i]))return 1;
+    return 0;
+}
+/* The expression pedal's input volume for the DSP (0..127, 127 = unity): the pedal
+ * while no WAH with EXP ON is switched on and no CC 80/81 target was sent; unity
+ * before the pedal first moves. */
+static unsigned midi_input_volume(void)
+{return midi_expression_last<128u && !midi_expression_assigned && !midi_wah_exp(1)?midi_expression_last:127u;}
 void fw_midi_event(const uint8_t *packet)
 {
     unsigned cin=packet[0],status=packet[1],cc=packet[2],value=packet[3];
@@ -307,13 +324,21 @@ void fw_midi_event(const uint8_t *packet)
     if(cin==0x0cu && status==0xc0u && cc<128u){(void)midi_load(cc);return;}
     if(cin!=0x0bu || status!=0xb0u || cc>=128u || value>=128u)return;
     if(cc==7u){midi_volume=value;return;}
-    if(cc==80u){if(value<FROST_SLOT_COUNT)midi_expression_slot=value;return;}
-    if(cc==81u){if(value<8u)midi_expression_param=value;return;}
+    if(cc==80u){if(value<FROST_SLOT_COUNT){midi_expression_slot=value;midi_expression_assigned=1;}return;}
+    if(cc==81u){if(value<8u){midi_expression_param=value;midi_expression_assigned=1;}return;}
     if(cc==11u){
-        /* A WAH with EXP ON takes the expression pedal on the light expression command;
-         * otherwise CC 11 drives the CC 80/81 target as before. */
-        unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)if(editor.types[i]==FROST_WAH && editor_integer(&editor,i,3)>=1){expr_want=value;return;}
-        (void)midi_parameter(midi_expression_slot,midi_expression_param,value);return;
+        /* A pedal resting between two values flickers by one step: a 1-step move
+         * against the last direction is ignored (a real reversal moves 2+ steps). */
+        int d=midi_expression_last<128u?(int)value-(int)midi_expression_last:0;
+        if((d==1 && midi_expression_dir<0) || (d==-1 && midi_expression_dir>0))return;
+        if(d)midi_expression_dir=d>0?1:-1;
+        midi_expression_last=value;midi_expression_ms=now;
+        /* A WAH with EXP ON follows the pedal on the light expression command, even while
+         * switched off (it starts where the foot is). While none is switched on, CC 11 is
+         * the input volume (midi_input_volume), or the CC 80/81 target once one is sent. */
+        if(midi_wah_exp(0))expr_want=value;
+        if(midi_expression_assigned && !midi_wah_exp(1))(void)midi_parameter(midi_expression_slot,midi_expression_param,value);
+        return;
     }
     {int k=midi_knob(cc);if(k>=0){(void)midi_parameter((unsigned)k/8u,(unsigned)k%8u,value);return;}}
     if(cc==91u){midi_clock_enabled=value>=64u;midi_clock_running=midi_clock_enabled;midi_clock_ticks=0;return;}

@@ -1121,13 +1121,18 @@ static void last_preset_service(uint32_t now)
     if(globals_save(now))last_preset_dirty=0;
     else {globals.last_preset=old;last_preset_next=now+FROST_LAST_PRESET_RETRY_MS;}
 }
-/* Expression pedal -> WAH (firmware/protocol/expression_wire.h): the latest CC 11
- * value is sent on its own light command, at most one in flight, the newest value
- * replacing older ones (no queue). 255 = nothing pending. */
+/* Expression pedal -> WAH position or input volume (firmware/protocol/expression_wire.h):
+ * the latest CC 11 value is sent on its own light command, at most one in flight, the
+ * newest value replacing older ones (no queue). 255 = nothing pending. The input volume
+ * the DSP should have (midi_input_volume) is resent until the DSP has applied it, so a
+ * WAH switching on or off moves the volume even while the pedal rests. */
 #ifndef FROST_EXPRESSION_MIN_MS
 #define FROST_EXPRESSION_MIN_MS 8u
 #endif
-static unsigned expr_want=255u,expr_sending=255u,expr_awaiting;static uint32_t expr_next_ms;
+/* A switched-off WAH's position waits until the pedal has rested this long (or the WAH
+ * is switched on), so it does not halve the rate of the volume updates during a swell. */
+#define FROST_EXPRESSION_REST_MS 60u
+static unsigned expr_want=255u,expr_awaiting,vol_sent=127u,vol_sending;static uint32_t expr_next_ms;
 #include "midi_control.h"
 /* Setlist selection only commits after the preset/asset clients settle. */
 static int setlist_start(unsigned order,unsigned part)
@@ -1179,12 +1184,18 @@ unsigned fw_editor_request(uint8_t *p)
         if(n){ir_file_client.awaiting=1;return n;}
         if(ir_file_client.state)return 0;
     }
-    /* The expression pedal next: a WAH sweep must follow the foot (one light command). */
-    if(!saving && !old && !fcm_client.state && !global_client.state && !tuner_client.awaiting && expr_want!=255u &&
-       (int32_t)(gp5_ms()-expr_next_ms)>=0){
-        p[0]=0x52;p[1]=0x7f;p[2]=FROST_EXPRESSION_REQUEST_BYTES;p[3]=0;frost_wire_put32(p+4,1);frost_wire_put32(p+8,expr_want);
-        expr_sending=expr_want;expr_want=255u;expr_awaiting=1;expr_next_ms=gp5_ms()+FROST_EXPRESSION_MIN_MS;
-        return FROST_EXPRESSION_REQUEST_BYTES;
+    /* The expression pedal next: a WAH sweep or volume swell must follow the foot (one light
+     * command). A changed global bypass goes first (global_client_due). */
+    if(!saving && !old && !fcm_client.state && !global_client.state && !tuner_client.awaiting &&
+       midi_bypass==((global_client.dsp_mode&FROST_GLOBAL_BYPASS)!=0) && (int32_t)(gp5_ms()-expr_next_ms)>=0){
+        unsigned kind=0,v=midi_input_volume();   /* the volume first: it is the pedal's job while no WAH is on */
+        if(v!=vol_sent){kind=2;vol_sending=v;}
+        else if((v=expr_want)!=255u && (midi_wah_exp(1) || (int32_t)(gp5_ms()-midi_expression_ms)>=(int32_t)FROST_EXPRESSION_REST_MS)){kind=1;expr_want=255u;}
+        if(kind){
+            p[0]=0x52;p[1]=0x7f;p[2]=FROST_EXPRESSION_REQUEST_BYTES;p[3]=0;frost_wire_put32(p+4,kind);frost_wire_put32(p+8,v);
+            expr_awaiting=kind;expr_next_ms=gp5_ms()+FROST_EXPRESSION_MIN_MS;
+            return FROST_EXPRESSION_REQUEST_BYTES;
+        }
     }
     /* The tuner first (while open, or until the DSP has stopped it). */
     if(!saving && !old && !fcm_client.state && !global_client.state && (view==TUNER || tuner_client.dsp_active || !tuner_client.known) &&
@@ -1308,8 +1319,11 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
     int result;
     if(ir_file_client.awaiting){result=ir_file_reply(&editor,p,n);++generation;return result;}
     if(expr_awaiting){
-        /* A lost or refused value is not resent: the pedal's next move sends a newer one. */
-        expr_awaiting=0;(void)expr_sending;return p && n>=FROST_EXPRESSION_REPLY_BYTES && p[0]==0x52 && p[1]==0x7f;
+        /* A lost or refused WAH position is not resent: the pedal's next move sends a newer
+         * one. The input volume counts as sent only once applied (else it is retried). */
+        int ok=p && n>=FROST_EXPRESSION_REPLY_BYTES && p[0]==0x52 && p[1]==0x7f;
+        if(ok && expr_awaiting==2u && frost_wire_get32(p+4)==FROST_SLOT_APPLIED)vol_sent=vol_sending;
+        expr_awaiting=0;return ok;
     }
     if(tuner_client.awaiting){result=tuner_client_reply(&tuner_client,p,n,globals.tuner_ref);if(result || view==TUNER)++generation;return result;}
     if(global_client.awaiting){result=global_client_reply(&global_client,p,n,gp5_ms());++generation;return result;}

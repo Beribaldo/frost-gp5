@@ -102,6 +102,11 @@ API void ge_site_command(void){fw_site_command();}   /* a website command, as ba
 API void ge_pump(unsigned n){while(n--){ge_tick();ge_audio(1);now+=20;}}
 API unsigned ge_ready(void){return fw_editor_ready();}
 API unsigned ge_expression(void){return frost_expression_q;}
+API float ge_input_volume(void){return frost_expr_volume.target*frost_expr_volume.target;}   /* expression pedal input volume on the DSP */
+API float ge_input_gain(void){return frost_in_gain;}
+/* The DSP side alone: an expression volume command (kind 2) as the controller sends it. */
+API void ge_dsp_expression_volume(unsigned v){uint8_t q[12]={0x52,0x7f,12,0,2,0,0,0,(uint8_t)v,0,0,0};(void)fw_command(FROST_EXPRESSION_COMMAND,q,12);}
+API int ge_enable(unsigned slot,unsigned on){return editor_queue_enable(&editor,slot,on);}
 API void ge_midi(unsigned cin,unsigned status,unsigned d1,unsigned d2){uint8_t p[4]={(uint8_t)cin,(uint8_t)status,(uint8_t)d1,(uint8_t)d2};fw_midi_event(p);}
 API unsigned ge_midi_bypass(void){return midi_bypass;}
 API unsigned ge_midi_volume(void){return midi_volume;}

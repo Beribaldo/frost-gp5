@@ -8,10 +8,14 @@ uint32_t frost_expression_q GP5_LARGE;
 #else
 uint32_t frost_expression_q;
 #endif
-/* State: 0/1 filter integrators, 2 position (0..1, smoothed), 3 position valid (0/1). */
+/* State: 0/1 filter integrators, 2 position (0..1, smoothed), 3 position valid (0/1),
+ * 4 ramp position, 5 ramp step per sample, 6 samples since the target last changed,
+ * 7 last target. */
 #define WAH_HEEL_HZ 350.0f
 #define WAH_OCTAVES 2.65f          /* 350 Hz * 2^2.65 = 2.2 kHz */
-#define WAH_GLIDE 0.00283f         /* per sample: ~8 ms */
+#define WAH_SMOOTH 0.0045f         /* per sample: ~5 ms, rounds the ramp's corners */
+#define WAH_RAMP_MIN 220.0f        /* samples: 5 ms */
+#define WAH_RAMP_MAX 1764.0f       /* samples: 40 ms */
 #define WAH_PEAK 2.0f              /* +6 dB at the resonance */
 void frost_wah_reset(FrostWah *s){unsigned i;for(i=0;i<FROST_WAH_STATE;++i)s->z[i]=0.0f;}
 /* Position -> TPT state-variable filter coefficients: g = tan(pi fc / fs) (series: fc <= 2.2 kHz). */
@@ -26,16 +30,26 @@ static inline __attribute__((always_inline)) float wah_target(const float *p)
     if(p[3]>=0.5f && q)return (float)(q-1u)*(1.0f/127.0f);
     return p[0]*0.01f;
 }
-/* One block: the position glides toward its target, the filter coefficients are
- * computed at the block's start and end and interpolated linearly in between. */
+/* One block: the position follows its target in two stages. A 7-bit pedal arrives
+ * as steps at irregular times (whenever the controller link is free), so each new
+ * target starts a straight ramp from where the ramp is now, lasting as long as that
+ * value took to arrive (5..40 ms): a moving foot becomes a continuous sweep instead
+ * of a staircase. A ~5 ms one-pole then rounds the ramp's corners. The filter
+ * coefficients are computed at the block's start and end and interpolated linearly
+ * in between. */
 FROST_HOT FROST_NOINLINE FROST_OVL(wah) void frost_wah_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
-    FrostWah *s=(FrostWah *)state;float *z=s->z,t=wah_target(p),p0,p1,k,g0,g1,dg,lv,c1=z[0],c2=z[1];unsigned i;
+    FrostWah *s=(FrostWah *)state;float *z=s->z,t=wah_target(p),p0,p1,r,k,g0,g1,dg,lv,c1=z[0],c2=z[1];unsigned i;
     (void)p_start;
     if(!n)return;
-    if(z[3]==0.0f){z[2]=t;z[3]=1.0f;}
+    if(z[3]==0.0f){z[2]=z[4]=z[7]=t;z[5]=z[6]=0.0f;z[3]=1.0f;}
+    if(t!=z[7]){z[5]=(t-z[4])/frost_clampf(z[6],WAH_RAMP_MIN,WAH_RAMP_MAX);z[6]=0.0f;z[7]=t;}
+    z[6]+=(float)n;if(z[6]>WAH_RAMP_MAX)z[6]=WAH_RAMP_MAX;
+    r=z[4]+z[5]*(float)n;
+    if((z[5]>0.0f && r>=t) || (z[5]<0.0f && r<=t)){r=t;z[5]=0.0f;}
+    z[4]=r;
     p0=z[2];
-    {float d=1.0f;for(i=0;i<n;++i)d*=1.0f-WAH_GLIDE;p1=t+(p0-t)*d;}
+    {float d=1.0f;for(i=0;i<n;++i)d*=1.0f-WAH_SMOOTH;p1=r+(p0-r)*d;}
     z[2]=p1;
     k=1.0f/(2.5f+7.5f*p[1]*0.01f);   /* Q 2.5 .. 10 (50: 6.25) */
     g0=wah_g(p0);g1=wah_g(p1);dg=(g1-g0)/(float)n;lv=WAH_PEAK*k*frost_level(p[2]);

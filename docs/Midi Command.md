@@ -280,22 +280,43 @@ block also changes this expression assignment's CC number.
 
 Alternatively send **CC 80 = 4**, **CC 81 = 2**, then sweep **CC 11**. This
 selects block 5, parameter 3. That target remains until reassigned or restarted;
-it follows chain position across patch changes, not an effect name.
-The default CC 11 target after restart is block 1, parameter 1.
+it follows chain position across patch changes, not an effect name. While no
+WAH is switched on, CC 11 drives that target instead of the input volume.
 Expression routing and volume are volatile and are not stored in presets.
+
+### Expression pedal as input volume
+
+By default, **CC 11** is an input volume pedal: heel (0) is silent and toe
+(127) is full volume, with an audio-style taper (half travel is about −12 dB).
+It acts at the input, ahead of the whole chain, so it cleans up drives and
+amps like a guitar's volume knob, and delay and reverb tails keep ringing
+when you swell down. Like the WAH, each new pedal value is reached in a
+straight glide lasting about as long as the gap since the previous one (6 to
+40 ms), so a 128-step pedal swells smoothly instead of stepping. Until the pedal first moves after start-up the volume is full.
+
+While a **WAH** block with **EXP ON** is switched on, the pedal drives the
+WAH instead and the input volume returns to full. Switch the WAH off and the
+volume follows the pedal again from where it rests, so rock the pedal toward
+the toe before switching the WAH off if you want full volume straight away.
+Sending CC 80 or CC 81 (above) replaces the input volume with that target
+until restart. CC 7 is a separate overall output volume.
 
 ### Expression pedal and WAH
 
 A **WAH** block with **EXP ON** (the default) takes **CC 11** directly: heel
 (value 0) is about 350 Hz, toe (127) about 2.2 kHz, whichever block the WAH
-is in. Its position glides over about 8 ms, so a pedal that sends 128 steps
-sweeps smoothly. While a WAH with EXP ON is in the chain, CC 11 goes only to
-it, not to the CC 80/81 target. Until the pedal first moves after start-up,
+is in, while that WAH is switched on. Each new pedal value is reached in a straight glide lasting about as
+long as the gap since the previous one (5 to 40 ms), so a pedal that sends
+128 steps sweeps smoothly instead of stepping. A pedal flickering between two
+neighbouring values at rest is ignored. While a WAH with EXP ON is switched
+on, CC 11 goes only to it, not to the input volume or the CC 80/81 target. A
+switched-off WAH keeps tracking the pedal, so it starts where your foot is
+when you switch it on. Until the pedal first moves after start-up,
 and with **EXP OFF**, the WAH stays where its **PEDAL** control is set (a fixed
 "cocked" wah). The pedal's position is not stored in presets, and moving the
 pedal does not change the PEDAL control.
 
-The pedal position travels on its own light command to the audio processor,
+The pedal position (and the input volume) travels on its own light command to the audio processor,
 not as a parameter write, so sweeping it costs almost nothing even on a full
 chain.
 
