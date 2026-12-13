@@ -267,7 +267,7 @@ the same version text. A checksum identifies bytes; it is not a signature.
 
 ### USB audio and BLE MIDI integration
 
-The **OpenGP5Media** source pin supplies OpenGP5 1.0's USB audio, resampler
+The **OpenGP5Media** source pin supplies OpenGP5 1.2.0's USB audio, resampler
 and BLE MIDI drivers. Section 3 fetches both pins and section 6 includes
 `--media-platform` in the release build. Omitting that option creates a
 diagnostic MIDI-only build; it is not a release package.

@@ -7,6 +7,6 @@
   "OpenGP5Media": {
     "url": "https://github.com/OpenGP5/OpenGP5.git",
     "path": ".deps/OpenGP5Media",
-    "commit": "8c3f1bc06a04590726dffc03df9d1b4eef5e0d45"
+    "commit": "dd399a2a94a2e0dadcd2a0a6188e74aa1a05b9db"
   }
 }
