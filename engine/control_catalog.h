@@ -40,7 +40,7 @@ static inline const FrostControlEffect *frost_control_find(unsigned type)
 /* Category-then-model picker order. Original generic types stay selectable
  * (listed last in their category) so existing presets/routes keep working. */
 static const unsigned char frost_picker_types[]={
-    FROST_TS,FROST_BD2,FROST_KLON,FROST_BLUESBREAKER,FROST_OCD,FROST_SD1,FROST_OVERDRIVE,FROST_TREBLE_BOOST,FROST_TAPESAT,
+    FROST_TS,FROST_BD2,FROST_KLON,FROST_BLUESBREAKER,FROST_OCD,FROST_SD1,FROST_TIMMY,FROST_OVERDRIVE,FROST_TREBLE_BOOST,FROST_TAPESAT,
     FROST_DS1,FROST_RAT,FROST_DISTPLUS,FROST_MT2,FROST_HM2,FROST_VINTAGE_FUZZ,FROST_MUFF,FROST_FZ2,FROST_CRUSHER,FROST_CLIPPER,FROST_OCTAVIA,
     FROST_DD3,FROST_DM2,FROST_DELAY,FROST_TAPE,FROST_PINGPONG,FROST_DUALECHO,
     FROST_RV6,FROST_SPRING,FROST_REVERB,FROST_SHIMMER,FROST_FREEZE,FROST_REVERSE,FROST_LOFI,FROST_VERBITY2,FROST_DUCKVERB,FROST_CLEARCOAT,
@@ -49,7 +49,7 @@ static const unsigned char frost_picker_types[]={
     FROST_GAIN,FROST_GATE,FROST_EQ,FROST_IR,FROST_EMPTY,FROST_HLPF,FROST_ACOUSTIC,FROST_LINESEL,FROST_RAINSEL,FROST_SPLIT,
     FROST_DELUXE,FROST_TWIN,FROST_AC30,FROST_JC120,FROST_JCM800,FROST_RECTIFIER,FROST_5150,FROST_SL100,FROST_BASSAMP,FROST_FCM,
     FROST_DROP,FROST_POG,FROST_BASS,FROST_SUBOCT};
-static const unsigned char frost_picker_start[FROST_CATEGORIES+1]={0,9,20,26,36,54,63,73,83,87};
+static const unsigned char frost_picker_start[FROST_CATEGORIES+1]={0,10,21,27,37,55,64,74,84,88};
 static const char *const frost_category_names[FROST_CATEGORIES]={
     "OVERDRIVE","DISTORTION","DELAY","REVERB","MODULATION","DYNAMICS / EQ","UTILITY / CAB","AMP / CAPTURE","PITCH"};
 /* RGB888 shared by the controller display and generated website catalog. */
@@ -104,6 +104,8 @@ static inline const char *frost_library_hint(unsigned type,unsigned p)
 #define FROST_IS(a) (name[0]==(a)[0] && name[1]==(a)[1] && name[2]==(a)[2])
     if(FROST_IS("TAI") && name[3]=='L' && !name[4])return "ON: RINGS OUT WHEN OFF";   /* beta.10 */
     if(type==FROST_RAT && p==1)return "CW BRIGHTER: RAT REVERSED";
+    if(type==FROST_RAT && p==3)return "DIRTY: EARLIER, SQUASHED";
+    if(type==FROST_BLUESBREAKER && p==3)return "DIST: HARD CLIP AFTER";
     if(type==FROST_DD3 && p==3)return "FREEZE LOOP OF LAST TIME";
     if(type==FROST_DD3 && p==4)return "HOLD = MOMENTARY FOOT";
     if(type==FROST_VB2 && p==3)return "UNLATCH: ON WHILE HELD";
@@ -145,6 +147,7 @@ static inline const char *frost_library_hint(unsigned type,unsigned p)
     if(type==FROST_BASSAMP)return p==0?"GAIN INTO THE PREAMP":p==1?"0 CLEAN DI / 100 PREAMP":p==2?"LOW SHELF 80 HZ 50 = FLAT":p==3?"PEAK 500 HZ 50 = FLAT":p==4?"HIGH SHELF 3.2 KHZ 50 = FLAT":"50 = UNITY";
     if(type==FROST_SUBOCT)return p==0?"CLEAN BASS LEVEL":p==1?"ONE OCTAVE DOWN LEVEL":p==2?"TWO OCTAVES DOWN LEVEL":"0 ROUND SUB / 100 SQUARE";
     if(type==FROST_BASSWAH)return p==0?"HOW FAR THE FILTER OPENS":p==1?"FILTER AT REST HZ":p==2?"PEAK, NEVER SELF-OSCILLATES":p==3?"ENVELOPE RELEASE MS":"0 DRY / 100 FILTER";
+    if(type==FROST_TIMMY)return p==0?"GAIN INTO THE CLIPPER":p==1?"LOW-END WEIGHT":p==2?"TOP FROM 1.2 KHZ":p==3?"50 = UNITY":"CLEAR / ASYM EVEN / RAY";
     if(type==FROST_DUALECHO)return p==0?"ECHO A (LEFT), HQ UP TO 500 MS":p==1?"ECHO B (RIGHT), HQ UP TO 500 MS":p==2?"REPEATS OF ECHO A":p==3?"REPEATS OF ECHO B":p==4?"HIGHER = BRIGHTER REPEATS":p==5?"0 DRY / 100 ECHOES ONLY":p==6?"ON: ECHOES RING OUT WHEN OFF":"HQ: BRIGHTER, UP TO 500 MS";
     if(type==FROST_REVERSE)return p==0?"SWELL LENGTH, THEN IT STOPS":p==1?"0 GATED / 100 REVERSE SWELL":p==2?"0 DRY / 100 WASH ONLY":p==4?"HQ: DENSER, BRIGHTER WASH":"HIGHER = BRIGHTER WASH";
     if(type==FROST_LINESEL)return p==0?"ON: LEVEL INTO THE NEXT BLOCKS":"OFF: LEVEL STRAIGHT TO OUTPUT";

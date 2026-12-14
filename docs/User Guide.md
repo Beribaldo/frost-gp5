@@ -429,6 +429,19 @@ and **LEVEL** is the output (50 = unity). An 85 Hz playback head bump adds
 warmth. It has its own small state, so it can sit in the same chain as a
 delay or reverb; it does not use the delay memory and has no echo or flutter.
 
+### Clear drive
+
+**CLEARDRV** (OVERDRIVE) is a transparent overdrive: the clean guitar
+is summed with a soft-clipped, gained copy of itself, so your clean part
+never goes away and only the top is rolled off. **GAIN** sets how hard
+the copy is pushed, **BASS** mixes the 180 Hz lows back in (lower is
+tighter), **TREBLE** is the output low-pass (1.2 to 14 kHz) and **LEVEL**
+is the output (50 = unity). **MODE** picks the clipper voice: CLEAR is
+symmetric, ASYM biases it for even harmonics and RAY is a hotter,
+brighter voice with more bass; the three modes are loudness-matched.
+It has its own small state (no workspace), so it can sit in the same
+chain as a delay or reverb.
+
 ### Stereo and the ping-pong delay
 
 The GP-5 has a stereo output. With **GLOBAL SETTINGS → AUDIO → OUTPUT MODE**

@@ -48,6 +48,7 @@
 #include "../effects/bassamp/bassamp.h"
 #include "../effects/suboct/suboct.h"
 #include "../effects/basswah/basswah.h"
+#include "../effects/timmy/timmy.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -129,6 +130,7 @@ typedef union {
     FrostBassAmp bassamp;     /* effects/bassamp */
     FrostSubOct suboct;       /* effects/suboct */
     FrostBassWah basswah;     /* effects/basswah */
+    FrostTimmy timmy;         /* effects/timmy (FrostDrive state) */
 
 } FrostEffectState;
 typedef struct {

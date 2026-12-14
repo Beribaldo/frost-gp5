@@ -496,20 +496,21 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | SCREAM | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 MODEL** (CLASSIC / BRIGHT) |
 | BLUESY | **1 GAIN** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
 | HORSE | **1 GAIN** (0–100); **2 TREBLE** (0–100); **3 OUTPUT** (0–100) |
-| BREAK | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100) |
+| BREAK | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100); **4 MODE** (OD / BOOST / DIST) |
 | OBSESS | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100); **4 PEAK** (LP / HP) |
 | YELLOW | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
 | DRIVE | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOL** (0–100) |
 | RANGER | **1 BOOST** (0–100); **2 RANGE** (0–100); **3 LEVEL** (0–100) |
 | BOOST | **1 GAIN** (0–20 dB); **2 BRIGHT** (OFF / ON) |
 | TAPESAT | **1 DRIVE** (0–100); **2 BIAS** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| CLEARDRV | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (CLEAR / ASYM / RAY) |
 
 ### Distortion
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
 | ORANGE | **1 DIST** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
-| MOUSE | **1 DIST** (0–100); **2 FILTER** (0–100); **3 VOLUME** (0–100) |
+| MOUSE | **1 DIST** (0–100); **2 FILTER** (0–100); **3 VOLUME** (0–100); **4 CLIP** (STD / TURBO / DIRTY) |
 | PLUS | **1 DIST** (0–100); **2 OUTPUT** (0–100) |
 | MEGA | **1 DIST** (0–100); **2 LOW** (-15–15 dB); **3 MIDDLE** (-15–15 dB); **4 MID FREQ** (200–5000 hz); **5 HIGH** (-15–15 dB); **6 LEVEL** (0–100) |
 | SAW | **1 DIST** (0–100); **2 LOW** (0–100); **3 HIGH** (0–100); **4 LEVEL** (0–100) |

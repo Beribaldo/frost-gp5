@@ -52,6 +52,7 @@
 #include "../effects/bassamp/bassamp.c"
 #include "../effects/suboct/suboct.c"
 #include "../effects/basswah/basswah.c"
+#include "../effects/timmy/timmy.c"
 #include "../effects/lofi/lofi.c"
 #include "../effects/verbity2/verbity2.c"
 #include "../effects/duckverb/duckverb.c"

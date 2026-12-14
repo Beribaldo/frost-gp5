@@ -311,7 +311,7 @@ class SlotEditorTests(unittest.TestCase):
         c.ge_turn(-9);self.assertEqual(c.ge_value(1,0),0)                     # held at the minimum
     def test_overdrive_picker_parameters_and_selected_bypass(self):
         c=self.lib;self.settle();self.select(4)
-        self.pick(0,6);self.settle() # OVERDRIVE category: generic DRIVE after the five models and YELLOW
+        self.pick(0,7);self.settle() # OVERDRIVE category: generic DRIVE after the five models, YELLOW and CLEARDRV
         self.assertEqual(c.ge_type(4),4);self.assertEqual(c.ge_enabled(4),0)
         self.assertEqual([c.ge_value(4,p) for p in range(3)],[16,50,25])
         self.home_bypass(reopen=True)

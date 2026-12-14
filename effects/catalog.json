@@ -584,6 +584,13 @@
       "folder": "effects/basswah",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "timmy",
+      "type_id": 88,
+      "folder": "effects/timmy",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }
