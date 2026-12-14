@@ -13,7 +13,15 @@ typedef struct {uint32_t seq,blocks,process_sum,process_max,total_max,commands,l
      * Expand that sentinel to UINT32_MAX in replies. Saves 108 bytes across
      * the nine windows without reducing history or changing the wire format. */
     uint16_t slot_type[FROST_SLOT_COUNT];} FrostLoadWindow;
-typedef struct {FrostLoadWindow ring[FROST_LOAD_WINDOWS],current;uint32_t seq;} FrostLoadWatch;
+typedef struct {FrostLoadWindow ring[FROST_LOAD_WINDOWS],current;uint32_t seq,skip;} FrostLoadWatch;
+/* Preset-switch settle blanking (blocks): the route-commit overhead (slot
+ * init/reset, IR coefficient copies, the overlay plan) lands in the
+ * committing block and would otherwise set the window total_max that the
+ * on-pedal DSP % meter peaks on, flashing 200-300% for a refresh period.
+ * Arming this skips the next blocks' cycle counts entirely; sustained
+ * overload after the settle blocks still registers in full. Admission
+ * (engine/load_budget.h) is table-based and untouched. */
+#define FROST_LOAD_SETTLE_BLOCKS 4u
 static FrostLoadWatch frost_load;
 static inline void frost_slot_load_note(unsigned slot,unsigned type,uint32_t begin,uint32_t end)
 {
@@ -43,9 +51,11 @@ static inline void frost_slot_load_read(const FrostLoadWatch *l,const uint8_t *p
     for(i=0;i<FROST_SLOT_LOAD_WORDS;++i)frost_wire_put32(reply+4+4*i,v[i]);
 }
 static inline void frost_load_init(FrostLoadWatch *l)
-{FrostLoadWindow zero={0};unsigned i;for(i=0;i<FROST_LOAD_WINDOWS;++i)l->ring[i]=zero;l->current=zero;l->seq=0;}
+{FrostLoadWindow zero={0};unsigned i;for(i=0;i<FROST_LOAD_WINDOWS;++i)l->ring[i]=zero;l->current=zero;l->seq=l->skip=0;}
+static inline void frost_load_settle(FrostLoadWatch *l){l->skip=FROST_LOAD_SETTLE_BLOCKS;}
 static inline void frost_load_block(FrostLoadWatch *l,uint32_t process,uint32_t total,uint32_t pending)
 {
+    if(l->skip){--l->skip;return;}   /* settle blanking: preset-switch overhead stays out of the windows */
     FrostLoadWindow *c=&l->current;
     ++c->blocks;c->process_sum+=process;
     if(process>c->process_max)c->process_max=process;

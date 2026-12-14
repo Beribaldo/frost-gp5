@@ -16,7 +16,8 @@
 #ifdef FROST_OVERLAYS
 void frost_ovl_load(const void *chain);
 int frost_ovl_fits(const unsigned *types);
-#define FROST_ROUTE_COMMIT_HOOK(s) frost_ovl_load(s)
+static inline void frost_route_committed(const void *chain){frost_ovl_load(chain);frost_load_settle(&frost_load);}
+#define FROST_ROUTE_COMMIT_HOOK(s) frost_route_committed(s)
 /* Incremental route commit (B3): the silent commit block plans the overlay pool
  * and leaves its copy to the following silent commit blocks, at most
  * FROST_OVL_COPY_BLOCK bytes each (engine/chain.c frost_chain_silent_step).

@@ -9,4 +9,5 @@ API void service_note(uint32_t id,uint32_t begin,uint32_t now){(void)frost_servi
 API void service_iteration(uint32_t begin,uint32_t now){frost_service_iteration(&frost_service,begin,now);}
 API unsigned service_open(uint32_t now){return frost_service_open(&frost_service,frost_timing.last_end,now);}
 API void service_take(void){frost_service_take(&frost_service);}
+API void load_settle(void){frost_load_settle(&frost_load);}
 API void service_epoch(uint32_t e){frost_service.epoch=frost_service.slot_epoch=e;}

@@ -157,6 +157,27 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(middle['process_mean'],(224*180000+32*300000)//256)
         self.assertEqual((newest['commands'],newest['seq']),(0,3))
         with self.assertRaises(ValueError):load_meter.request(16)
+    def test_load_settle_blanks_preset_switch_spike_but_not_sustained_overload(self):
+        import load_meter
+        def read(i,t=33):
+            p=load_meter.request(i,t);a=(ct.c_uint8*len(p))(*p)
+            self.assertEqual(self.c.protocol_send(0x7f3d,a,len(p)),1)
+            return load_meter.decode(bytes(self.c.protocol_reply(k) for k in range(self.c.protocol_reply_bytes())),i,t)
+        self.c.trace_anchor(0);t=0
+        def block(proc,total):
+            nonlocal t
+            self.c.trace_record(t+1000,t+1010,t+1010+proc,t+1000+total,0);t+=600000
+        for _ in range(252):block(100000,110000)
+        self.c.load_settle()
+        for _ in range(2):block(800000,810000)   # preset-switch spike, part 1
+        self.c.load_settle()                      # rapid re-switch re-arms the settle
+        for _ in range(4):block(800000,810000)
+        for _ in range(4):block(100000,110000)    # seals the window
+        w=read(0)
+        self.assertEqual((w['process_max'],w['total_max'],w['process_mean'],w['seq']),(100000,110000,100000,1))
+        for _ in range(256):block(800000,810000)  # sustained overload still counts
+        w=read(0)
+        self.assertEqual((w['process_max'],w['total_max'],w['seq']),(800000,810000,2))
     def test_reinitialization_clears_service_state(self):
         self.c.service_note(0x7f40,0,5000);self.c.protocol_init();self.c.trace_anchor(0)
         self.c.trace_record(10,20,30,40,0)
