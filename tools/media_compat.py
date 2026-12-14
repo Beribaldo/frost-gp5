@@ -47,6 +47,24 @@ def apply(stage,source):
         if name=='bt/ble.h':
             s=replace(s,'void ble_poll(void);','void gp5_bt_set_enabled(int on);\nvoid ble_poll(void);')
         if name=='bt/ble.c':
+            # Crystal trim: Valeton's V1.0.6 keeps the radio's factory trim in the flash sector at 0x1FF000
+            # ("MVBT" at 0x5C, the trim at 0x60). Use it only when the mark is there and the value is in the
+            # range the radio takes (0x05..0x1D); anything else (an erased 0xFF, 0x00, another layout) keeps
+            # the driver's 0x18, so a bad read can never leave the radio further off than before.
+            # 7E 5A (media_io.c) reports what was chosen and can try another value live (RAM only).
+            s=replace(s,'static void system_on(void)',
+                '''unsigned frost_bt_trim = TRIM, frost_bt_trim_boot = TRIM, frost_bt_trim_src, frost_bt_trim_raw = 0x1FFu;
+static void frost_bt_pick_trim(void)   /* src 1: factory value used; 0: the default (raw bit 8: no MVBT mark) */
+{
+    const volatile uint8_t *s = (const volatile uint8_t *)0x001FF000u;
+    unsigned v = s[0x60], marked = s[0x5C] == 'M' && s[0x5D] == 'V' && s[0x5E] == 'B' && s[0x5F] == 'T';
+    frost_bt_trim_raw = marked ? v : 0x100u | v;
+    frost_bt_trim_src = marked && v >= 0x05u && v <= 0x1Du;
+    frost_bt_trim = frost_bt_trim_boot = frost_bt_trim_src ? v : TRIM;
+}
+static void system_on(void)''')
+            s=replace(s,'BIT_SET(0x40021070u, 0x3FFu, (TRIM & 0x1Fu) | ((TRIM & 0x1Fu) << 5));',
+                'frost_bt_pick_trim();\n    BIT_SET(0x40021070u, 0x3FFu, (frost_bt_trim & 0x1Fu) | ((frost_bt_trim & 0x1Fu) << 5));')
             s=replace(s,'int ble_start(const uint8_t addr[6]',
                 'static unsigned frost_ble_ready;\nint ble_start(const uint8_t addr[6]')
             # Initialize RF before audio starts, but wait for saved settings

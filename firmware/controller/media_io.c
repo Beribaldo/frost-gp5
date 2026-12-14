@@ -10,7 +10,29 @@ volatile uint8_t dsp_ctl_direct_off;
 volatile uint32_t gp5_link_t_in,gp5_link_t_out;
 unsigned fw_media_host(const uint8_t *q,unsigned n,uint8_t *p,unsigned max)
 {
-    unsigned i;uint32_t v[6];
+    unsigned i;uint32_t v[13];
+    /* 7E 5A [trim]: Bluetooth diagnostics, over USB or BLE (the reply goes to the port that asked).
+     * With a trim byte (0x05..0x1D) the crystal trim is set live first (RAM only; a power cycle
+     * restores the boot choice). Reply, 64 bytes: 7E 5A 01 version(1), trim now, trim at boot,
+     * source (1 factory, 0 default 0x18), factory byte, factory mark (1 = "MVBT" found), state,
+     * last end reason, 0, then u32: events, missed, late, errors, rx_ok, rx_err, connects,
+     * disconnects, interval (slots), tx_ok, tx_drop, port_drop, stalls. */
+    if((n==2 || n==3) && q[0]==0x7e && q[1]==0x5a && max>=64){
+        extern unsigned frost_bt_trim,frost_bt_trim_boot,frost_bt_trim_src,frost_bt_trim_raw;
+        volatile uint32_t *reg=(volatile uint32_t *)0x40021070u;
+        if(n==3){
+            if(q[2]<0x05u || q[2]>0x1du)return 0;
+            frost_bt_trim=q[2];*reg=(*reg&~0x3ffu)|q[2]|((uint32_t)q[2]<<5);
+        }
+        p[0]=0x7e;p[1]=0x5a;p[2]=1;p[3]=1;p[4]=(uint8_t)(*reg&31u);p[5]=(uint8_t)frost_bt_trim_boot;
+        p[6]=(uint8_t)frost_bt_trim_src;p[7]=(uint8_t)frost_bt_trim_raw;p[8]=(uint8_t)!(frost_bt_trim_raw>>8);
+        p[9]=(uint8_t)ble.state;p[10]=ble.last_reason;p[11]=0;
+        v[0]=ble.events;v[1]=ble.missed;v[2]=ble.late;v[3]=ble.errors;v[4]=ble.rx_ok;v[5]=ble.rx_err;
+        v[6]=ble.connects;v[7]=ble.disconnects;v[8]=ble.interval;v[9]=ble.tx_ok;v[10]=ble.tx_drop;
+        v[11]=ble.port_drop;v[12]=ble.stalls;
+        for(i=0;i<13u;++i)frost_wire_put32(p+12+4*i,v[i]);
+        return 64;
+    }
     /* 7E 21 [direct 0/1]; upstream 7E 19 is Frost's live-slot query already. */
     if(n<2 || n>3 || q[0]!=0x7e || q[1]!=0x21 || max<32)return 0;
     if(n==3){if(q[2]>1)return 0;gp5_usb_audio_set_direct(q[2]);}
