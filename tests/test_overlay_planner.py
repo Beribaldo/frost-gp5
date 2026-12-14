@@ -47,6 +47,7 @@ class OverlayPlannerTest(unittest.TestCase):
         self.assertEqual(bytes(new.uc.mem_read(cache["address"], len(descriptors))), descriptors)
         rows = list(struct.iter_unpack("<IIII", descriptors))
         effects = new.symbols["frost_load_cost"]["size"] // 4
+        family = {66, 85, 86, 87}   # 2026-12-14: BASS's module also holds BASSAMP, SUBOCT, BASSWAH (bigger on purpose)
         index = bytearray(effects)
         for i, (kind, *_rest) in enumerate(rows):
             index[kind] = i + 1
@@ -69,6 +70,9 @@ class OverlayPlannerTest(unittest.TestCase):
         # when nothing is placed yet; clear the placed set before every load so the
         # comparison below checks that packing, the overflow rule and the copy.
         placed = cache["address"] + align(align(len(descriptors) + effects, 4) + 4, 8)
+        # a baseline that already keeps modules in place (b3184d2 or later) gets its own placed set cleared too
+        old_cache, old_effects = old.symbols["frost_ovl_plan_cache"]["address"], old.symbols["frost_load_cost"]["size"] // 4
+        old_placed = old_cache + align(align(len(descriptors) + old_effects, 4) + 4, 8) if "frost_ovl_split" in old.symbols else None
         for target in (old, new):
             word(target, "frost_ovl_defer", 1)
             word(target, "frost_ovl_overflows", 0xfffffffe)
@@ -76,11 +80,48 @@ class OverlayPlannerTest(unittest.TestCase):
         rng = random.Random(0x7f42)
         routes = [[255] * 9, list(range(45, 52)) + [255, 255],
                   [16, 33, 34] + [255] * 6, [16, 32, 17, 33] + [255] * 5]
-        routes += [[kind] * 9 for kind in range(effects)]
-        choices = list(range(effects)) + [255] * 12 + [0xffffffff]
+        known = old.symbols["frost_load_cost"]["size"] // 4   # the baseline's types
+        routes += [[kind] * 9 for kind in range(known) if kind not in family]
+        choices = [k for k in range(known) if k not in family] + [255] * 12 + [0xffffffff]
         for _ in range(1000):
             route = rng.choices(choices, k=9)
             routes += [route, rng.sample(route, len(route))]  # same module set, changed order
+
+        # Module code can differ between the builds (absolute addresses into resident code that moved), so the
+        # pools are compared module by module: every loaded module whose code is the same in both builds sits at the
+        # same place (the kernels compare equal) with the same bytes, old against new.
+        old_rows = list(struct.iter_unpack("<IIII", read(old, "frost_ovl_modules")))
+        changed = [bytes(old.uc.mem_read(o[1], o[2] - o[1])) != bytes(new.uc.mem_read(n[1], n[2] - n[1]))
+                   for o, n in zip(old_rows, rows)]
+        kernels_at = new.symbols["frost_ovl_kernel"]["address"]
+
+        def pool_same(route):
+            if not any(changed):
+                self.assertEqual(read(old, "frost_ovl_pool"), read(new, "frost_ovl_pool"), route)
+                return
+            pool = new.symbols["frost_ovl_pool"]
+            a, b = read(old, "frost_ovl_pool"), read(new, "frost_ovl_pool")
+            for m, (kind, start, end, entry) in enumerate(rows):
+                k = struct.unpack("<I", new.uc.mem_read(kernels_at + 4 * kind, 4))[0]
+                at = k - (entry - start) - pool["address"]
+                if k and not changed[m] and 0 <= at < len(b):
+                    code = bytes(new.uc.mem_read(start, end - start))
+                    if a[at:at + end - start] == code[:len(a) - at]:   # copied in full on the old side: the same on the new
+                        self.assertEqual(b[at:at + end - start], a[at:at + end - start], (route, kind))
+
+        def rebased(target, name):   # pointers into the second pool, relative to it (it moves when LARGE RAM grows)
+            raw = read(target, name)
+            if not name.endswith(("kernel", "_block")) or len(raw) % 4:
+                return raw
+            p2 = target.symbols["frost_ovl_pool2"]
+            words = [v - p2["address"] + 0xF0000000 if p2["address"] <= v < p2["address"] + p2["size"] + 1 else v
+                     for v in struct.unpack("<%dI" % (len(raw) // 4), raw)]
+            return struct.pack("<%dI" % len(words), *words)
+
+        def same(name, route):   # arrays sized by the effect count: the baseline's part, the new types unset
+            a, b = rebased(old, name), rebased(new, name)
+            self.assertEqual(a, b[:len(a)], (route, name))
+            self.assertEqual(b[len(a):], bytes(len(b) - len(a)), (route, name))
 
         for route in routes:
             for target in (old, new):
@@ -89,18 +130,20 @@ class OverlayPlannerTest(unittest.TestCase):
                     target.uc.mem_write(base + stride * i, struct.pack("<I", kind))
                 if target is new:
                     new.uc.mem_write(placed, bytes(8))
+                elif old_placed is not None:
+                    old.uc.mem_write(old_placed, bytes(8))
                 call(target, "frost_ovl_load", base)
             # The optimized start cursor has already skipped unused modules;
             # the old zero-budget scan brings both to the same public state.
             self.assertEqual(call(old, "frost_ovl_copy_step", 0), call(new, "frost_ovl_copy_step", 0))
             for name in names:
-                self.assertEqual(read(old, name), read(new, name), (route, name))
+                same(name, route)
             for budget in (1, 3, 4, 7, 2048, 2048, 2048, 2048, 2048, 2048):
                 self.assertEqual(call(old, "frost_ovl_copy_step", budget), call(new, "frost_ovl_copy_step", budget))
                 self.assertEqual(call(old, "frost_ovl_copy_step", 0), call(new, "frost_ovl_copy_step", 0))
-            self.assertEqual(read(old, "frost_ovl_pool"), read(new, "frost_ovl_pool"), route)
+            pool_same(route)
             for name in names:
-                self.assertEqual(read(old, name), read(new, name), (route, name))
+                same(name, route)
         for target in (old, new):
             word(target, "frost_ovl_defer", 0)
         for route in routes[:72:3]:
@@ -110,9 +153,12 @@ class OverlayPlannerTest(unittest.TestCase):
                     target.uc.mem_write(base + stride * i, struct.pack("<I", kind))
                 if target is new:
                     new.uc.mem_write(placed, bytes(8))
+                elif old_placed is not None:
+                    old.uc.mem_write(old_placed, bytes(8))
                 call(target, "frost_ovl_load", base)
-            for name in names + ["frost_ovl_pool"]:
-                self.assertEqual(read(old, name), read(new, name), (route, name))
+            for name in names:
+                same(name, route)
+            pool_same(route)
         word(new, "frost_ovl_defer", 1)
         # Copy calls still use the unchanged original descriptor table; loader
         # reads are checked separately below with copying deferred.
@@ -187,7 +233,7 @@ class OverlayKeepTest(unittest.TestCase):
         second = 0
 
         def module_set(route):   # frost_ovl_type: amp heads share the DELUXE module
-            kinds = {deluxe if deluxe <= k <= last_amp else k for k in route if k < effects}
+            kinds = {deluxe if deluxe <= k <= last_amp else 66 if 85 <= k <= 87 else k for k in route if k < effects}   # and the bass family
             return {module_of[k] for k in kinds if k in module_of}
 
         def state():
@@ -239,6 +285,12 @@ class OverlayKeepTest(unittest.TestCase):
                 want_kernel = address_of(at[m]) + (entry - start)
                 if k:
                     self.assertEqual(k, want_kernel, (step, m))
+                if kind == 66:   # the bass family: each type its own entry in the same copy
+                    thumb = entry - sym["frost_bass_sample"]["address"]
+                    for other, fn in ((85, "frost_bassamp_sample"), (86, "frost_suboct_sample"), (87, "frost_basswah_sample")):
+                        k = struct.unpack("<I", t.uc.mem_read(kernels + 4 * other, 4))[0]
+                        if k:
+                            self.assertEqual(k, address_of(at[m]) + (sym[fn]["address"] + thumb - start), (step, other))
             want = module_set(route)
             if fits([sizes[m] for m in want]):   # admissible: everything loads
                 self.assertEqual(struct.unpack("<I", read("frost_ovl_overflows"))[0], overflows, step)
