@@ -65,6 +65,8 @@ static void frost_bt_pick_trim(void)   /* src 1: factory value used; 0: the defa
 static void system_on(void)''')
             s=replace(s,'BIT_SET(0x40021070u, 0x3FFu, (TRIM & 0x1Fu) | ((TRIM & 0x1Fu) << 5));',
                 'frost_bt_pick_trim();\n    BIT_SET(0x40021070u, 0x3FFu, (frost_bt_trim & 0x1Fu) | ((frost_bt_trim & 0x1Fu) << 5));')
+            s=replace(s,'struct ble_cfg ble_cfg = { 100, 0 };',
+                'struct ble_cfg ble_cfg = { 100, 0 };\nstatic void frost_ble_ask_interval(uint32_t now);   /* media_bluetooth.inc */\nextern uint8_t frost_ble_upd_result;')
             s=replace(s,'int ble_start(const uint8_t addr[6]',
                 'static unsigned frost_ble_ready;\nint ble_start(const uint8_t addr[6]')
             # Initialize RF before audio starts, but wait for saved settings
