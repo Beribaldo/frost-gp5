@@ -6,32 +6,33 @@ FrostOvlPlanCache frost_ovl_plan_cache FROST_RAM_TAIL_APPEND;
 FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void frost_ovl_plan_init(void)
 {
     unsigned i;
-    for(i=0;i<FROST_EFFECTS;++i){frost_ovl_units[i]=0;frost_ovl_plan_cache.index[i]=0;}
+    for(i=0;i<FROST_EFFECTS;++i)frost_ovl_plan_cache.index[i]=0;
     for(i=0;i<FROST_OVL_MODULE_COUNT;++i){
         const volatile FrostOvlModule *src=&frost_ovl_modules[i];
-        FrostOvlModule *dst=&frost_ovl_plan_cache.modules[i];
-        dst->type=src->type;dst->start=src->start;dst->end=src->end;dst->entry=src->entry;
+        FrostOvlRow *dst=&frost_ovl_plan_cache.modules[i];
+        uintptr_t start=(uintptr_t)src->start;
+        dst->type=(uint8_t)src->type;dst->start8=(uint16_t)(start>>3);dst->size=(uint16_t)(((uintptr_t)src->end-start+7u)&~7u);
+        dst->entry=(uint16_t)((uintptr_t)src->entry-start);
         frost_ovl_plan_cache.index[dst->type]=(uint8_t)(i+1u);
-        frost_ovl_units[dst->type]=(uint16_t)(((((unsigned)(dst->end-dst->start)+7u)>>3)<<6)|(i+1u));
     }
     /* the amp heads share DELUXE's module (frost_ovl_type) */
-    for(i=FROST_TWIN;i<=FROST_5150;++i)frost_ovl_units[i]=frost_ovl_units[FROST_DELUXE];
+    for(i=FROST_TWIN;i<=FROST_5150;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_DELUXE];
     /* and BASSAMP, SUBOCT, BASSWAH share BASS's (frost_ovl_type) */
-    for(i=FROST_BASSAMP;i<=FROST_BASSWAH;++i)frost_ovl_units[i]=frost_ovl_units[FROST_BASS];
+    for(i=FROST_BASSAMP;i<=FROST_BASSWAH;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_BASS];
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
 #if defined(FROST_LOAD_ADMIT) && defined(__arm__) && defined(GP5_FIRMWARE)
     /* Retain the original flash tables and their addresses. */
-    for(i=0;i<FROST_EFFECTS;++i)frost_load_cost_ram[i]=((const volatile uint32_t *)frost_load_cost)[i];
-    for(i=0;i<4u;++i)frost_load_rv6_ram[i]=((const volatile uint32_t *)frost_load_rv6_mode)[i];
-    for(i=0;i<2u;++i)frost_load_fcm_ram[i]=((const volatile uint32_t *)frost_load_fcm_quality)[i];
-    for(i=0;i<2u;++i)frost_load_shimmer_ram[i]=((const volatile uint32_t *)frost_load_shimmer_quality)[i];
-    for(i=0;i<2u;++i)frost_load_reverb_ram[i]=((const volatile uint32_t *)frost_load_reverb_quality)[i];
-    for(i=0;i<2u;++i)frost_load_reverse_ram[i]=((const volatile uint32_t *)frost_load_reverse_quality)[i];
-    for(i=0;i<2u;++i)frost_load_tape_ram[i]=((const volatile uint32_t *)frost_load_tape_quality)[i];
-    for(i=0;i<2u;++i)frost_load_verbity2_ram[i]=((const volatile uint32_t *)frost_load_verbity2_quality)[i];
-    for(i=0;i<2u;++i)frost_load_lofi_ram[i]=((const volatile uint32_t *)frost_load_lofi_quality)[i];
-    for(i=0;i<2u;++i)frost_load_clearcoat_ram[i]=((const volatile uint32_t *)frost_load_clearcoat_quality)[i];
-    for(i=0;i<2u;++i)frost_load_dualecho_ram[i]=((const volatile uint32_t *)frost_load_dualecho_quality)[i];
+    for(i=0;i<FROST_EFFECTS;++i)frost_load_cost_ram[i]=(uint16_t)FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_cost)[i]);
+    for(i=0;i<4u;++i)frost_load_rv6_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_rv6_mode)[i]);
+    for(i=0;i<2u;++i)frost_load_fcm_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_fcm_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_shimmer_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_shimmer_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_reverb_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_reverb_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_reverse_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_reverse_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_tape_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_tape_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_verbity2_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_verbity2_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_lofi_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_lofi_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_clearcoat_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_clearcoat_quality)[i]);
+    for(i=0;i<2u;++i)frost_load_dualecho_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_dualecho_quality)[i]);
 #endif
     frost_ovl_loaded_inv=0;
 }
@@ -48,7 +49,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_copy_start(void)
 static inline __attribute__((always_inline)) unsigned frost_ovl_low(uint64_t v)
 {uint32_t lo=(uint32_t)v;return lo?(unsigned)__builtin_ctz(lo):32u+(unsigned)__builtin_ctz((uint32_t)(v>>32));}
 static inline __attribute__((always_inline)) unsigned frost_ovl_span(unsigned m)
-{const FrostOvlModule *o=&frost_ovl_plan_cache.modules[m];return ((unsigned)(o->end-o->start)+7u)&~7u;}
+{return frost_ovl_plan_cache.modules[m].size;}
 /* Which of n modules go to the second pool so that each pool holds its share (bit i = module i); 0 when the first
  * holds them all, ~0 when no split works. Exact: it walks the subsets in Gray order (at most 511, RAM data only),
  * and only for chains over the first pool. web/dsp_cost.js answers the same question. */
@@ -69,9 +70,9 @@ __attribute__((used)) FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD int frost_ovl_f
 {
     unsigned i,n=0;uint64_t seen=0;uint16_t size[FROST_SLOTS];
     for(i=0;i<FROST_SLOTS;++i){
-        unsigned t=types[i],v=t<FROST_EFFECTS?frost_ovl_units[t]:0u,m=v&63u;
+        unsigned t=types[i],m=t<FROST_EFFECTS?frost_ovl_plan_cache.index[t]:0u;
         if(!m || ((seen>>(m-1u))&1u))continue;
-        seen|=UINT64_C(1)<<(m-1u);size[n++]=(uint16_t)((v>>6)<<3);
+        seen|=UINT64_C(1)<<(m-1u);size[n++]=(uint16_t)frost_ovl_span(m-1u);
     }
     return frost_ovl_split(size,n)!=~0u;
 }
@@ -137,21 +138,21 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
         }
         frost_ovl_plan_cache.copy_mask=fresh;
         for(m=0,rest=used;rest;++m,rest>>=1){
-            const FrostOvlModule *o;uint8_t *at_pos;unsigned n;
+            const FrostOvlRow *o;uint8_t *at_pos;uintptr_t start;unsigned n;
             if(!(rest&1u))continue;
-            o=&frost_ovl_plan_cache.modules[m];n=(unsigned)(o->end-o->start);at_pos=frost_ovl_at(frost_ovl_plan_cache.at[m]);
+            o=&frost_ovl_plan_cache.modules[m];n=o->size;start=(uintptr_t)o->start8<<3;at_pos=frost_ovl_at(frost_ovl_plan_cache.at[m]);
             if(n && ((fresh>>m)&1u) && frost_ovl_plan_cache.first==FROST_OVL_MODULE_COUNT)frost_ovl_plan_cache.first=m;
-            frost_ovl_kernel[o->type]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)o->entry-(uintptr_t)o->start));
+            frost_ovl_kernel[o->type]=(FrostOvlKernel)(uintptr_t)(at_pos+o->entry);
             if(o->type==FROST_DELUXE)for(i=FROST_TWIN;i<=FROST_5150;++i)frost_ovl_kernel[i]=frost_ovl_kernel[o->type];
-            if(o->type==FROST_DELUXE)frost_amphead_block_kernel=(FrostBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_amphead_block-(uintptr_t)o->start));
+            if(o->type==FROST_DELUXE)frost_amphead_block_kernel=(FrostBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_amphead_block-start));
             if(o->type==FROST_BASS){   /* the bass family: one module, an entry per type */
-                frost_ovl_kernel[FROST_BASSAMP]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_bassamp_sample-(uintptr_t)o->start));
-                frost_ovl_kernel[FROST_SUBOCT]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_suboct_sample-(uintptr_t)o->start));
-                frost_ovl_kernel[FROST_BASSWAH]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_basswah_sample-(uintptr_t)o->start));
+                frost_ovl_kernel[FROST_BASSAMP]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_bassamp_sample-start));
+                frost_ovl_kernel[FROST_SUBOCT]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_suboct_sample-start));
+                frost_ovl_kernel[FROST_BASSWAH]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_basswah_sample-start));
             }
-            if(o->type==FROST_FCM)frost_fcm_block_kernel=(FrostFcmBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_fcm_block-(uintptr_t)o->start));
-            if(o->type==FROST_SL100)frost_sl100_block_kernel=(FrostBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_sl100_block-(uintptr_t)o->start));
-            n=frost_ovl_plan_cache.at[m]+((n+7u)&~7u);if(n>top)top=n;
+            if(o->type==FROST_FCM)frost_fcm_block_kernel=(FrostFcmBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_fcm_block-start));
+            if(o->type==FROST_SL100)frost_sl100_block_kernel=(FrostBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_sl100_block-start));
+            n+=frost_ovl_plan_cache.at[m];if(n>top)top=n;
         }
     }
     frost_ovl_loaded_bytes=top;

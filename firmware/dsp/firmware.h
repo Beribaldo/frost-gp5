@@ -248,7 +248,13 @@ typedef char FrostOverlayMaskBound[(sizeof frost_ovl_modules/sizeof frost_ovl_mo
  * the pool. The XFLASH traffic of a full re-copy left every retained effect slow in the
  * first audible block (pedal: +88k on a BD2 add). Kept in this struct: a new object would
  * add a linker input section and reorder the LARGE veneers. */
-typedef struct {FrostOvlModule modules[FROST_OVL_MODULE_COUNT];uint8_t index[FROST_EFFECTS];unsigned first;
+/* 2026-12-14: the RAM copy of a module's row in 8 bytes instead of 16. Modules are linked 8-aligned below 0x80000
+ * (tools/prepare_gp5.py stops the build otherwise). */
+typedef struct {uint16_t start8;   /* address / 8 */
+    uint16_t size;                 /* bytes, rounded up to 8 (the room it takes in a pool) */
+    uint16_t entry;                /* the sample entry from the module's start, Thumb bit included */
+    uint8_t type,unused;} FrostOvlRow;
+typedef struct {uint8_t index[FROST_EFFECTS];FrostOvlRow modules[FROST_OVL_MODULE_COUNT];unsigned first;   /* index first: the admission loop reads it with the shortest load */
     uint64_t placed,copy_mask;              /* modules intact in the pool; modules the current copy writes */
     uint16_t at[FROST_OVL_MODULE_COUNT];    /* pool offset of each placed module */
 } FrostOvlPlanCache;
@@ -268,28 +274,31 @@ static inline unsigned frost_ovl_type(unsigned t)
 {return t>=FROST_DELUXE && t<=FROST_5150?FROST_DELUXE:FROST_OVL_BASS_FAMILY(t)?FROST_BASS:t;}
 FROST_LARGE_ONLY float frost_ovl_call(void *state,float x,const float *p,unsigned type)
 {FrostOvlKernel k=frost_ovl_kernel[type];return k?k(state,x,p):x;}
-/* Admission reads RAM only: the immutable module sizes are cached at boot.
+/* Admission reads RAM only: the module of each type and its size are cached at boot.
  * Keep the original entry point in place; its tail helper does the work. */
-/* Per type: its module's size in units of 8 bytes, above its index (1.., six bits; 0: resident). The amp heads
- * share one module. */
-static uint16_t frost_ovl_units[FROST_EFFECTS] FROST_RAM_TAIL;
 typedef char FrostOverlayIndexBound[(FROST_OVL_MODULE_COUNT<=63u)?1:-1];
 int frost_ovl_fits_split(const unsigned *types);   /* overlay_plan.h: over the first pool, do two pools hold it? */
 FROST_LARGE_ONLY FROST_NOINLINE int frost_ovl_fits_cached(const unsigned *types)
 {
-    unsigned i,need=0;uint32_t seen[2]={0};
+    unsigned i,need=0;uint32_t seen[2]={1u};   /* index 0, a resident type, needs no room */
     for(i=0;i<FROST_SLOTS;++i){
-        unsigned t=types[i],v,m;uint32_t bit;
+        unsigned t=types[i],m;uint32_t bit;
         if(t>=FROST_EFFECTS)continue;
-        v=frost_ovl_units[t];m=v&63u;bit=UINT32_C(1)<<(m&31u);
-        if(!(seen[m>>5]&bit)){seen[m>>5]|=bit;need+=v>>6;}
+        m=frost_ovl_plan_cache.index[t];
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+        __asm__("ror.w %0, %1, %2":"=r"(bit):"r"(1u),"r"(m));   /* a bit per index mod 32, no mask needed */
+#else
+        bit=UINT32_C(1)<<(m&31u);
+#endif
+        
+        if(!(seen[m>>5]&bit)){seen[m>>5]|=bit;need+=frost_ovl_plan_cache.modules[m-1u].size;}
     }
-    if(need<=FROST_OVL_POOL/8u)return 1;
+    if(need<=FROST_OVL_POOL)return 1;
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     {   /* Not a plain far call: GCC must still know that no float register and no memory changes, or the caller's
-         * code changes size and moves the later LARGE functions. The two nop.w keep the 0x70 bytes of before. */
+         * code changes size and moves the later LARGE functions. The nop.w keeps the 0x70 bytes of before. */
         register unsigned r0 __asm__("r0")=(unsigned)(uintptr_t)types;
-        __asm__("movw r3, #:lower16:frost_ovl_fits_split\n\tmovt r3, #:upper16:frost_ovl_fits_split\n\tblx r3\n\tnop.w\n\tnop.w"
+        __asm__("movw r3, #:lower16:frost_ovl_fits_split\n\tmovt r3, #:upper16:frost_ovl_fits_split\n\tblx r3\n\tnop.w"
                          :"+r"(r0):"m"(*(const unsigned (*)[FROST_SLOTS])types):"r1","r2","r3","ip","lr","cc");
         return (int)r0;
     }

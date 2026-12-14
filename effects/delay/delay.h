@@ -77,5 +77,9 @@ __attribute__((always_inline)) static inline float frost_half_load_inl(uint16_t 
 }
 void frost_delay_reset(FrostDelay *s);
 /* Valid smoothed parameters: time[1,500] ms, feedback[0,.95], mix[0,1]. */
+/* 8-aligned: it keeps its address (and all LARGE code after it) while the command code before it gives up 4 bytes. */
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+__attribute__((aligned(8)))
+#endif
 float frost_delay_sample(FrostDelay *s,float input,const float *parameters);
 #endif

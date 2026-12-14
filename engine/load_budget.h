@@ -319,10 +319,12 @@ static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={45000,76200};
  * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7). */
 FROST_LARGE_ONLY static inline unsigned frost_load_mode_param(unsigned type)
 { return type==FROST_RV6||type==FROST_REVERB?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO?7u:FROST_LOAD_MODE_UNKNOWN; }
+/* The estimate adds in hundreds of cycles, each cost rounded up (2026-12-14), so a cost fits in 16 bits. */
+#define FROST_LOAD_HUNDREDS(cycles) (((cycles)+99u)/100u)
 /* The overlay firmware fills these once in fw_init. Keep the original flash
  * tables and estimator placement intact; only the command-path reads move. */
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
-static uint32_t frost_load_cost_ram[FROST_EFFECTS] FROST_RAM_TAIL;
+static uint16_t frost_load_cost_ram[FROST_EFFECTS] FROST_RAM_TAIL;   /* this one and the ones below: FROST_LOAD_HUNDREDS */
 static uint32_t frost_load_rv6_ram[4] FROST_RAM_TAIL;
 static uint32_t frost_load_fcm_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_shimmer_ram[2] FROST_RAM_TAIL;
@@ -334,7 +336,7 @@ static uint32_t frost_load_lofi_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_clearcoat_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_dualecho_ram[2] FROST_RAM_TAIL;
 #endif
-/* Cost of type at mode (FROST_LOAD_MODE_UNKNOWN or out of range = the table's default). In
+/* Cost, in hundreds of cycles, of type at mode (FROST_LOAD_MODE_UNKNOWN or out of range = the table's default). In
  * the estimator's section (LARGE, with the route-write path): outlining in DSP
  * code flash shifted the boot layout. */
 FROST_LARGE_ONLY static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
@@ -342,22 +344,23 @@ FROST_LARGE_ONLY static inline uint32_t frost_load_mode_cost(unsigned type,unsig
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
     return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type];
 #else
-    return type==FROST_RV6 && mode<4u?frost_load_rv6_mode[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_quality[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_quality[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_quality[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_quality[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_quality[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_quality[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_quality[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_quality[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_quality[mode]:frost_load_cost[type];
+    return FROST_LOAD_HUNDREDS(type==FROST_RV6 && mode<4u?frost_load_rv6_mode[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_quality[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_quality[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_quality[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_quality[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_quality[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_quality[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_quality[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_quality[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_quality[mode]:frost_load_cost[type]);
 #endif
 }
 /* modes[i]: SPACE MODE / NAM or SHIMMER QUALITY of slot i (FROST_LOAD_MODE_UNKNOWN = the default cost); may be NULL. */
+/* In hundreds of cycles. */
 uint32_t frost_load_estimate_modes(const unsigned *types,const unsigned *modes);
 FROST_LARGE_ONLY uint32_t frost_load_estimate_modes(const unsigned *types,const unsigned *modes)
 {
-    unsigned i;uint32_t sum=FROST_LOAD_BASE_CYCLES;
+    unsigned i;uint32_t sum=FROST_LOAD_HUNDREDS(FROST_LOAD_BASE_CYCLES);
     for(i=0;i<FROST_SLOTS;++i)if(types[i]<FROST_EFFECTS)
         sum+=frost_load_mode_cost(types[i],modes?modes[i]:FROST_LOAD_MODE_UNKNOWN);
     return sum;
 }
-static inline uint32_t frost_load_estimate(const unsigned *types){return frost_load_estimate_modes(types,0);}
+static inline uint32_t frost_load_estimate(const unsigned *types){return frost_load_estimate_modes(types,0)*100u;}
 static inline int frost_load_fits(const unsigned *types){return frost_load_estimate(types)<=FROST_LOAD_BUDGET_CYCLES;}
 /* LARGE when not inlined (Os outlines them once several callers use them): the resident
  * DSP flash is full (2026-12-10, 22eed33 had ~100 bytes left). Placement only. */
 FROST_LARGE_ONLY static inline int frost_load_fits_modes(const unsigned *types,const unsigned *modes)
-{return frost_load_estimate_modes(types,modes)<=FROST_LOAD_BUDGET_CYCLES;}
+{return frost_load_estimate_modes(types,modes)<=FROST_LOAD_BUDGET_CYCLES/100u;}
 #endif

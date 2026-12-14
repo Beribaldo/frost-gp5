@@ -12,6 +12,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from overlay_layout import Layout   # noqa: E402
 SOURCE = (Path(__file__).resolve().parents[1] / "firmware/dsp/firmware.h").read_text(encoding="utf-8")
 BASS = 66   # effects/bass: its module also holds BASSAMP, SUBOCT and BASSWAH (85..87)
 POOL, POOL2 = (int(re.search(r"#define %s (\d+)u" % name, SOURCE).group(1)) for name in ("FROST_OVL_POOL", "FROST_OVL_POOL2"))
@@ -45,12 +47,13 @@ class OverlayAdmissionTest(unittest.TestCase):
             for name, s in symbols.items() if name.startswith("__ovl_") and name.endswith("_start")
         }
         self.assertTrue(all((start, end) in boundaries for _, start, end, _ in rows))
-        cache = symbols["frost_ovl_units"]
-        baseline_types = baseline.symbols["frost_ovl_units"]["size"] // 2 if baseline else 0
-        sizes = struct.unpack("<" + "H" * (cache["size"] // 2), bytes(uc.mem_read(cache["address"], cache["size"])))
+        layout = Layout(target)
+        baseline_types = Layout(baseline).effects if baseline else 0
+        self.assertEqual(layout.cached_rows(), layout.expected_rows())
+        sizes = layout.mem(layout.index, layout.effects)   # each type's module (1.., 0: resident)
         expected_sizes = [0] * len(sizes)
-        for index, (kind, start, end, _) in enumerate(rows):
-            expected_sizes[kind] = (end - start + 7) // 8 << 6 | index + 1
+        for index, (kind, *_row) in enumerate(rows):
+            expected_sizes[kind] = index + 1
         expected_sizes[45:52] = [expected_sizes[45]] * 7   # the amp heads share one module
         expected_sizes[85:88] = [expected_sizes[BASS]] * 3   # and BASSAMP, SUBOCT, BASSWAH share BASS's
         self.assertEqual(list(sizes), expected_sizes)
@@ -100,6 +103,7 @@ class OverlayAdmissionTest(unittest.TestCase):
         uc.hook_add(target.unicorn.UC_HOOK_MEM_READ, read_hook)
         scratch = 0x20009000
         bass_refused = []
+        same_modules = baseline and ([(k, e - s) for k, s, e, _ in Layout(baseline).rows] == [(k, e - s) for k, s, e, _ in rows])
         for route in routes:
             uc.mem_write(scratch, struct.pack("<9I", *route))
             result = target.call("frost_ovl_fits", scratch)
@@ -109,7 +113,9 @@ class OverlayAdmissionTest(unittest.TestCase):
                 baseline.uc.mem_write(scratch, struct.pack("<9I", *route))
                 old = baseline.call("frost_ovl_fits", scratch)
                 self.assertTrue(old["returned"], old)
-                if BASS in route and result["r0"] < old["r0"]:   # BASS's module now holds the bass family (648 -> ~4.2 KB)
+                if same_modules:
+                    self.assertEqual(result["r0"], old["r0"], route)
+                elif BASS in route and result["r0"] < old["r0"]:   # BASS's module now holds the bass family (648 -> ~4.2 KB)
                     bass_refused.append(route)
                 else:
                     self.assertGreaterEqual(result["r0"], old["r0"], route)   # two pools never refuse what one took
@@ -124,6 +130,8 @@ class OverlayAdmissionTest(unittest.TestCase):
         for emulator in [target] + ([baseline] if baseline else []):
             s = emulator.symbols["frost_load_cost"]
             costs[emulator] = struct.unpack("<%dI" % (s["size"] // 4), bytes(emulator.uc.mem_read(s["address"], s["size"])))
+        hundreds = lambda cycles: (cycles + 99) // 100   # the firmware adds in hundreds, rounded up
+        unit = {e: 1 if Layout(e).compact else 100 for e in costs}   # what the estimate counts in: hundreds, earlier cycles
         by_mode = {}   # type -> its cost per MODE / QUALITY, from the ELF's own tables
         for kind, name in {19: "rv6_mode", 33: "fcm_quality", 68: "shimmer_quality", 8: "reverb_quality", 71: "reverse_quality",
                            42: "tape_quality", 73: "verbity2_quality", 72: "lofi_quality", 75: "clearcoat_quality",
@@ -133,19 +141,19 @@ class OverlayAdmissionTest(unittest.TestCase):
         for route, modes in cases:
             for emulator in [target] + ([baseline] if baseline else []):
                 known = len(sizes) if emulator is target else baseline_types   # types the build knows
-                expected = 19000 + sum(by_mode[t][m] if m < len(by_mode.get(t, ())) else costs[emulator][t]
+                expected = 190 + sum(hundreds(by_mode[t][m] if m < len(by_mode.get(t, ())) else costs[emulator][t])
                                        for t, m in zip(route, modes) if t < known)
                 emulator.uc.mem_write(scratch, struct.pack("<18I", *(route + modes)))
                 result = emulator.call("frost_load_estimate_modes", scratch, scratch + 36)
                 self.assertTrue(result["returned"], result)
-                self.assertEqual(result["r0"], expected, (route, modes))
+                self.assertEqual(result["r0"], expected * unit[emulator], (route, modes))
         for route in [[kind] * 9 for kind in range(len(sizes))] + routes[:100]:
             for emulator in [target] + ([baseline] if baseline else []):
-                expected = 19000 + sum(costs[emulator][t] for t in route if t < (len(sizes) if emulator is target else baseline_types))
+                expected = 190 + sum(hundreds(costs[emulator][t]) for t in route if t < (len(sizes) if emulator is target else baseline_types))
                 emulator.uc.mem_write(scratch, struct.pack("<9I", *route))
                 result = emulator.call("frost_load_estimate_modes", scratch, 0)
                 self.assertTrue(result["returned"], result)
-                self.assertEqual(result["r0"], expected, route)
+                self.assertEqual(result["r0"], expected * unit[emulator], route)
         self.assertEqual(table_reads, [], "admission must not read the flash tables")
 
 

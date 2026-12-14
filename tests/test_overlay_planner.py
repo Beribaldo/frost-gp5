@@ -12,10 +12,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-
-
-def align(value, unit):
-    return (value + unit - 1) // unit * unit
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from overlay_layout import Layout   # noqa: E402
 
 
 @unittest.skipUnless(os.environ.get("FROST_PLANNER_ELF") and os.environ.get("FROST_PLANNER_BASELINE_ELF"),
@@ -42,19 +40,22 @@ class OverlayPlannerTest(unittest.TestCase):
             return result["r0"]
 
         table = new.symbols["frost_ovl_modules"]
-        cache = new.symbols["frost_ovl_plan_cache"]
-        descriptors = read(new, "frost_ovl_modules")
-        self.assertEqual(bytes(new.uc.mem_read(cache["address"], len(descriptors))), descriptors)
-        rows = list(struct.iter_unpack("<IIII", descriptors))
+        layouts = {old: Layout(old), new: Layout(new)}
+        rows = layouts[new].rows
+        self.assertEqual(layouts[new].cached_rows(), layouts[new].expected_rows())
+        self.assertFalse([row for row in rows if row[1] % 8])
         effects = new.symbols["frost_load_cost"]["size"] // 4
-        old_rows = list(struct.iter_unpack("<IIII", read(old, "frost_ovl_modules")))
+        old_rows = layouts[old].rows
         family = {66, 85, 86, 87}   # 2026-12-14: BASS's module also holds BASSAMP, SUBOCT, BASSWAH (bigger on purpose)
         shape = lambda rs: {(row[0], row[2] - row[1], row[3] - row[1]) for row in rs}
         family |= {kind for kind, _size, _entry in shape(rows) ^ shape(old_rows)}   # modules added, gone or rebuilt to another size
         index = bytearray(effects)
         for i, (kind, *_rest) in enumerate(rows):
             index[kind] = i + 1
-        self.assertEqual(bytes(new.uc.mem_read(cache["address"] + len(descriptors), effects)), bytes(index))
+        if layouts[new].compact:   # types that share a module have its index too
+            index[45:52] = [index[45]] * 7
+            index[85:88] = [index[66]] * 3
+        self.assertEqual(layouts[new].mem(layouts[new].index, effects), bytes(index))
 
         # Infer ARM instance stride from the linked boot defaults, rather than
         # assuming the host pointer width or maintaining a second struct layout.
@@ -72,10 +73,8 @@ class OverlayPlannerTest(unittest.TestCase):
         # Keep-in-place planning (2026-12-07) packs exactly like the original loader
         # when nothing is placed yet; clear the placed set before every load so the
         # comparison below checks that packing, the overflow rule and the copy.
-        placed = cache["address"] + align(align(len(descriptors) + effects, 4) + 4, 8)
         # a baseline that already keeps modules in place (b3184d2 or later) gets its own placed set cleared too
-        old_cache, old_effects = old.symbols["frost_ovl_plan_cache"]["address"], old.symbols["frost_load_cost"]["size"] // 4
-        old_placed = old_cache + align(align(16 * len(old_rows) + old_effects, 4) + 4, 8) if "frost_ovl_split" in old.symbols else None
+        keeps = "frost_ovl_split" in old.symbols
         for target in (old, new):
             word(target, "frost_ovl_defer", 1)
             word(target, "frost_ovl_overflows", 0xfffffffe)
@@ -113,7 +112,7 @@ class OverlayPlannerTest(unittest.TestCase):
         def rebased(target, name):   # pointers into the pools, relative to them (they move when the code before them grows)
             raw = read(target, name)
             if name == "frost_ovl_loaded_inv":   # a bit for each module, by its place in the build's list: -> its types
-                bits = ~struct.unpack("<Q", raw)[0]
+                bits = layouts[target].loaded()
                 return bytes(sorted(row[0] for i, row in enumerate(old_rows if target is old else rows) if bits >> i & 1))
             if not name.endswith(("kernel", "_block")) or len(raw) % 4:
                 return raw
@@ -134,10 +133,8 @@ class OverlayPlannerTest(unittest.TestCase):
                 base = target.symbols["frost_chain"]["address"]
                 for i, kind in enumerate(route):
                     target.uc.mem_write(base + stride * i, struct.pack("<I", kind))
-                if target is new:
-                    new.uc.mem_write(placed, bytes(8))
-                elif old_placed is not None:
-                    old.uc.mem_write(old_placed, bytes(8))
+                if target is new or keeps:
+                    layouts[target].clear_placed()
                 call(target, "frost_ovl_load", base)
             # The optimized start cursor has already skipped unused modules;
             # the old zero-budget scan brings both to the same public state.
@@ -157,10 +154,8 @@ class OverlayPlannerTest(unittest.TestCase):
                 base = target.symbols["frost_chain"]["address"]
                 for i, kind in enumerate(route):
                     target.uc.mem_write(base + stride * i, struct.pack("<I", kind))
-                if target is new:
-                    new.uc.mem_write(placed, bytes(8))
-                elif old_placed is not None:
-                    old.uc.mem_write(old_placed, bytes(8))
+                if target is new or keeps:
+                    layouts[target].clear_placed()
                 call(target, "frost_ovl_load", base)
             for name in names:
                 same(name, route)
@@ -172,7 +167,7 @@ class OverlayPlannerTest(unittest.TestCase):
         hook = new.uc.hook_add(new.unicorn.UC_HOOK_MEM_READ,
                                lambda _u, _a, address, _s, _v, _c: table_reads.append(address),
                                begin=table["address"], end=table["address"] + table["size"] - 1)
-        new.uc.mem_write(new.symbols["frost_ovl_loaded_inv"]["address"], bytes(8))
+        layouts[new].forget_loaded()
         call(new, "frost_ovl_load", chain)
         call(new, "frost_ovl_copy_step", 0)
         new.uc.hook_del(hook)
@@ -198,10 +193,8 @@ class OverlayKeepTest(unittest.TestCase):
             self.assertTrue(result["returned"], result)
             return result["r0"]
 
-        rows = list(struct.iter_unpack("<IIII", read("frost_ovl_modules")))
-        count, effects = len(rows), sym["frost_load_cost"]["size"] // 4
-        cache = sym["frost_ovl_plan_cache"]["address"]
-        placed_at = cache + align(align(16 * count + effects, 4) + 4, 8)
+        layout = Layout(t)
+        rows, count, effects = layout.rows, len(layout.rows), layout.effects
         pool, pool2, pool_size = sym["frost_ovl_pool"]["address"], sym["frost_ovl_pool2"]["address"], None
         for line in (Path(__file__).resolve().parents[1] / "firmware/dsp/firmware.h").read_text().splitlines():
             if line.startswith("#define FROST_OVL_POOL "):
@@ -243,9 +236,7 @@ class OverlayKeepTest(unittest.TestCase):
             return {module_of[k] for k in kinds if k in module_of}
 
         def state():
-            raw = bytes(t.uc.mem_read(placed_at, 16 + 2 * count))
-            placed, mask = struct.unpack_from("<QQ", raw)
-            return placed, mask, struct.unpack_from("<%dH" % count, raw, 16)
+            return layout.mask(layout.placed), layout.mask(layout.copy_mask), struct.unpack("<%dH" % count, layout.mem(layout.at, 2 * count))
 
         rng = random.Random(0x0b1e)
         choices = list(range(effects)) + [255] * 12
@@ -267,7 +258,7 @@ class OverlayKeepTest(unittest.TestCase):
                 t.uc.mem_write(chain + stride * i, struct.pack("<I", kind))
             t.uc.mem_write(sym["frost_ovl_defer"]["address"], struct.pack("<I", 1))
             copied.clear()
-            t.uc.mem_write(placed_at + 8, bytes(8))   # copy_mask: an unchanged set returns early
+            layout.clear_copy_mask()   # copy_mask: an unchanged set returns early
             call("frost_ovl_load", chain)
             while call("frost_ovl_copy_step", rng.choice((4, 7, 512, 2048))):
                 pass
