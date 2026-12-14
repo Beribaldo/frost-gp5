@@ -15,9 +15,20 @@
 #include "effects/gain/gain.c"
 #include "effects/delays/delays.c"
 #include "effects/reverbs/reverbs16.c"
+#include "effects/drives/drives.c"
+/* Effects an older tree does not have: there they count as nothing. */
+#if __has_include("effects/timmy/timmy.c")
+#include "effects/timmy/timmy.c"
+#define BENCH_TIMMY 1
+#endif
+#if __has_include("effects/voice/deess.c")
+#include "effects/voice/deess.c"
+#include "effects/voice/exciter.c"
+#define BENCH_VOICE 1
+#endif
 static FrostDelay bench_ring;
 static FrostReverb16 bench_rev;
-static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;FrostHlpf hlpf;FrostGainBoost gainboost;} st;
+static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;FrostHlpf hlpf;FrostGainBoost gainboost;FrostDrive drive;float voice[32];} st;
 float bench_x[64],bench_y[64],bench_p[12];
 uint32_t bench_rng=1u;unsigned bench_t;
 float *frost_side,frost_side_buf[64];unsigned frost_side_pos,frost_side_used,frost_stereo_output,frost_side_route_ok;
@@ -34,6 +45,13 @@ void bench_reset(unsigned k)
     else if(k==5){st.dm2.ring=&bench_ring;frost_dm2_reset(&st.dm2);}
     else if(k==7)frost_hlpf_reset(&st.hlpf);
     else if(k==8)frost_gainboost_reset(&st.gainboost);
+    else if(k>=9 && k<=11)frost_drive_reset(&st.drive);
+#ifdef BENCH_VOICE
+    else if(k==12)frost_deess_reset((FrostDeess *)&st);
+    else if(k==13)frost_exciter_reset((FrostExciter *)&st);
+#else
+    else if(k==12 || k==13)return;
+#endif
     else{st.spring.ws=&bench_rev;frost_16_spring_reset(&st.spring);}
 }
 void bench_fill(unsigned kind)   /* 0: silence, 2: chord plus a pick-like burst every 0.4 s */
@@ -72,6 +90,17 @@ void bench_block(unsigned k)
     else if(k==5)by_block((BenchBlock)frost_dm2_block,1.0f);
     else if(k==7)RUN(hlpf);
     else if(k==8)RUN(gainboost);
+    else if(k==9)by_block(frost_rat_block,1.0f);
+    else if(k==10)by_block(frost_bluesbreaker_block,1.0f);
+    else if(k==11){
+#ifdef BENCH_TIMMY
+        by_block(frost_timmy_block,1.0f);
+#endif
+    }else if(k==12 || k==13){
+#ifdef BENCH_VOICE
+        by_block(k==12?frost_deess_block:frost_exciter_block,1.0f);
+#endif
+    }
     else by_block(spring_entry,1.0f);
 }
 void _start(void){for(;;);}

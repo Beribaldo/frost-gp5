@@ -19,7 +19,12 @@ SETTINGS=[('TAPE',0,(350.,40.,30.,35.,40.,30.,0.,0.)),
   ('BBD',5,(150.,50.,40.,0.)),('BBD full',5,(300.,100.,100.,0.)),
   ('SPRING',6,(40.,20.,60.,0.)),('SPRING full',6,(100.,100.,100.,0.)),
   ('HLPF',7,(80.,0.71,18000.,0.71,0.,0.)),('HLPF 12dB',7,(200.,0.71,6000.,0.71,1.,1.)),
-  ('GAIN',8,(6.,1.)),('GAIN cut',8,(-12.,0.))]
+  ('GAIN',8,(6.,1.)),('GAIN cut',8,(-12.,0.)),
+  ]+[('RAT '+m,9,(d,50.,50.,float(i))) for d in (50.,100.) for i,m in enumerate(('STD %d'%d,'TURBO %d'%d,'DIRTY %d'%d))]+[
+  ('BREAK '+m,10,(d,50.,50.,float(i))) for d in (40.,100.) for i,m in enumerate(('OD %d'%d,'BOOST %d'%d,'DIST %d'%d))]+[
+  ('CLEAR '+m,11,(d,60.,65.,50.,float(i))) for d in (40.,100.) for i,m in enumerate(('CLEAR %d'%d,'ASYM %d'%d,'RAY %d'%d))]+[
+  ('DEESS '+m,12,(50.,100.,100.,float(i))) for i,m in enumerate(('SPLIT','WIDE'))]+[
+  ('EXCITE '+m,13,(55.,d,100.,float(i))) for d in (40.,100.) for i,m in enumerate(('AIR %d'%d,'CRISP %d'%d))]
 class Emu(pab.Emu):
     """Also counts VDIV.F32 / VSQRT.F32."""
     def __init__(s,path):
@@ -66,6 +71,6 @@ def main():
         elf,sizes=compile_tree(o.toolchain,src,ROOT/'build/block'/tag);r[tag]=(measure(elf,o.blocks),sizes)
     for n,_,_ in SETTINGS:
         b,w=r['base'][0][n],r['work'][0][n]
-        print('%-15s instr max %6d -> %6d   est. cycles mean %6d -> %6d  max %6d -> %6d (%+.0f%%)'%(n,b[1],w[1],b[2],w[2],b[3],w[3],100.*(w[3]/b[3]-1)))
-    for m in ('acoustic','vintage_fuzz','univibe','muff','dm2'):print('overlay %-13s %5d -> %5d bytes'%(m,r['base'][1].get(m,0),r['work'][1].get(m,0)))
+        print('%-15s instr max %6d -> %6d   est. cycles mean %6d -> %6d  max %6d -> %6d (%+.0f%%)'%(n,b[1],w[1],b[2],w[2],b[3],w[3],100.*(w[3]/b[3]-1) if b[3] else 0.))
+    for m in ('acoustic','vintage_fuzz','univibe','muff','dm2','rat','bb','timmy','voice'):print('overlay %-13s %5d -> %5d bytes'%(m,r['base'][1].get(m,0),r['work'][1].get(m,0)))
 if __name__=='__main__':main()

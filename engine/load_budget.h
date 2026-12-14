@@ -76,7 +76,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * CHORUS DIGI SPACE (199.7k): cost = swapped-out block + difference, +100. OBSESS 38,800,
       * BBD 43,900, EQ-9 28,600, TAPE 28,200, MEGA 37,700, SAW 32,200, BLAST 43,900. DS-1
       * (unchanged) came out at 40.4k against its 42,200: the method agrees. */
-     27300, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
+     /* 12 BREAK and 15 RAT with their MODE / CLIP switch (2026-12-14): NOT pedal-measured. ARM emulator, instructions
+      * a block at most: BREAK 8,611 -> 10,109 (DIST, the heaviest mode), its 27,300 scaled and rounded up; RAT
+      * 10,289 -> 10,122, unchanged. */
+     32100, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
      /* 22 WARM: 24,000 -> 29,000 (2026-12-01): in the nine-block IR sweep, WARM in place of TREM
       * (18,300) raised the quiet block total by 10.5k, not 5.7k. */
      /* 18 BBD, 20 SPRING, 25 VIBE, 43 FACE, 44 ACOUST, 56 BIG PI (2026-12-12): block entries with the knob
@@ -237,11 +240,12 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      37800,
      11900,
      5700,
-     /* 88 TIMMY (effects/timmy): no workspace, placeholder, the coordinating session measures it. */
-     25000,
-     /* 89 DEESS, 90 EXCITER (effects/voice): no workspace, placeholder, the coordinating session measures it. */
-     15000,
-     15000
+     /* 88 CLEARDRV, 89 DEESS, 90 EXCITER: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-14),
+      * instructions a block at most: 7,484 (RAY), 3,291 and 7,338, at RAT's 36,789 measured cycles for 10,289
+      * (TAPE's ratio gives 15 % less). Rounded up. */
+     26800,
+     11800,
+     26300
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
