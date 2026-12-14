@@ -35,6 +35,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
     for(i=0;i<2u;++i)frost_load_dualecho_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_dualecho_quality)[i]);
 #endif
     frost_ovl_loaded_inv=0;
+    for(i=0;i<FROST_OVL_MASK_WORDS-2u;++i)frost_ovl_plan_cache.loaded_inv_high[i]=0;
 }
 FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_copy_start(void)
 {
@@ -45,9 +46,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_copy_start(void)
     c->active=1;c->module=frost_ovl_plan_cache.first;c->offset=0;c->pos=(uint8_t *)frost_ovl_pool;
     if(!frost_ovl_defer)(void)frost_ovl_copy_step(UINT32_MAX);
 }
-/* Lowest bit of a nonzero 64-bit set; 32-bit ctz stays inline (no libgcc call, no veneer). */
-static inline __attribute__((always_inline)) unsigned frost_ovl_low(uint64_t v)
-{uint32_t lo=(uint32_t)v;return lo?(unsigned)__builtin_ctz(lo):32u+(unsigned)__builtin_ctz((uint32_t)(v>>32));}
+/* Each module m of the set (expr: one word of it, w_), lowest first. `break` only leaves one word. */
+#define FROST_OVL_EACH(m,expr) for(unsigned w_=0;w_<FROST_OVL_MASK_WORDS;++w_)for(uint32_t bits_=(expr);bits_ && ((m)=32u*w_+(unsigned)__builtin_ctz(bits_),1);bits_&=bits_-1u)
 static inline __attribute__((always_inline)) unsigned frost_ovl_span(unsigned m)
 {return frost_ovl_plan_cache.modules[m].size;}
 /* Which of n modules go to the second pool so that each pool holds its share (bit i = module i); 0 when the first
@@ -68,25 +68,29 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD static unsigned frost_ovl_split(const
 /* Called from assembly (frost_ovl_fits_cached), which counts on it using no float register. */
 __attribute__((used)) FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD int frost_ovl_fits_split(const unsigned *types)
 {
-    unsigned i,n=0;uint64_t seen=0;uint16_t size[FROST_SLOTS];
+    unsigned i,n=0;FrostOvlSet seen={{0}};uint16_t size[FROST_SLOTS];
     for(i=0;i<FROST_SLOTS;++i){
         unsigned t=types[i],m=t<FROST_EFFECTS?frost_ovl_plan_cache.index[t]:0u;
-        if(!m || ((seen>>(m-1u))&1u))continue;
-        seen|=UINT64_C(1)<<(m-1u);size[n++]=(uint16_t)frost_ovl_span(m-1u);
+        if(!m || FROST_OVL_HAS(seen,m-1u))continue;
+        FROST_OVL_ADD(seen,m-1u);size[n++]=(uint16_t)frost_ovl_span(m-1u);
     }
     return frost_ovl_split(size,n)!=~0u;
 }
 FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *chain)
 {
     const FrostChain *c=(const FrostChain *)chain;
-    unsigned i,m,top=0;uint64_t want=0,rest;
+    unsigned i,m,top=0;FrostOvlSet want={{0}};
     for(i=0;i<FROST_SLOTS;++i){
         unsigned t=frost_ovl_type(c->slots[i].type),index;
         if(t<FROST_EFFECTS && (index=frost_ovl_plan_cache.index[t])!=0u)
-            want|=UINT64_C(1)<<(index-1u);
+            FROST_OVL_ADD(want,index-1u);
     }
-    if(~frost_ovl_loaded_inv==want)return;
-    frost_ovl_loaded_inv=~want;
+    {
+        uint64_t low=~(want.w[0]|(uint64_t)want.w[1]<<32);uint32_t other=0;
+        for(i=2;i<FROST_OVL_MASK_WORDS;++i){other|=frost_ovl_plan_cache.loaded_inv_high[i-2u]^~want.w[i];frost_ovl_plan_cache.loaded_inv_high[i-2u]=~want.w[i];}
+        if(frost_ovl_loaded_inv==low && !other)return;
+        frost_ovl_loaded_inv=low;
+    }
     for(i=0;i<FROST_EFFECTS;++i)frost_ovl_kernel[i]=0;
     frost_fcm_block_kernel=0;frost_amphead_block_kernel=0;frost_sl100_block_kernel=0;
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
@@ -97,13 +101,15 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     {
         /* Intervals of the wanted modules in the pool (at most one per slot). Each
          * new module goes to the lowest free candidate: a pool's start or a module end. */
-        uint64_t used=frost_ovl_plan_cache.placed&want,fresh=0,bits;
+        FrostOvlSet used,fresh={{0}};
         unsigned lo[FROST_SLOTS],hi[FROST_SLOTS],k=0,kept,full=0;
-        for(bits=used;bits;bits&=bits-1u){m=frost_ovl_low(bits);lo[k]=frost_ovl_plan_cache.at[m];hi[k]=lo[k]+frost_ovl_span(m);++k;}
+        for(i=0;i<FROST_OVL_MASK_WORDS;++i)used.w[i]=frost_ovl_plan_cache.placed.w[i]&want.w[i];
+        FROST_OVL_EACH(m,used.w[w_]){lo[k]=frost_ovl_plan_cache.at[m];hi[k]=lo[k]+frost_ovl_span(m);++k;}
         kept=k;
-        for(bits=want&~used;bits && !full;bits&=bits-1u){
+        FROST_OVL_EACH(m,want.w[w_]&~used.w[w_]){   /* the body only adds the module at hand to `used` */
             unsigned size,best=FROST_OVL_POOL+FROST_OVL_POOL2,j,q;
-            m=frost_ovl_low(bits);size=frost_ovl_span(m);
+            if(full)break;
+            size=frost_ovl_span(m);
             for(q=0;q<=k+1u;++q){
                 unsigned at=q<k?hi[q]:q==k?0u:FROST_OVL_POOL,clear=1;
                 if(at>=best || size>(at<FROST_OVL_POOL?FROST_OVL_POOL:FROST_OVL_POOL+FROST_OVL_POOL2)-at)continue;
@@ -112,36 +118,36 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
             }
             if(best>=FROST_OVL_POOL+FROST_OVL_POOL2 || k>=FROST_SLOTS){full=1;break;}
             frost_ovl_plan_cache.at[m]=(uint16_t)best;lo[k]=best;hi[k]=best+size;++k;
-            used|=UINT64_C(1)<<m;fresh|=UINT64_C(1)<<m;
+            FROST_OVL_ADD(used,m);FROST_OVL_ADD(fresh,m);
         }
         if(full){   /* packed fallback: rewrites the pools */
             uint16_t size[FROST_SLOTS];unsigned n=0,second,next[2]={0u,FROST_OVL_POOL};
-            for(bits=want;bits;bits&=bits-1u)size[n++]=(uint16_t)frost_ovl_span(frost_ovl_low(bits));   /* at most one per slot */
+            FROST_OVL_EACH(m,want.w[w_])size[n++]=(uint16_t)frost_ovl_span(m);   /* at most one per slot */
             second=frost_ovl_split(size,n);
-            used=0;fresh=0;
-            for(n=0,bits=want;bits;bits&=bits-1u,++n){
+            for(i=0;i<FROST_OVL_MASK_WORDS;++i)used.w[i]=fresh.w[i]=0;
+            n=0;
+            FROST_OVL_EACH(m,want.w[w_]){
                 /* no split (a chain admission refuses): the first pool, then the second, and what is left overflows */
                 unsigned p=second!=~0u?(second>>n)&1u:size[n]>FROST_OVL_POOL-next[0]?1u:0u;
-                m=frost_ovl_low(bits);
-                if(size[n]>(p?FROST_OVL_POOL+FROST_OVL_POOL2:FROST_OVL_POOL)-next[p]){++frost_ovl_overflows;continue;}
-                frost_ovl_plan_cache.at[m]=(uint16_t)next[p];used|=UINT64_C(1)<<m;fresh|=UINT64_C(1)<<m;
-                next[p]+=size[n];
+                if(size[n]>(p?FROST_OVL_POOL+FROST_OVL_POOL2:FROST_OVL_POOL)-next[p]){++frost_ovl_overflows;++n;continue;}
+                frost_ovl_plan_cache.at[m]=(uint16_t)next[p];FROST_OVL_ADD(used,m);FROST_OVL_ADD(fresh,m);
+                next[p]+=size[n++];
             }
             frost_ovl_plan_cache.placed=used;
         }else{   /* modules no longer wanted stay usable unless a new one overlaps them */
-            uint64_t stale=frost_ovl_plan_cache.placed&~want;
-            for(bits=stale;bits;bits&=bits-1u){
-                unsigned b,e,j;m=frost_ovl_low(bits);b=frost_ovl_plan_cache.at[m];e=b+frost_ovl_span(m);
-                for(j=kept;j<k;++j)if(b<hi[j] && lo[j]<e){stale&=~(UINT64_C(1)<<m);break;}
+            FrostOvlSet stale;
+            for(i=0;i<FROST_OVL_MASK_WORDS;++i)stale.w[i]=frost_ovl_plan_cache.placed.w[i]&~want.w[i];
+            FROST_OVL_EACH(m,stale.w[w_]){
+                unsigned b,e,j;b=frost_ovl_plan_cache.at[m];e=b+frost_ovl_span(m);
+                for(j=kept;j<k;++j)if(b<hi[j] && lo[j]<e){stale.w[m>>5]&=~(UINT32_C(1)<<(m&31u));break;}
             }
-            frost_ovl_plan_cache.placed=used|stale;
+            for(i=0;i<FROST_OVL_MASK_WORDS;++i)frost_ovl_plan_cache.placed.w[i]=used.w[i]|stale.w[i];
         }
         frost_ovl_plan_cache.copy_mask=fresh;
-        for(m=0,rest=used;rest;++m,rest>>=1){
+        FROST_OVL_EACH(m,used.w[w_]){
             const FrostOvlRow *o;uint8_t *at_pos;uintptr_t start;unsigned n;
-            if(!(rest&1u))continue;
             o=&frost_ovl_plan_cache.modules[m];n=o->size;start=(uintptr_t)o->start8<<3;at_pos=frost_ovl_at(frost_ovl_plan_cache.at[m]);
-            if(n && ((fresh>>m)&1u) && frost_ovl_plan_cache.first==FROST_OVL_MODULE_COUNT)frost_ovl_plan_cache.first=m;
+            if(n && FROST_OVL_HAS(fresh,m) && frost_ovl_plan_cache.first==FROST_OVL_MODULE_COUNT)frost_ovl_plan_cache.first=m;
             frost_ovl_kernel[o->type]=(FrostOvlKernel)(uintptr_t)(at_pos+o->entry);
             if(o->type==FROST_DELUXE)for(i=FROST_TWIN;i<=FROST_5150;++i)frost_ovl_kernel[i]=frost_ovl_kernel[o->type];
             if(o->type==FROST_DELUXE)frost_amphead_block_kernel=(FrostBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_amphead_block-start));

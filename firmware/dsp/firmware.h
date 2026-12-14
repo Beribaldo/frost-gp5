@@ -239,7 +239,11 @@ typedef struct {unsigned type;const char *start,*end;const void *entry;} FrostOv
 /* Read at boot to cache admission sizes, and on overlay loads. Kept in
  * dsp-data flash at its original address; DSP code flash has no room left. */
 static const FrostOvlModule frost_ovl_modules[] FROST_XDATA={FROST_OVL_MODULES(FROST_OVL_ROW)};
-typedef char FrostOverlayMaskBound[(sizeof frost_ovl_modules/sizeof frost_ovl_modules[0]<=64)?1:-1];
+/* A set of modules, one bit each (2026-12-14: 128 bits, was one uint64_t). 32-bit words: ctz and the bit tests stay inline. */
+#define FROST_OVL_MASK_WORDS 4u
+typedef struct {uint32_t w[FROST_OVL_MASK_WORDS];} FrostOvlSet;
+#define FROST_OVL_HAS(set,m) (((set).w[(m)>>5]>>((m)&31u))&1u)
+#define FROST_OVL_ADD(set,m) ((set).w[(m)>>5]|=UINT32_C(1)<<((m)&31u))
 /* Boot-cached planner metadata. Defined after existing tail objects so their
  * addresses stay stable. Index zero denotes a resident/non-overlay type. */
 #define FROST_OVL_MODULE_COUNT (sizeof frost_ovl_modules/sizeof frost_ovl_modules[0])
@@ -255,7 +259,8 @@ typedef struct {uint16_t start8;   /* address / 8 */
     uint16_t entry;                /* the sample entry from the module's start, Thumb bit included */
     uint8_t type,unused;} FrostOvlRow;
 typedef struct {uint8_t index[FROST_EFFECTS];FrostOvlRow modules[FROST_OVL_MODULE_COUNT];unsigned first;   /* index first: the admission loop reads it with the shortest load */
-    uint64_t placed,copy_mask;              /* modules intact in the pool; modules the current copy writes */
+    FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
+    uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_OVL_MODULE_COUNT];    /* pool offset of each placed module */
 } FrostOvlPlanCache;
 extern FrostOvlPlanCache frost_ovl_plan_cache;
@@ -263,7 +268,7 @@ void frost_ovl_plan_load(const void *chain);
 void frost_ovl_plan_init(void);
 void frost_ovl_plan_copy_start(void);
 uint32_t frost_ovl_overflows,frost_ovl_loaded_bytes;
-uint64_t frost_ovl_loaded_inv; /* inverted 64-bit set; 33 distinct modules */
+uint64_t frost_ovl_loaded_inv; /* inverted set of the loaded modules: 0..63; the rest in frost_ovl_plan_cache.loaded_inv_high */
 /* All seven amp-head types share one relocatable kernel. Local state carries
  * the voice, and every type gets an alias for both settled and ramped paths.
  * 2026-12-14: the module table is full (63, the six-bit index), so BASSAMP, SUBOCT and
@@ -276,11 +281,11 @@ FROST_LARGE_ONLY float frost_ovl_call(void *state,float x,const float *p,unsigne
 {FrostOvlKernel k=frost_ovl_kernel[type];return k?k(state,x,p):x;}
 /* Admission reads RAM only: the module of each type and its size are cached at boot.
  * Keep the original entry point in place; its tail helper does the work. */
-typedef char FrostOverlayIndexBound[(FROST_OVL_MODULE_COUNT<=63u)?1:-1];
+typedef char FrostOverlayIndexBound[(FROST_OVL_MODULE_COUNT<32u*FROST_OVL_MASK_WORDS)?1:-1];   /* bit 0 of `seen` below: no module */
 int frost_ovl_fits_split(const unsigned *types);   /* overlay_plan.h: over the first pool, do two pools hold it? */
 FROST_LARGE_ONLY FROST_NOINLINE int frost_ovl_fits_cached(const unsigned *types)
 {
-    unsigned i,need=0;uint32_t seen[2]={1u};   /* index 0, a resident type, needs no room */
+    unsigned i,need=0;uint32_t seen[FROST_OVL_MASK_WORDS]={1u};   /* index 0, a resident type, needs no room */
     for(i=0;i<FROST_SLOTS;++i){
         unsigned t=types[i],m;uint32_t bit;
         if(t>=FROST_EFFECTS)continue;
@@ -296,9 +301,9 @@ FROST_LARGE_ONLY FROST_NOINLINE int frost_ovl_fits_cached(const unsigned *types)
     if(need<=FROST_OVL_POOL)return 1;
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     {   /* Not a plain far call: GCC must still know that no float register and no memory changes, or the caller's
-         * code changes size and moves the later LARGE functions. The nop.w keeps the 0x70 bytes of before. */
+         * code changes size and moves the later LARGE functions. frost_ovl_fits_cached keeps the 0x70 bytes of before. */
         register unsigned r0 __asm__("r0")=(unsigned)(uintptr_t)types;
-        __asm__("movw r3, #:lower16:frost_ovl_fits_split\n\tmovt r3, #:upper16:frost_ovl_fits_split\n\tblx r3\n\tnop.w"
+        __asm__("movw r3, #:lower16:frost_ovl_fits_split\n\tmovt r3, #:upper16:frost_ovl_fits_split\n\tblx r3"
                          :"+r"(r0):"m"(*(const unsigned (*)[FROST_SLOTS])types):"r1","r2","r3","ip","lr","cc");
         return (int)r0;
     }
@@ -362,7 +367,7 @@ FROST_XCODE_TAIL FROST_COLD __attribute__((noinline)) unsigned frost_ovl_copy_st
     }
     while(c->active && c->module<modules){
         const FrostOvlModule *o=&frost_ovl_modules[c->module];unsigned n=(unsigned)(o->end-o->start);
-        if(!((frost_ovl_plan_cache.copy_mask>>c->module)&1u)){++c->module;c->offset=0;continue;}
+        if(!FROST_OVL_HAS(frost_ovl_plan_cache.copy_mask,c->module)){++c->module;c->offset=0;continue;}
         c->pos=frost_ovl_at(frost_ovl_plan_cache.at[c->module]);   /* the planner placed it: it fits */
         {const uint8_t *src=(const uint8_t *)o->start+c->offset;uint8_t *dst=c->pos+c->offset;
          unsigned words=(n-c->offset)/4u;
