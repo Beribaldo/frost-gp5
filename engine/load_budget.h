@@ -324,7 +324,7 @@ FROST_LARGE_ONLY static inline unsigned frost_load_mode_param(unsigned type)
 /* The overlay firmware fills these once in fw_init. Keep the original flash
  * tables and estimator placement intact; only the command-path reads move. */
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
-static uint16_t frost_load_cost_ram[FROST_EFFECTS] FROST_RAM_TAIL;   /* this one and the ones below: FROST_LOAD_HUNDREDS */
+static uint16_t frost_load_cost_ram[FROST_EFFECT_CAPACITY] FROST_RAM_TAIL;   /* this one and the ones below: FROST_LOAD_HUNDREDS */
 static uint32_t frost_load_rv6_ram[4] FROST_RAM_TAIL;
 static uint32_t frost_load_fcm_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_shimmer_ram[2] FROST_RAM_TAIL;

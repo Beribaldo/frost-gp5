@@ -62,11 +62,11 @@ FROST_HOT static float reverb_sample(FrostEffectState *s,float x,const float *p)
  * every chain fits; see frost_ovl_load). */
 /* 32l: in LARGE on the pedal (VARS is full); the overlay pool gave up 256 bytes for it. */
 #if defined(GP5_LARGE) && defined(__arm__) && defined(GP5_FIRMWARE)
-FrostOvlKernel frost_ovl_kernel[FROST_EFFECTS] GP5_LARGE;
-FrostBlockFn frost_ovl_block[FROST_EFFECTS] GP5_LARGE;
+FrostOvlKernel frost_ovl_kernel[FROST_EFFECT_CAPACITY] GP5_LARGE;
+FrostBlockFn frost_ovl_block[FROST_EFFECT_CAPACITY] GP5_LARGE;
 #else
-FrostOvlKernel frost_ovl_kernel[FROST_EFFECTS];
-FrostBlockFn frost_ovl_block[FROST_EFFECTS];
+FrostOvlKernel frost_ovl_kernel[FROST_EFFECT_CAPACITY];
+FrostBlockFn frost_ovl_block[FROST_EFFECT_CAPACITY];
 #endif
 #define FROST_WRAP_OVL(name,member,kernel,resetfn,type) static void name##_reset(FrostEffectState *s){resetfn(&s->member);} FROST_HOT FROST_LARGE_ONLY static float name##_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->member,x,p,type);}
 #else

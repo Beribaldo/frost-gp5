@@ -258,10 +258,11 @@ typedef struct {uint16_t start8;   /* address / 8 */
     uint16_t size;                 /* bytes, rounded up to 8 (the room it takes in a pool) */
     uint16_t entry;                /* the sample entry from the module's start, Thumb bit included */
     uint8_t type,unused;} FrostOvlRow;
-typedef struct {uint8_t index[FROST_EFFECTS];FrostOvlRow modules[FROST_OVL_MODULE_COUNT];unsigned first;   /* index first: the admission loop reads it with the shortest load */
+typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_MODULE_CAPACITY];unsigned first;   /* index first: the admission loop reads it with the shortest load */
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
-    uint16_t at[FROST_OVL_MODULE_COUNT];    /* pool offset of each placed module */
+    uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
+    uint32_t unused[72];                    /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place */
 } FrostOvlPlanCache;
 extern FrostOvlPlanCache frost_ovl_plan_cache;
 void frost_ovl_plan_load(const void *chain);
@@ -281,7 +282,7 @@ FROST_LARGE_ONLY float frost_ovl_call(void *state,float x,const float *p,unsigne
 {FrostOvlKernel k=frost_ovl_kernel[type];return k?k(state,x,p):x;}
 /* Admission reads RAM only: the module of each type and its size are cached at boot.
  * Keep the original entry point in place; its tail helper does the work. */
-typedef char FrostOverlayIndexBound[(FROST_OVL_MODULE_COUNT<32u*FROST_OVL_MASK_WORDS)?1:-1];   /* bit 0 of `seen` below: no module */
+typedef char FrostOverlayIndexBound[(FROST_OVL_MODULE_COUNT<=FROST_MODULE_CAPACITY && FROST_MODULE_CAPACITY<32u*FROST_OVL_MASK_WORDS)?1:-1];   /* bit 0 of `seen` below: no module */
 int frost_ovl_fits_split(const unsigned *types);   /* overlay_plan.h: over the first pool, do two pools hold it? */
 FROST_LARGE_ONLY FROST_NOINLINE int frost_ovl_fits_cached(const unsigned *types)
 {

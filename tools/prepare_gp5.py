@@ -8,6 +8,8 @@ import shutil
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
+# The overlay modules, in dsp-data order; firmware/dsp/firmware.h FROST_OVL_MODULES has the same ones.
+OVERLAYS=['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto']
 def stage(platform,destination,controller='generic',bank=None,audio_input='synthetic',audio_output='muted',cab_ir=None,hot_ram=False,service_window_cycles=None,control_scheduler=False,cab_ir_taps=128,large_code=False,dsp_64k=False,flash_hash=False,xflash=False,overlays=False,reverb_int16=False,dsp_usage=False,fcm_bench=False,ir_link=False,media_platform=None,channel='release',beta_number=1):
     from version import build_version,staged_header
     release_version=build_version(ROOT,channel,beta_number)
@@ -187,13 +189,24 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         link=destination/'platform/dsp/link.ld';ltext=link.read_text();needle='  .large (NOLOAD) :'
         if ltext.count(needle)!=1:raise ValueError('Pinned DSP linker .large anchor mismatch')
         # .ovl_gap.<id>: flash-only padding after a module's end (not part of it, not copied into the pool).
-        ovl=''.join('  .ovl_%s : ALIGN(8) { __ovl_%s_start = .; KEEP(*(.ovl.%s)) . = ALIGN(4); __ovl_%s_end = .; KEEP(*(.ovl_gap.%s)) } > XFLASH\n'%(i,i,i,i,i) for i in ['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto'])
+        ovl=''.join('  .ovl_%s : ALIGN(8) { __ovl_%s_start = .; KEEP(*(.ovl.%s)) . = ALIGN(4); __ovl_%s_end = .; KEEP(*(.ovl_gap.%s)) } > XFLASH\n'%(i,i,i,i,i) for i in OVERLAYS)
         link.write_text(ltext.replace(needle,ovl+'  .frost_global_eq : ALIGN(4) { *(.frost_global_eq) *(.frost_xcode) *(.frost_xdata) KEEP(*(.frost_legacy_reverb_code)) *(.frost_xcode_tail) *(.frost_xcode_tail.*) *(.frost_xrodata) } > XFLASH\n'+needle))
         # New zeroed DSP state goes after every existing .large object (FROST_RAM_TAIL):
         # no existing LARGE or VARS address moves.
         ltext=link.read_text();n6='*(.large*) . = ALIGN(4); __large_end = .;'
         if ltext.count(n6)!=1:raise ValueError('Pinned DSP linker .large body mismatch')
-        link.write_text(ltext.replace(n6,'*(.large*) *(.frost_ram_tail) *(.frost_ram_tail.*) *(.frost_ram_last) *(.frost_ram_last.*) . = ALIGN(4); __large_end = .;'))
+        link.write_text(ltext.replace(n6,'*(.large*) *(.frost_ram_tail) *(.frost_ram_tail.*) . = ALIGN(8); __frost_ram_last_start = .; *(.frost_ram_last) *(.frost_ram_last.*) . = ALIGN(4); __large_end = .;'))
+        # The planner's RAM rows (FrostOvlRow, firmware/dsp/firmware.h) keep start / 8, size and entry in 16 bits each:
+        # stop the link if a module does not fit them. The second pool must not move either (release profile).
+        rows=re.findall(r'\bM\((\w+),FROST_\w+,(\w+)\)',(ROOT/'firmware/dsp/firmware.h').read_text(encoding='utf-8'))
+        if sorted(i for i,_ in rows)!=sorted(OVERLAYS):raise ValueError('The overlay sections here and FROST_OVL_MODULES differ')
+        checks=''.join('ASSERT(__ovl_%s_start %% 8 == 0 && __ovl_%s_start / 8 < 65536, "overlay %s: start")\n'
+                       'ASSERT(__ovl_%s_end - __ovl_%s_start + 7 < 65536, "overlay %s: size")\n'
+                       'ASSERT(%s >= __ovl_%s_start && %s < __ovl_%s_end && %s + 1 - __ovl_%s_start < 65536, "overlay %s: entry")\n'
+                       %(i,i,i,i,i,i,fn,i,fn,i,fn,i,i) for i,fn in rows)
+        if ir_link and media_platform is not None:
+            checks+='ASSERT(__frost_ram_last_start == 0x1001CBE0, "frost_ovl_pool2 moved: see `unused` in FrostOvlPlanCache")\n'
+        link.write_text(link.read_text()+checks)
         builder=destination/'platform/dsp/build.py';btext=builder.read_text();n5='"--only-section=.lcode", str(elf), str(xbin)'
         if btext.count(n5)!=1:raise ValueError('Pinned dsp-data objcopy mismatch')
         builder.write_text(btext.replace(n5,'"--only-section=.lcode", "--only-section=.ovl_*", "--only-section=.frost_global_eq", str(elf), str(xbin)'))

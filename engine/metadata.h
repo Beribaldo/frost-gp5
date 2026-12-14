@@ -47,6 +47,11 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_BASSWAH,   /* effects/basswah: bass envelope filter */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
+/* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.
+ * A type goes in one wire byte with seven bits in places: never above 127. */
+#define FROST_EFFECT_CAPACITY 120
+#define FROST_MODULE_CAPACITY 80
+typedef char FrostEffectCapacity[(FROST_EFFECTS<=FROST_EFFECT_CAPACITY && FROST_EFFECT_CAPACITY<=127)?1:-1];
 /* Original layout: nine types with at most three parameters. Version-1 preset
  * words and version-1 slot replies describe exactly this subset. */
 #define FROST_LEGACY_EFFECTS 9u

@@ -155,10 +155,10 @@ extern const FrostEffect frost_effects[FROST_EFFECTS];
 #ifdef FROST_OVERLAYS
 /* 31i: loaded overlay kernel per type (NULL = not loaded); see firmware frost_ovl_load. */
 typedef float (*FrostOvlKernel)(void *state,float input,const float *parameters);
-extern FrostOvlKernel frost_ovl_kernel[FROST_EFFECTS];
+extern FrostOvlKernel frost_ovl_kernel[FROST_EFFECT_CAPACITY];
 /* 9-slot work: loaded block entry per type (NULL = none), filled with the
  * kernels by frost_ovl_load; a settled slot runs it once per block. */
-extern FrostBlockFn frost_ovl_block[FROST_EFFECTS];
+extern FrostBlockFn frost_ovl_block[FROST_EFFECT_CAPACITY];
 /* Per-sample entry for a loaded overlay kernel; input passes if not loaded.
  * Defined late in the unit (firmware) so table wrappers stay tiny tail calls. */
 float frost_ovl_call(void *state,float x,const float *p,unsigned type);
