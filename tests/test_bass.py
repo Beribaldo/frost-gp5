@@ -32,7 +32,7 @@ class BassTests(unittest.TestCase):
         c=self.c
         self.assertEqual(c.lib_name(BASS),b'BASS');self.assertEqual(c.lib_category(BASS),8)   # PITCH
         self.assertEqual(c.lib_workspace(BASS),0);self.assertEqual(c.lib_parameter_count(BASS),4)
-        self.assertEqual(c.lib_state_bytes(),144)              # SHIMMER (2026-12-08) sets the size; nothing else grew
+        self.assertEqual(c.lib_state_bytes(),160)              # SHIMMER sets the size (denser tail, 2026-12-12); nothing else grew
         self.assertEqual([c.lib_bound(BASS,p,2) for p in range(4)],[100.,0.,50.,50.])   # SUB 100, DRY 0: bass only
         d=json.loads((ROOT/'web/effects.json').read_text())
         self.assertEqual([p['name'] for p in d['effects'][str(BASS)]['params']],['SUB','DRY','TONE','LEVEL'])

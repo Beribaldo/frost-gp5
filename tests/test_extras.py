@@ -31,7 +31,7 @@ class ExtrasTests(unittest.TestCase):
         self.assertEqual([c.lib_name(t) for t in range(52,59)],[b'ROTARY',b'RING',b'CRUSH',b'H-TREM',b'BIG PI',b'BOOST',b'SWELL'])
         self.assertEqual([c.lib_category(t) for t in range(52,59)],[4,4,1,4,1,0,5])
         self.assertEqual([c.lib_workspace(t) for t in range(52,59)],[0]*7)
-        self.assertEqual(c.lib_state_bytes(),144)            # SHIMMER (2026-12-08) sets the size; nothing else grew
+        self.assertEqual(c.lib_state_bytes(),160)            # SHIMMER sets the size (denser tail, 2026-12-12); nothing else grew
     def test_rotary_fast_spins_faster_than_slow_and_stays_near_unity(self):
         x=sine(3000,FS*4,.2)
         slow=self.render(ROTARY,x,{0:0.0,1:100.0})[FS*2:];fast=self.render(ROTARY,x,{0:1.0,1:100.0})[FS*2:]
