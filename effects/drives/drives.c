@@ -164,7 +164,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(bb) void frost_bluesbreaker_block(void *state
     for(i=0;i<n;++i)y[i]=bb_step(s,x[i],&c);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(bb) float frost_bluesbreaker_sample(FrostDrive *s,float x,const float *p)
-{FrostBbCoef c;bb_coef(&c,p);if(!c.dist){s->z[8]=0.0f;s->z[9]=0.0f;}return bb_step(s,x,&c);}
+{float y;frost_bluesbreaker_block(s,&x,&y,1u,p,0);return y;}   /* one copy of the step: the module stays under its old size */
 /* OCD-style: JFET input, overdriven op-amp (slightly asymmetric rail
  * saturation), then MOSFET clipping (higher, rounder knee than silicon
  * diodes) and a variable high-cut TONE. PEAK HP: more gain, output and a
@@ -263,7 +263,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(rat) void frost_rat_block(void *state,const f
     for(i=0;i<n;++i)y[i]=rat_step(s,x[i],c,clip,inv,comp);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(rat) float frost_rat_sample(FrostDrive *s,float x,const float *p)
-{float clip,inv,comp;rat_knobs(s,p);rat_clip(p,&clip,&inv,&comp);return rat_step(s,x,s->c,clip,inv,comp);}
+{float y;frost_rat_block(s,&x,&y,1u,p,0);return y;}   /* one copy of the step: the module stays under its old size */
 /* Distortion+-style: 741 stage whose DIST pot sets both gain (1+1M/(4.7k+R))
  * and the high-pass corner (47 nF), GBW roll-off, germanium diodes clipping to
  * ground, fixed 1 nF high-cut. No tone control by design. */

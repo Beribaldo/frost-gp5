@@ -77,9 +77,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * BBD 43,900, EQ-9 28,600, TAPE 28,200, MEGA 37,700, SAW 32,200, BLAST 43,900. DS-1
       * (unchanged) came out at 40.4k against its 42,200: the method agrees. */
      /* 12 BREAK and 15 RAT with their MODE / CLIP switch (2026-12-14): NOT pedal-measured. ARM emulator, instructions
-      * a block at most: BREAK 8,611 -> 10,109 (DIST, the heaviest mode), its 27,300 scaled and rounded up; RAT
-      * 10,289 -> 10,122, unchanged. */
-     32100, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
+      * a block at most: BREAK 8,611 -> 8,698 in OD, its 27,300 scaled and rounded up; RAT 10,289 ->
+      * 10,122, unchanged. BREAK in DIST takes 10,109 (about 32,100 cycles): the 4,500 more are NOT counted, so
+      * that a chain that played with the old BREAK still loads; they come out of the 12k the budget keeps free. */
+     27600, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
      /* 22 WARM: 24,000 -> 29,000 (2026-12-01): in the nine-block IR sweep, WARM in place of TREM
       * (18,300) raised the quiet block total by 10.5k, not 5.7k. */
      /* 18 BBD, 20 SPRING, 25 VIBE, 43 FACE, 44 ACOUST, 56 BIG PI (2026-12-12): block entries with the knob
