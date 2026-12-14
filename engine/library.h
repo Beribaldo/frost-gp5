@@ -17,6 +17,7 @@ static const char *const frost_labels_ocd[]={"LP","HP"};
 static const char *const frost_labels_onoff[]={"OFF","ON"};
 static const char *const frost_labels_clipper[]={"TANH","CLIP","HEAVY"};
 static const char *const frost_labels_rat[]={"STD","TURBO","DIRTY"};
+static const char *const frost_labels_bb[]={"OD","BOOST","DIST"};
 static const char *const frost_labels_slicer[]={"HALF","QUARTER","EIGHTH","16THS","GALLOP","REV GAL","OFFBEAT","TRESILLO","CLAVE","SYNCO","TRANCE","STUTTER"};
 static const char *const frost_labels_clearcoat[]={"96 ROOM","107 CLUB","135 CLUB","143 CLUB","166 CLUB","189 CLUB","225 CLUB","252 CLUB","255 CLUB","323 CLUB","427 THTR","470 THTR","606 THTR","643 THTR","809 HALL","984 HALL","1541 HALL"};   /* ClearCoat's seat counts */
 static const char *const frost_labels_dd3_foot[]={"BYPASS","HOLD"};
@@ -40,7 +41,7 @@ static const char *const frost_labels_drop[]={"1/2 STEP","1 STEP","3/2 STEP","2 
 #define FROST_LIB_TS(X) FROST_KNOB(X,"DRIVE",50),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"LEVEL",50),FROST_SWITCH(X,"MODEL",1,0,frost_labels_ts)
 #define FROST_LIB_BD2(X) FROST_KNOB(X,"GAIN",40),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"LEVEL",50)
 #define FROST_LIB_KLON(X) FROST_KNOB(X,"GAIN",30),FROST_KNOB(X,"TREBLE",50),FROST_KNOB(X,"OUTPUT",50)
-#define FROST_LIB_BLUESBREAKER(X) FROST_KNOB(X,"GAIN",40),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"VOLUME",50)
+#define FROST_LIB_BLUESBREAKER(X) FROST_KNOB(X,"GAIN",40),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"VOLUME",50),FROST_SWITCH(X,"MODE",2,0,frost_labels_bb)
 #define FROST_LIB_OCD(X) FROST_KNOB(X,"DRIVE",50),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"VOLUME",50),FROST_SWITCH(X,"PEAK",1,1,frost_labels_ocd)
 #define FROST_LIB_DS1(X) FROST_KNOB(X,"DIST",50),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"LEVEL",50)
 #define FROST_LIB_RAT(X) FROST_KNOB(X,"DIST",50),FROST_KNOB(X,"FILTER",50),FROST_KNOB(X,"VOLUME",50),FROST_SWITCH(X,"CLIP",2,0,frost_labels_rat)

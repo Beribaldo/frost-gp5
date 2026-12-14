@@ -30,7 +30,7 @@ its own DSP and are not exact reproductions.
 | SCREAM | Screaming Mid OD | DRIVE, TONE, LEVEL, MODEL | Ibanez Tube Screamer TS808/TS9 |
 | BLUESY | Bluesy Crunch OD | GAIN, TONE, LEVEL | Boss BD-2 Blues Driver |
 | HORSE | Golden Horse OD | GAIN, TREBLE, OUTPUT | Klon Centaur |
-| BREAK | British Breakup OD | GAIN, TONE, VOLUME | Marshall Bluesbreaker pedal |
+| BREAK | British Breakup OD | GAIN, TONE, VOLUME, MODE (OD / BOOST / DIST) | Marshall Bluesbreaker pedal, Analog Man Duke of Tone |
 | OBSESS | Obsessive Drive | DRIVE, TONE, VOLUME, PEAK | Fulltone OCD |
 | YELLOW | Super Yellow OD: a screamer-style mid drive with more gain and asymmetric clipping, a little brighter and tighter | DRIVE, TONE, LEVEL | Boss SD-1 Super Overdrive |
 | RANGER | Treble Ranger Boost | BOOST, RANGE, LEVEL | Dallas Rangemaster |

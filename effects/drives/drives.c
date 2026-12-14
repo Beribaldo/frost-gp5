@@ -130,25 +130,41 @@ FROST_HOT FROST_NOINLINE FROST_OVL(klon) float frost_klon_sample(FrostDrive *s,f
 /* Bluesbreaker-style: op-amp stage with two series diodes per direction in the
  * feedback loop (higher, softer threshold than TS), flat low end (no 720 Hz
  * pre-filter), then a passive tilt TONE and recovery stage. */
-typedef struct {float drive,tone,level;} FrostBbCoef;
+typedef struct {float drive,tone,level,clip,inv,out;unsigned dist;} FrostBbCoef;
+/* MODE (p[3]): 0 OD is the original sound bit for bit, 1 BOOST clips later
+ * (cleaner, lower output), 2 DIST adds a hard clip after the soft stage. Constants
+ * only: no division at run time. */
+static inline __attribute__((always_inline)) void bb_coef(FrostBbCoef *c,const float *p)
+{
+    float t=p[0]*0.01f,tone=p[1]*0.01f;
+    c->drive=2.0f+60.0f*t*t;c->tone=0.25f+1.5f*tone;c->level=frost_level(p[2]);
+    if(p[3]<0.5f){c->clip=0.9f;c->inv=1.0f/0.9f;c->out=0.60f;c->dist=0;}
+    else if(p[3]<1.5f){c->clip=2.2f;c->inv=1.0f/2.2f;c->out=0.45f;c->dist=0;}
+    else{c->clip=0.9f;c->inv=1.0f/0.9f;c->out=0.85f;c->dist=1;}
+}
 static inline __attribute__((always_inline)) float bb_step(FrostDrive *s,float x,const FrostBbCoef *c)
 {
     float hp,v,y,lp;
     hp=frost_hp(&s->z[0],x,frost_onepole(50.0f));
     v=frost_lp(&s->z[1],hp*c->drive,frost_onepole(8000.0f));
-    y=hp+0.9f*frost_soft_clip_aa(&s->z[6],v*(1.0f/0.9f));
+    y=hp+c->clip*frost_soft_clip_aa(&s->z[6],v*c->inv);
+    if(c->dist)y=0.55f*frost_hard_clip_aa(&s->z[8],y*(1.0f/0.55f));
     lp=frost_lp(&s->z[2],y,frost_onepole(1000.0f));y=lp+c->tone*(y-lp);
     y=frost_lp(&s->z[3],y,frost_onepole(7000.0f));y=frost_hp(&s->z[4],y,frost_onepole(20.0f));
-    return drive_out(0.6f*y*c->level);
+    return drive_out(c->out*y*c->level);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(bb) void frost_bluesbreaker_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
-    FrostDrive *s=(FrostDrive *)state;FrostBbCoef c;float t=p[0]*0.01f,tone=p[1]*0.01f;unsigned i;(void)p_start;
-    c.drive=2.0f+60.0f*t*t;c.tone=0.25f+1.5f*tone;c.level=frost_level(p[2]);
+    FrostDrive *s=(FrostDrive *)state;FrostBbCoef c;unsigned i;(void)p_start;bb_coef(&c,p);
+    /* Outside DIST the hard clipper's ADAA pair goes stale: hold it at its
+     * consistent zero (z[8] = previous input, z[9] = F(z[8]), F(0) = 0) so
+     * entering DIST starts from 0 instead of a stale difference. MODE is read
+     * here, so a change takes effect on the next block like the sample entry. */
+    if(!c.dist){s->z[8]=0.0f;s->z[9]=0.0f;}
     for(i=0;i<n;++i)y[i]=bb_step(s,x[i],&c);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(bb) float frost_bluesbreaker_sample(FrostDrive *s,float x,const float *p)
-{FrostBbCoef c;float t=p[0]*0.01f;c.drive=2.0f+60.0f*t*t;c.tone=0.25f+1.5f*(p[1]*0.01f);c.level=frost_level(p[2]);return bb_step(s,x,&c);}
+{FrostBbCoef c;bb_coef(&c,p);if(!c.dist){s->z[8]=0.0f;s->z[9]=0.0f;}return bb_step(s,x,&c);}
 /* OCD-style: JFET input, overdriven op-amp (slightly asymmetric rail
  * saturation), then MOSFET clipping (higher, rounder knee than silicon
  * diodes) and a variable high-cut TONE. PEAK HP: more gain, output and a

@@ -496,7 +496,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | SCREAM | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 MODEL** (CLASSIC / BRIGHT) |
 | BLUESY | **1 GAIN** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
 | HORSE | **1 GAIN** (0–100); **2 TREBLE** (0–100); **3 OUTPUT** (0–100) |
-| BREAK | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100) |
+| BREAK | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100); **4 MODE** (OD / BOOST / DIST) |
 | OBSESS | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100); **4 PEAK** (LP / HP) |
 | YELLOW | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
 | DRIVE | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOL** (0–100) |
