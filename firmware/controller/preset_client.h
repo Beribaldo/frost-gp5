@@ -57,7 +57,7 @@ static int preset_client_start_quick_assets(FrostPresetClient *c,FrostEditor *e,
          c->saved[FROST_QUICK_ORDER_AT+b/8u]|=(uint8_t)o;if(o>>8)c->saved[FROST_QUICK_ORDER_AT+1u+b/8u]|=(uint8_t)(o>>8);}
         c->saved[FROST_QUICK_SLOTS_AT+2*i]=(uint8_t)w[FROST_PW_TYPES+i];c->saved[FROST_QUICK_SLOTS_AT+1+2*i]=(uint8_t)(w[FROST_PW_ENABLED+i]|(w[FROST_PW_BYPASS+i]<<1));
         for(j=0;d && j<d->count;++j){
-            uint32_t bits=w[j<3u?FROST_PW_PARAMS+3u*i+j:FROST_PW_IR+5u*i+j-3u];float value=editor_float(bits);
+            uint32_t bits=w[j<3u?FROST_PW_PARAMS+3u*i+j:FROST_PW_IR+(FROST_PARAMETERS-3u)*i+j-3u];float value=editor_float(bits);
             int v=value>=-100.0f && value<150.0f?(int)value:150;
             if(pos+5u>FROST_QUICK_MAX_BYTES)return 1;   /* too long for one quick frame: the compact transfer carries it */
             if(bits!=0x80000000u && v>=-100 && v<150 && (float)v==value)c->saved[pos++]=(uint8_t)(v+100);
@@ -75,7 +75,7 @@ static void preset_client_quick_adopt(FrostPresetClient *c,FrostEditor *e,uint32
     unsigned i,j;editor_reconnect(e,now);e->stage_pre=c->snapshot[2];e->stage_revision=revision;
     for(i=0;i<FROST_SLOT_COUNT;++i){
         e->stage_types[i]=(uint8_t)c->snapshot[FROST_PW_TYPES+i];e->stage_order[i]=(uint8_t)c->snapshot[FROST_PW_ORDER+i];e->stage_enabled[i]=(uint8_t)c->snapshot[FROST_PW_ENABLED+i];
-        for(j=0;j<FROST_PARAMETERS;++j)e->stage_values[i][j]=c->snapshot[j<3u?FROST_PW_PARAMS+3u*i+j:FROST_PW_IR+5u*i+j-3u];
+        for(j=0;j<FROST_PARAMETERS;++j)e->stage_values[i][j]=c->snapshot[j<3u?FROST_PW_PARAMS+3u*i+j:FROST_PW_IR+(FROST_PARAMETERS-3u)*i+j-3u];
     }
     editor_adopt(e);e->next_poll=now+FROST_EDITOR_POLL_MS;c->state=PRESET_IDLE;c->pending=c->awaiting=c->error=0;
 }

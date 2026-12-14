@@ -14,7 +14,7 @@ import struct
 import tempfile
 
 from preset_download import download
-from preset_wire import WORDS,MAX_WORDS,checksum,request,BEGIN,WRITE,COMMIT,snapshot_words
+from preset_wire import WORDS,MAX_WORDS,words_for,checksum,request,BEGIN,WRITE,COMMIT,snapshot_words
 import slot_layout as L
 
 CAP_MAGIC=b'FRSTCAP\0'
@@ -24,7 +24,7 @@ MAX_PRESETS=16
 CAP_PREFIX=struct.Struct('<8s4I64s')
 BANK_PREFIX=struct.Struct('<8s2I')
 BODY=struct.Struct('<'+'I'*WORDS)
-# Capture files record their body length: 1071 (version-1) or 1101 (version-2).
+# Capture files record their body length; full body versions 1, 2, 4 and 6 are accepted.
 def cap_bytes(words):return CAP_PREFIX.size+32+4*words
 CAP_BYTES=cap_bytes(WORDS)
 MAX_CAP_BYTES=cap_bytes(MAX_WORDS)
@@ -42,9 +42,9 @@ def validate_words(words):
     are never normalized. IR absolute-sum accumulation rounds as native binary32.
     This admits resources/settings, not physical CPU or audio headroom.
     """
-    if not isinstance(words,(tuple,list)) or len(words) not in (WORDS,MAX_WORDS) or any(not _uint(v) for v in words):
-        raise ValueError('capture needs %d (v1) or %d (v2) unsigned 32-bit words'%(WORDS,MAX_WORDS))
-    if words[0] not in (1,2) or len(words)!=(MAX_WORDS if words[0]==2 else WORDS) or words[1]!=44100 or words[2]>L.N:
+    if not isinstance(words,(tuple,list)) or len(words) not in (WORDS,WORDS+5*L.N,MAX_WORDS) or any(not _uint(v) for v in words):
+        raise ValueError('capture needs a supported full preset body of unsigned 32-bit words')
+    if words[0] not in (1,2,4,6) or len(words)!=words_for(words[0]) or words[1]!=44100 or words[2]>L.N:
         raise ValueError('unsupported capture version/rate/boundary')
     from preset_io import catalog,TYPES,check_capacity
     from chain_host import Chain
@@ -57,8 +57,8 @@ def validate_words(words):
         if t not in meta or enabled[slot]>1 or policy[slot]>1 or (t==255 and enabled[slot]) or (words[0]==1 and t!=255 and t>=9):
             raise ValueError('invalid capture type/enable/bypass')
         counts[t]=counts.get(t,0)+1
-        for p in range(8 if words[0]==2 else 3):
-            word=words[L.PW_PARAMS+3*slot+p] if p<3 else words[WORDS+5*slot+p-3];value=_float(word)
+        for p in range(10 if words[0] in (4,6) else 8 if words[0]==2 else 3):
+            word=words[L.PW_PARAMS+3*slot+p] if p<3 else words[WORDS+(7 if words[0] in (4,6) else 5)*slot+p-3];value=_float(word)
             if p>=len(meta[t]):
                 if word:raise ValueError('unused capture parameters must be zero')
             elif word&0x7f800000==0x7f800000 or not meta[t][p][0]<=value<=meta[t][p][1] or (flags(t,p)&1 and value!=int(value)):
@@ -107,9 +107,9 @@ def encode_capture(capture):
     return prefix+hashlib.sha256(prefix+body).digest()+body
 
 def decode_capture(payload):
-    if len(payload) not in (CAP_BYTES,MAX_CAP_BYTES):raise ValueError('invalid capture file size')
+    if len(payload) not in (CAP_BYTES,cap_bytes(WORDS+5*L.N),MAX_CAP_BYTES):raise ValueError('invalid capture file size')
     prefix=payload[:CAP_PREFIX.size];magic,version,revision,n,words,name=CAP_PREFIX.unpack(prefix)
-    if magic!=CAP_MAGIC or version!=VERSION or words not in (WORDS,MAX_WORDS) or len(payload)!=cap_bytes(words) or not 1<=n<=64 or any(name[n:]):
+    if magic!=CAP_MAGIC or version!=VERSION or words not in (WORDS,WORDS+5*L.N,MAX_WORDS) or len(payload)!=cap_bytes(words) or not 1<=n<=64 or any(name[n:]):
         raise ValueError('invalid capture file header')
     body=payload[CAP_PREFIX.size+32:]
     if not hmac.compare_digest(payload[CAP_PREFIX.size:CAP_PREFIX.size+32],hashlib.sha256(prefix+body).digest()):
@@ -141,7 +141,7 @@ def decode_bank(payload):
     for _ in range(n):
         if offset+CAP_PREFIX.size>len(body):raise ValueError('invalid bank file header/count')
         size=cap_bytes(CAP_PREFIX.unpack(body[offset:offset+CAP_PREFIX.size])[4])
-        if size not in (CAP_BYTES,MAX_CAP_BYTES):raise ValueError('invalid bank file header/count')
+        if size not in (CAP_BYTES,cap_bytes(WORDS+5*L.N),MAX_CAP_BYTES):raise ValueError('invalid bank file header/count')
         captures.append(decode_capture(body[offset:offset+size]));offset+=size
     if offset!=len(body):raise ValueError('invalid bank file header/count')
     return _bank(captures)

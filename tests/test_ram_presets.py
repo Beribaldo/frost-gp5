@@ -50,7 +50,7 @@ class RamPresetTests(unittest.TestCase):
         self.load();self.assertEqual(c.ge_actual_value(0,0),1.75);self.assertTrue(c.ge_muted());self.assertEqual(c.ge_changed(),0)
         c.ge_paint();self.assertEqual([c.ge_pixel(y*160+x) for y in range(12) for x in range(105)],clean)
         self.remote_gain(1.5);c.ge_pump(20);self.settle();self.assertEqual(c.ge_changed(),1)
-        self.assertEqual(c.ge_capture_bytes(),4488+48*(L.N-6));   # 32q: +retries, reason, retry_at; 48 bytes per further slot
+        self.assertEqual(c.ge_capture_bytes(),4200+56*L.N);   # 32q: +retries, reason, retry_at; 48 bytes per further slot
         self.assertEqual(c.ge_ram_bytes(),12*L.PRESET_MAX_WORDS+8) # 3 x 1101 words + valid/epoch (13220 for six slots)
     def test_complete_two_ir_capture_and_recall_preserves_all_words_and_signed_zero(self):
         c=self.lib;w=read_tests.PresetReadTests.body(None)

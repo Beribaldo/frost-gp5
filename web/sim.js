@@ -1,7 +1,7 @@
 // index.html?demo: a simulated pedal for the live effects editor (7E 14..18,
 // same replies as firmware/controller/live_host.h), to try the page without
 // hardware. Nothing here talks to a real pedal.
-import { buildPresetRecord, readPresetRecord } from './demo_store.js?v=1.15.0';
+import { buildPresetRecord, readPresetRecord } from './demo_store.js?v=1.17.0';
 
 // A nine-slot pedal: six effects, then three empty blocks. store (optional, a demo_store.js DemoStore): the presets
 // 7E 1C / 1D / 20 recall and save, all in memory. Six-slot records load with blocks 7 to 9 empty.
@@ -30,7 +30,7 @@ export function simulatedPedal(catalog, store = null) {
       if (op === 0x18) return Uint8Array.from([0x7e, 0x18, busy ? 0 : 1, ...types, ...order, ...enabled, revision & 255, (revision >> 8) & 255, 0, 0, 1, 0, 0]);   // no refusals in the demo
       if (op === 0x14) {
         const v = values[s] || [], out = [0x7e, 0x14, busy ? 0 : 1, s, types[s], enabled[s], order.indexOf(s), v.length];
-        for (let i = 0; i < 8; i++) { const x = v[i] ?? 0; out.push(x & 255, (x >> 8) & 255); }
+        for (let i = 0; i < Math.max(8, v.length); i++) { const x = v[i] ?? 0; out.push(x & 255, (x >> 8) & 255); }
         return Uint8Array.from(out);
       }
       if(op===0x19 && ok && types[s]===3){const out=[0x7e,0x19,1,s,cabs[s],0,0,cabs[s]===0?1:0];const name=new TextEncoder().encode(cabs[s]?'EMPTY':'BUILT IN');for(let i=0;i<16;i++)out.push(name[i]||0);out.push(0);return Uint8Array.from(out);}

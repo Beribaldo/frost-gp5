@@ -19,7 +19,7 @@ import frost_layout as L
 FS=44100
 EMPTY=255
 (TS,BD2,KLON,BB,OCD,DS1,RAT,DISTPLUS,DD3,DM2,RV6,SPRING,PH90,CE2,MISTRESS,M117,VIBE,VB2,TR2,POG,
- DYNA,COMPPLUS,GE7,NS2)=range(9,33)
+ DYNA,COMPPLUS,GE9,NS2)=range(9,33)
 FCM=33   # EXPERIMENTAL AMP (Frost Capture Model)
 DRIVES=(TS,BD2,KLON,BB,OCD,DS1,RAT,DISTPLUS)
 
@@ -46,7 +46,7 @@ class LibraryTests(unittest.TestCase):
         c.lib_set.argtypes=[ct.c_uint,ct.c_uint,ct.c_uint,ct.c_float]
         for f in ('lib_name','lib_parameter_name'):getattr(c,f).restype=ct.c_char_p
         c.lib_workspace_ptr.restype=c.lib_mod_pool.restype=ct.c_void_p
-        c.lib_snapshot_parameter.restype=ct.c_float;c.lib_ge7_centre.restype=ct.c_float
+        c.lib_snapshot_parameter.restype=ct.c_float;c.lib_ge9_centre.restype=ct.c_float
         c.lib_snapshot_set_parameter.argtypes=[ct.c_uint,ct.c_uint,ct.c_float]
         c.lib_target.restype=ct.c_float
         for f in ('lib_slot','lib_upload','lib_download'):
@@ -71,7 +71,7 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual([c.lib_parameter_count(t) for t in range(9)],[1,1,3,3,3,3,3,3,4])
         counts={TS:4,BD2:3,KLON:3,BB:3,OCD:4,DS1:3,RAT:3,DISTPLUS:2,DD3:6,DM2:4,RV6:5,SPRING:4,   # beta.10: +TAIL on delays/reverbs
                 PH90:2,CE2:3,   # CE2 +MIX (2026-12-11)
-                MISTRESS:4,M117:4,VIBE:4,VB2:4,TR2:3,POG:3,DYNA:2,COMPPLUS:5,GE7:8,NS2:3,FCM:7}   # 9-slot work: NAM +QUALITY
+                MISTRESS:4,M117:4,VIBE:4,VB2:4,TR2:3,POG:3,DYNA:2,COMPPLUS:5,GE9:10,NS2:3,FCM:7}   # 9-slot work: NAM +QUALITY
         self.assertEqual({t:c.lib_parameter_count(t) for t in counts},counts)
         for t in counts:
             names=[c.lib_parameter_name(t,p) for p in range(counts[t])]
@@ -130,19 +130,19 @@ class LibraryTests(unittest.TestCase):
         self.chain([TS]);self.assertEqual(self.c.lib_set(0,0,3,.5),0);self.assertEqual(self.c.lib_set(0,0,3,2.),0)
         self.assertEqual(self.c.lib_set(0,0,0,101.),0);self.assertEqual(self.c.lib_set(0,0,3,1.),1)
     # ---------------- dynamics / EQ ----------------
-    def test_ge7_band_calibration_in_db(self):
-        for band in range(7):
-            f=self.c.lib_ge7_centre(band)
+    def test_ge9_band_calibration_in_db(self):
+        for band in range(9):
+            f=self.c.lib_ge9_centre(band)
             for db in (12.,-12.,6.):
-                n=16384 if f<250 else 8192
-                y=self.render(GE7,sine(f,n,.1),{band:db})[n//2:]
+                n=32768 if f<250 else 8192
+                y=self.render(GE9,sine(f,n,.1),{band:db})[n//2:]
                 measured=20*math.log10(tone_amp(y,f)/.1)
                 self.assertAlmostEqual(measured,db,delta=.25,msg=(band,db))
-        y=self.render(GE7,sine(1000,8192,.1),{7:-6.})[4096:]
+        y=self.render(GE9,sine(1000,8192,.1),{9:-6.})[4096:]
         self.assertAlmostEqual(20*math.log10(tone_amp(y,1000)/.1),-6.,delta=.05)
-        flat=self.render(GE7,sine(1000,8192,.1))[4096:]
+        flat=self.render(GE9,sine(1000,8192,.1))[4096:]
         self.assertAlmostEqual(tone_amp(flat,1000),.1,delta=1e-4) # all bands at 0 dB: transparent
-        far=self.render(GE7,sine(6400,8192,.1),{0:15.})[4096:] # 100 Hz boost leaves 6.4 kHz alone
+        far=self.render(GE9,sine(6400,8192,.1),{0:15.})[4096:] # 100 Hz boost leaves 6.4 kHz alone
         self.assertAlmostEqual(20*math.log10(tone_amp(far,6400)/.1),0.,delta=.2)
     def test_dyna_comp_envelope_attack_release_and_sensitivity(self):
         burst=[(.5 if 4410<=i<26460 else .02)*math.sin(2*math.pi*440*i/FS) for i in range(44100)]
@@ -333,7 +333,7 @@ class LibraryTests(unittest.TestCase):
         c=self.c;c.lib_init(0)
         for bad in ([CE2,M117,POG],[DD3,DM2],[5,DD3],[RV6,SPRING],[8,RV6],[6,7,VB2]):
             a=(ct.c_uint*len(bad))(*bad);self.assertEqual(c.lib_configure(0,a,len(bad)),0,bad)
-        self.chain([CE2,VB2,DD3,RV6,GE7,TS])
+        self.chain([CE2,VB2,DD3,RV6,GE9,TS])
         self.assertNotEqual(c.lib_workspace_ptr(0,0),c.lib_workspace_ptr(0,1))
         self.assertEqual({c.lib_workspace_ptr(0,0),c.lib_workspace_ptr(0,1)},{c.lib_mod_pool(0,0),c.lib_mod_pool(0,1)})
         x=pluck(8192)
@@ -382,15 +382,15 @@ class LibraryTests(unittest.TestCase):
     # ---------------- presets ----------------
     def test_v2_snapshot_exact_roundtrip_and_v1_compatibility(self):
         c=self.c;self.chain([0,1,2,3,EMPTY,EMPTY]);self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),1)
-        self.chain([GE7,DD3,VB2,TS,EMPTY,EMPTY],params={0:{6:-7.5,7:3.},1:{4:1.},2:{3:1.},3:{3:1.}})
-        self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),2)
+        self.chain([GE9,DD3,VB2,TS,EMPTY,EMPTY],params={0:{6:-7.5,7:3.},1:{4:1.},2:{3:1.},3:{3:1.}})
+        self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),6)
         self.assertEqual(c.lib_snapshot_parameter(0,6),-7.5);self.assertEqual(c.lib_snapshot_parameter(1,4),1.)
         self.chain([0,1,2,3,EMPTY,EMPTY],c=1);self.assertEqual(c.lib_recall(1),1);self.run_([0.]*512,c=1)
-        self.assertEqual([c.lib_type(1,i) for i in range(4)],[GE7,DD3,VB2,TS]);self.assertEqual(c.lib_target(1,0,6),-7.5)
+        self.assertEqual([c.lib_type(1,i) for i in range(4)],[GE9,DD3,VB2,TS]);self.assertEqual(c.lib_target(1,0,6),-7.5)
         c.lib_snapshot_set_version(1);self.assertEqual(c.lib_recall(1),0) # new types need version 2
         # REVERB (type 8) reached four parameters with QUALITY: HQ (parameter 3
         # nonzero) needs version 2 or it reads back as STD; STD stays version 1.
-        self.chain([8,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:1.}});self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),2);self.assertEqual(c.lib_snapshot_parameter(0,3),1.)
+        self.chain([8,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:1.}});self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),6);self.assertEqual(c.lib_snapshot_parameter(0,3),1.)
         self.chain([8,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:0.}});self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),1)
         c.lib_snapshot_set_version(2);c.lib_snapshot_set_parameter(3,3,.5);self.assertEqual(c.lib_recall(1),0) # stepped
         c.lib_snapshot_set_parameter(3,3,1.);c.lib_snapshot_set_parameter(1,6,1.);self.assertEqual(c.lib_recall(1),0) # unused (DD3 has 6 since beta.10 TAIL)
@@ -402,43 +402,53 @@ class LibraryTests(unittest.TestCase):
         c=self.c;self.chain([0,1,2,3,EMPTY,EMPTY])
         x=lambda p:ct.string_at(c.lib_download(0,p,len(p)),48)
         d=down_decode(x(down(1,0)));self.assertEqual(d['data'][1],L.PRESET_WORDS)
-        self.chain([GE7,RV6,TS,3,EMPTY,EMPTY],params={0:{0:4.5,7:-2.},1:{3:3.},2:{3:1.}})
+        self.chain([GE9,RV6,TS,3,EMPTY,EMPTY],params={0:{0:4.5,7:-2.},1:{3:3.},2:{3:1.}})
         d=down_decode(x(down(2,0)));self.assertEqual(d['data'][1],L.PRESET_MAX_WORDS);rev=d['revision'];words=[]
         for i in range(0,L.PRESET_MAX_WORDS,5):words+=list(down_decode(x(down(3+i,1,rev,i)))['data'][:min(5,L.PRESET_MAX_WORDS-i)])
-        self.assertEqual(checksum(words),d['data'][0]);self.assertEqual(words[0],2)
+        self.assertEqual(checksum(words),d['data'][0]);self.assertEqual(words[0],6)
         # Upload the same version-2 body into a legacy-routed second fixture.
         self.chain([0,1,2,3,EMPTY,EMPTY],c=1);u=lambda p:up_decode(ct.string_at(c.lib_upload(1,p,len(p)),48))
         crc=checksum(words);self.assertEqual(u(up(1,BEGIN,1,1,data=[crc]))['status'],0)
         for n,i in enumerate(range(0,L.PRESET_MAX_WORDS,5)):self.assertEqual(u(up(2+n,WRITE,1,1,i,words[i:i+5]))['status'],0)
         self.assertEqual(u(up(1000,COMMIT,1,1,L.PRESET_WORDS,[crc]))['status'],18) # v2 body must commit at L.PRESET_MAX_WORDS
         self.assertEqual(u(up(1001,COMMIT,1,1,L.PRESET_MAX_WORDS,[crc]))['status'],15);self.run_([0.]*512,c=1)
-        self.assertEqual([c.lib_type(1,i) for i in range(3)],[GE7,RV6,TS]);self.assertEqual(c.lib_target(1,0,7),-2.)
+        self.assertEqual([c.lib_type(1,i) for i in range(3)],[GE9,RV6,TS]);self.assertEqual(c.lib_target(1,0,7),-2.)
+        # The original eight-parameter wire body still decodes its five-word stride.
+        legacy = list(words[:L.PRESET_WORDS]); legacy[0] = 2
+        for slot in range(L.N):
+            legacy += words[L.PRESET_WORDS+7*slot:L.PRESET_WORDS+7*slot+5]
+        old_crc = checksum(legacy); old_rev = c.lib_revision(1)
+        self.assertEqual(u(up(1250,BEGIN,2,old_rev,data=[old_crc]))['status'],0)
+        for n,i in enumerate(range(0,len(legacy),5)):
+            self.assertEqual(u(up(1251+n,WRITE,2,old_rev,i,legacy[i:i+5]))['status'],0)
+        self.assertEqual(u(up(1500,COMMIT,2,old_rev,len(legacy),[old_crc]))['status'],15)
+        self.run_([0.]*512,c=1); self.assertEqual(c.lib_target(1,0,7),-2.)
         # A later version-1 upload clears the appended staging words.
         v1=[1,44100,6,0,1,2,3,255,255]+list(range(6))+[1,1,1,1,0,0]+[0]*6
         v1+=[struct.unpack('<I',struct.pack('<f',v))[0] for v in (1.,0.,0.,.001,0.,0.,1.,1.,1.,1.,0.,0.)]+[0]*6+[1,0]+[0x3f800000]+[0]*1023
         v1=L.from_six(v1)
         self.assertEqual(len(v1),L.PRESET_WORDS);crc=checksum(v1);rev=c.lib_revision(1)
-        self.assertEqual(u(up(2000,BEGIN,2,rev,data=[crc]))['status'],0)
-        for n,i in enumerate(range(0,L.PRESET_WORDS,5)):self.assertEqual(u(up(2001+n,WRITE,2,rev,i,v1[i:i+5]))['status'],0)
-        self.assertEqual(u(up(2001+n+1,WRITE,2,rev,L.PRESET_WORDS,[0]))['status'],19) # no words past a v1 body
-        self.assertEqual(u(up(2300,COMMIT,2,rev,L.PRESET_WORDS,[crc]))['status'],15)
+        self.assertEqual(u(up(2000,BEGIN,3,rev,data=[crc]))['status'],0)
+        for n,i in enumerate(range(0,L.PRESET_WORDS,5)):self.assertEqual(u(up(2001+n,WRITE,3,rev,i,v1[i:i+5]))['status'],0)
+        self.assertEqual(u(up(2001+n+1,WRITE,3,rev,L.PRESET_WORDS,[0]))['status'],19) # no words past a v1 body
+        self.assertEqual(u(up(2300,COMMIT,3,rev,L.PRESET_WORDS,[crc]))['status'],15)
     def test_slot_protocol_windows_retries_and_malformed(self):
-        c=self.c;self.chain([GE7,0,EMPTY])
+        c=self.c;self.chain([GE9,0,EMPTY])
         def slot(version,id,op,rev,s,t,p,value):
             q=struct.pack('<HH8I',0x7f40,36,version,id,op,rev,s,t,p,value);r=ct.string_at(c.lib_slot(0,q,len(q)),48)
             return struct.unpack('<HH8I3f',r)
         v1=slot(1,1,0,0,0,EMPTY,0xffffffff,0)
-        self.assertEqual(v1[2:5],(1,1,0));self.assertEqual(v1[9],8) # v1 reply: count only, params 0..2
-        for base in (3,6):
-            r=slot(2,2+base,0,0,0,EMPTY,base,0);self.assertEqual((r[2],r[4],r[9]),(2,0,8|(base<<16)))
-        for bad in (2,7,9,0xffffffff):self.assertEqual(slot(2,20,0,0,0,EMPTY,bad,0)[4],2)
+        self.assertEqual(v1[2:5],(1,1,0));self.assertEqual(v1[9],10) # v1 reply: count only, params 0..2
+        for base in (3,6,9):
+            r=slot(2,2+base,0,0,0,EMPTY,base,0);self.assertEqual((r[2],r[4],r[9]),(2,0,10|(base<<16)))
+        for bad in (2,7,12,0xffffffff):self.assertEqual(slot(2,20,0,0,0,EMPTY,bad,0)[4],2)
         bits=struct.unpack('<I',struct.pack('<f',-4.5))[0];rev=c.lib_revision(0)
-        r=slot(2,30,1,rev,0,GE7,7,bits);self.assertEqual((r[4],r[9]>>16),(0,6));self.assertEqual(r[12],0.) # past count
+        r=slot(2,30,1,rev,0,GE9,7,bits);self.assertEqual((r[4],r[9]>>16),(0,6));self.assertEqual(r[12],0.) # past count
         self.assertEqual(r[11],-4.5)
-        self.assertEqual(slot(2,30,1,rev,0,GE7,7,bits)[4],1) # exact retry replays
-        self.assertEqual(slot(2,30,1,rev,0,GE7,6,bits)[4],4) # same token, different body
-        self.assertEqual(slot(2,31,1,rev+1,0,GE7,8,bits)[4],9) # parameter past count
-        self.assertEqual(slot(2,32,1,rev+1,0,GE7,7,struct.unpack('<I',struct.pack('<f',16.))[0])[4],10)
+        self.assertEqual(slot(2,30,1,rev,0,GE9,7,bits)[4],1) # exact retry replays
+        self.assertEqual(slot(2,30,1,rev,0,GE9,6,bits)[4],4) # same token, different body
+        self.assertEqual(slot(2,31,1,rev+1,0,GE9,10,bits)[4],9) # parameter past count
+        self.assertEqual(slot(2,32,1,rev+1,0,GE9,7,struct.unpack('<I',struct.pack('<f',16.))[0])[4],10)
         self.assertEqual(slot(3,33,0,0,0,EMPTY,0xffffffff,0)[4],3)
 
 class LibraryEditorTests(unittest.TestCase):
@@ -464,18 +474,18 @@ class LibraryEditorTests(unittest.TestCase):
                 for v in range(lo,hi+1,max(1,(hi-lo)//37)):
                     raw=c.ge_to_dsp(t,p,v);self.assertEqual(c.ge_from_dsp(t,p,raw),v,(t,p,v))
                 self.assertTrue(c.ge_human_hint(t,p),(t,p))
-        self.put(4,GE7);self.assertEqual(c.ge_human_text(4,0),b'0.0DB')
+        self.put(4,GE9);self.assertEqual(c.ge_human_text(4,0),b'0.0DB')
         self.assertEqual(c.ge_queue(4,6,-75),1);self.settle()
         self.assertEqual(c.ge_human_text(4,6),b'-7.5DB');self.assertEqual(c.ge_actual_value(4,6),-7.5)
         self.put(5,RV6);self.assertEqual(c.ge_human_text(5,3),b'HALL')
         self.assertEqual(c.ge_queue(5,3,3),1);self.settle();self.assertEqual(c.ge_human_text(5,3),b'MOD')
         self.put(4,VB2);self.assertEqual(c.ge_human_text(4,2),b'500MS');self.assertEqual(c.ge_human_text(4,0),b'4.00HZ')
-    def test_eight_parameters_sync_and_survive_reconnect(self):
-        c=self.c;self.put(4,GE7)
-        for p in range(8):self.assertEqual(c.ge_queue(4,p,10*p-35),1)
-        self.settle();self.assertEqual([c.ge_actual_value(4,p) for p in range(8)],[(10*p-35)/10 for p in range(8)])
+    def test_ten_parameters_sync_and_survive_reconnect(self):
+        c=self.c;self.put(4,GE9)
+        for p in range(10):self.assertEqual(c.ge_queue(4,p,10*p-35),1)
+        self.settle();self.assertEqual([c.ge_actual_value(4,p) for p in range(10)],[(10*p-35)/10 for p in range(10)])
         c.ge_reconnect();self.settle()
-        self.assertEqual([c.ge_value(4,p) for p in range(8)],[10*p-35 for p in range(8)])
+        self.assertEqual([c.ge_value(4,p) for p in range(10)],[10*p-35 for p in range(10)])
     def test_category_then_model_picker(self):
         c=self.c
         for _ in range(3):c.ge_turn(1) # select slot 5 (position 3 -> slot 4 in default order)

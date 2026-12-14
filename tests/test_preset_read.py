@@ -35,7 +35,7 @@ class PresetReadTests(unittest.TestCase):
         p=Snapshot();self.assertEqual(self.lib.read_native_snapshot(ct.byref(p)),1)
         return tuple([p.version,p.sample_rate,p.pre_count]+list(p.types)+list(p.order)+list(p.enabled)+list(p.bypass)+
             [bits(v) for row in p.parameters for v in row[:3]]+list(p.ir_taps)+[bits(v) for row in p.ir_coefficients for v in row]+
-            ([bits(v) for row in p.parameters for v in row[3:]] if p.version==2 else []))
+            ([bits(v) for row in p.parameters for v in row[3:]] if p.version==6 else []))
     def audio(self,n=256,stimulus=False):
         a=(ct.c_float*n)(*([((i*37)%101-50)/512 for i in range(n)] if stimulus else [0]*n));b=(ct.c_float*n)()
         self.lib.protocol_audio(a,b,n);return bytes(b)

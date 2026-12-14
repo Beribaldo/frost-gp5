@@ -35,33 +35,51 @@ const recA = new Uint8Array(C.CHOC.RECORD);
 recA.set(unhex('02010001587f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010001580000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000016f0090d000100000006010104030304000000000000f700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000016f0080b000100000006010104030305000000000000f7'));
 const parsed = C.parseRecord(recA);
 assert.deepEqual(parsed, { mode: 2, a: [{ channel: 1, type: 1, d1: 88, d2: 127 }], b: [{ channel: 1, type: 1, d1: 88, d2: 0 }] });
-const setupA = C.setupOfRecord(parsed);
+// Captured CC messages are interpreted using the Frost map.
+assert.deepEqual(C.setupOfRecord(parsed).a, [{ kind: 'param', block: 8, knob: 9, value: 127 }]);
+const setupA = C.setupOfRecord({ ...parsed, a: parsed.a.map(m => ({ ...m, d1: 107 })), b: parsed.b.map(m => ({ ...m, d1: 107 })) });
 assert.deepEqual(setupA, { mode: 2, a: [{ kind: 'prev', on: true }], b: [{ kind: 'prev', on: false }] });
 assert.equal(C.recognize(setupA).id, 'prev');                 // the maker's way of storing a one-shot is still recognised
 
 // Every Frost command turns into one message and back, unchanged; values Frost does not name stay raw MIDI.
 const commands = [{ kind: 'next', on: true }, { kind: 'tap', on: false }, { kind: 'tuner', on: true }, { kind: 'bypass', on: false },
   { kind: 'block', block: 6, on: true }, { kind: 'scene', blocks: [1, 3, 6] }, { kind: 'param', block: 5, knob: 3, value: 32 },
-  { kind: 'preset', preset: 60 }, { kind: 'midi', channel: 2, type: 1, d1: 7, d2: 100 }, { kind: 'midi', channel: 1, type: 1, d1: 86, d2: 100 },
+  { kind: 'preset', preset: 60 }, { kind: 'midi', channel: 2, type: 1, d1: 7, d2: 100 }, { kind: 'midi', channel: 1, type: 1, d1: 105, d2: 100 },
   { kind: 'midi', channel: 1, type: 2, d1: 60, d2: 90 }];
 for (const c of commands) assert.deepEqual(C.fromMessage(C.toMessage(c)), c, JSON.stringify(c));
-// docs/Midi Command.md examples: DELAY MIX 25 in block 5 is CC 66 = 32; a scene keeping blocks 1, 3 and 6 on is CC 89 = 37.
-assert.deepEqual(C.toMessage({ kind: 'param', block: 5, knob: 3, value: 32 }), { channel: 1, type: 1, d1: 66, d2: 32 });
-assert.deepEqual(C.toMessage({ kind: 'scene', blocks: [1, 3, 6] }), { channel: 1, type: 1, d1: 89, d2: 37 });
+// Direct values: DELAY MIX 25 in block 5 is CC 52 = 25; the lower scene uses CC 108 = 37.
+assert.deepEqual(C.toMessage({ kind: 'param', block: 5, knob: 3, value: 25 }), { channel: 1, type: 1, d1: 52, d2: 25 });
+assert.deepEqual(C.toMessage({ kind: 'scene', blocks: [1, 3, 6] }), { channel: 1, type: 1, d1: 108, d2: 37 });
 assert.deepEqual(C.toMessage({ kind: 'preset', preset: 1 }), { channel: 1, type: 0, d1: 0, d2: 0 });   // PC 0 = preset 01
-// Blocks 7-9 (nine slots): on/off CC 26..28, knobs CC 102..109 / 110..117 / 12..19, scene CC 118.
+// Blocks 7-9 (nine slots): on/off CC 7..9, knobs CC 70..99, scene CC 109.
 for (const c of [{ kind: 'block', block: 9, on: false }, { kind: 'param', block: 7, knob: 1, value: 5 }, { kind: 'param', block: 9, knob: 8, value: 127 },
   { kind: 'scene', upper: true, blocks: [7, 9] }, { kind: 'scene', upper: true, blocks: [] }]) assert.deepEqual(C.fromMessage(C.toMessage(c)), c, JSON.stringify(c));
-assert.deepEqual([[7, 1], [7, 8], [8, 1], [8, 8], [9, 1], [9, 8], [6, 8]].map(([b, k]) => C.paramCC(b, k)), [102, 109, 110, 117, 12, 19, 79]);
-assert.deepEqual(C.toMessage({ kind: 'block', block: 7, on: true }), { channel: 1, type: 1, d1: 26, d2: 127 });
-assert.deepEqual(C.toMessage({ kind: 'scene', upper: true, blocks: [7, 9] }), { channel: 1, type: 1, d1: 118, d2: 5 });
+assert.deepEqual([[7, 1], [7, 8], [8, 1], [8, 8], [9, 1], [9, 8], [6, 8]].map(([b, k]) => C.paramCC(b, k)), [70, 77, 80, 87, 90, 97, 67]);
+assert.deepEqual(C.toMessage({ kind: 'block', block: 7, on: true }), { channel: 1, type: 1, d1: 7, d2: 127 });
+assert.deepEqual(C.toMessage({ kind: 'scene', upper: true, blocks: [7, 9] }), { channel: 1, type: 1, d1: 109, d2: 5 });
 for (const x of [{ kind: 'block', block: 8, mode: 'toggle' }, { kind: 'scene', upper: true, blocks: [8] }, { kind: 'param', block: 8, knob: 2, value: 1, value2: 2 }])
   assert.deepEqual(C.actionOf(C.actionBytes(x)), x, JSON.stringify(x));
 assert.equal(C.recognize(C.quickSetup({ id: 'scene', upper: true, blocks: [7] })).upper, true);
 // The value a control takes, as the firmware computes it; and the MIDI values of the choices.
-assert.equal(C.pedalValue({ min: 0, max: 100, step: 1 }, 32), 25);
+assert.equal(C.pedalValue({ min: 0, max: 100, step: 1 }, 32), 32);
 assert.equal(C.pedalValue({ min: 1, max: 500, step: 5 }, 127), 500);
-assert.deepEqual([0, 1, 2, 3, 4].map(k => C.choiceValue(k, 5)), [0, 32, 64, 95, 127]);
+assert.deepEqual([0, 1, 2, 3, 4].map(k => C.choiceValue(k, 5)), [0, 1, 2, 3, 4]);
+
+for (const [p, m, raw, expression] of [
+  [{ min: 0, max: 100, step: 1 }, 64, 64, 50],
+  [{ min: 0, max: 100, step: 1 }, 127, 100, 100],
+  [{ min: 2, max: 16, step: 1 }, 0, 2, 2],
+  [{ min: 2, max: 16, step: 1 }, 8, 8, 3],
+  [{ min: 10, max: 100, step: 5 }, 13, 15, 20],
+  [{ min: 0, max: 2, step: 1 }, 1, 1, 0],
+  [{ min: -100, max: 100, step: 1 }, 0, -100, -100],
+  [{ min: -100, max: 100, step: 1 }, 64, 1, 1],
+  [{ min: 0, max: 128, step: 1 }, 127, 128, 128],
+  [{ min: 0, max: 127, step: 1 }, 64, 64, 64],
+]) {
+  assert.equal(C.pedalValue(p, m), raw);
+  assert.equal(C.pedalValue(p, m, true), expression);
+}
 
 // Ready-made functions: what they store, that they are found again, and that the rest of the record survives.
 const D = C.QUICK_DEFAULTS;
@@ -100,9 +118,9 @@ const actions = [{ kind: 'none' }, { kind: 'prev' }, { kind: 'next' }, { kind: '
   { kind: 'midi', type: 1, d1: 7, d2: 100 }, { kind: 'midi', type: 0, d1: 99, d2: 0 }, { kind: 'ctl' }];
 assert.deepEqual(C.actionBytes({ kind: 'ctl' }), [5, 0, 0, 0]);                    // the preset's CTL effects (kind 5)
 for (const x of actions) assert.deepEqual(C.actionOf(C.actionBytes(x)), x, JSON.stringify(x));
-assert.deepEqual(C.actionBytes({ kind: 'tap' }), [1, 85, 127, 0]);                 // a tap tempo tap: CC 85, timed on the press
-assert.deepEqual(C.actionBytes({ kind: 'block', block: 1, mode: 'toggle' }), [3, 20, 0, 0]);
-assert.deepEqual(C.actionBytes({ kind: 'param', block: 5, knob: 3, value: 90, value2: 10 }), [4, 66, 90, 10]);
+assert.deepEqual(C.actionBytes({ kind: 'tap' }), [1, 104, 127, 0]);                 // a tap tempo tap: CC 85, timed on the press
+assert.deepEqual(C.actionBytes({ kind: 'block', block: 1, mode: 'toggle' }), [3, 1, 0, 0]);
+assert.deepEqual(C.actionBytes({ kind: 'param', block: 5, knob: 3, value: 90, value2: 10 }), [4, 52, 90, 10]);
 // A footswitch with gestures: 12 definition bytes and the press on channel 16 when pressed, the release when let go.
 const G = { tap: { kind: 'next' }, double: { kind: 'prev' }, hold: { kind: 'tuner', mode: 'toggle' } };
 const gr = C.gestureRecord(2, G);
@@ -110,18 +128,18 @@ assert.equal(gr.mode, C.HOLD);
 assert.equal(gr.a.length, 13);
 assert.ok(gr.a.length <= C.CHOC.MAX_MESSAGES && gr.a.concat(gr.b).every(m => m.channel === 16 && m.type === 1));
 assert.deepEqual(gr.a.map(m => m.d1), [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
-assert.deepEqual(gr.a.slice(0, 12).map(m => m.d2), [1, 87, 127, 0, 1, 88, 127, 0, 3, 86, 0, 0]);
+assert.deepEqual(gr.a.slice(0, 12).map(m => m.d2), [1, 106, 127, 0, 1, 107, 127, 0, 3, 105, 0, 0]);
 assert.deepEqual([gr.a[12].d2, gr.b[0].d1, gr.b[0].d2], [2, 29, 2]);
 const stored = C.parseRecord(C.buildRecord(recA, gr));
 assert.deepEqual(C.gesturesOf(stored), { n: 2, ...G, pair: { kind: 'none' }, joins: false });
 // Two footswitches together: the pair's action rides on the left one (CC 30 = b, CC 31 = c when not 0, CC 32+kind = a),
 // and every footswitch in a pair reports its press as CC 38, so Frost waits for its neighbour.
 const pa = C.gestureRecord(0, { ...G, pair: { kind: 'tuner', mode: 'toggle' } });
-assert.deepEqual(pa.a.slice(12).map(m => [m.d1, m.d2]), [[35, 86], [38, 0]]);
+assert.deepEqual(pa.a.slice(12).map(m => [m.d1, m.d2]), [[35, 105], [38, 0]]);
 const PARAM = { kind: 'param', block: 5, knob: 3, value: 90, value2: 10 };
 const pp = C.gestureRecord(1, { ...G, pair: PARAM, joins: true });
 assert.equal(pp.a.length, C.CHOC.MAX_MESSAGES, 'the longest footswitch is exactly the controller\'s limit');
-assert.deepEqual(pp.a.slice(12).map(m => [m.d1, m.d2]), [[30, 90], [31, 10], [36, 66], [38, 1]]);
+assert.deepEqual(pp.a.slice(12).map(m => [m.d1, m.d2]), [[30, 90], [31, 10], [36, 52], [38, 1]]);
 assert.deepEqual(C.gestureRecord(3, { ...G, joins: true }).a.slice(12).map(m => [m.d1, m.d2]), [[38, 3]]);   // the right one of C+D
 for (const r of [pa, pp]) { const back = C.parseRecord(C.buildRecord(recA, r)); assert.deepEqual(C.recordOfSetup(C.setupOfRecord(back)), back); }
 assert.deepEqual(C.gesturesOf(C.parseRecord(C.buildRecord(recA, pp))), { n: 1, ...G, pair: PARAM, joins: true });
@@ -136,9 +154,9 @@ assert.deepEqual(C.actionOfQuick({ ...C.QUICK_DEFAULTS, id: 'tuner' }), { kind: 
 
 // Which footswitch sent a message the controller just played.
 const recs = ['prev', 'next', 'tap', 'tuner'].map(id => C.parseRecord(C.buildRecord(recA, C.recordOfSetup(C.quickSetup({ ...D, id })))));
-assert.equal(C.switchFor(recs, 0xb0, 87), 1);
-assert.equal(C.switchFor(recs, 0xb0, 86), 3);
-assert.equal(C.switchFor(recs, 0xb1, 86), -1);                 // another channel
+assert.equal(C.switchFor(recs, 0xb0, 106), 1);
+assert.equal(C.switchFor(recs, 0xb0, 105), 3);
+assert.equal(C.switchFor(recs, 0xb1, 105), -1);                 // another channel
 assert.equal(C.switchFor(recs, 0xc0, 0), -1);
 
 // Round trip through the simulated controller, with the real packets.

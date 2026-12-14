@@ -1,6 +1,7 @@
 #ifndef FROST_CONTROLLER_PRESET_BANK_H
 #define FROST_CONTROLLER_PRESET_BANK_H
 #include <stdint.h>
+#include "firmware/protocol/preset_wire.h"
 #ifdef FROST_USER_BANK
 /* Generated only from a validated .fbank by the staging tool; never include
  * arbitrary caller-supplied C. Immutable controller ROM, no DSP snapshot copy. */
@@ -14,7 +15,7 @@
 #define FROST_BANK_NOTE "IR DATA / NO SAVE"
 static const char *frost_bank_name(unsigned i){return frost_user_presets[i].name;}
 static uint32_t frost_bank_word(unsigned i,unsigned word)
-{const uint32_t *w=frost_user_presets[i].words;return word<(w[0]==2u?FROST_PRESET_MAX_WORDS:FROST_PRESET_WORDS)?w[word]:0;}
+{const uint32_t *w=frost_user_presets[i].words;return word<frost_preset_words(w[0])?w[word]:0;}
 #else
 #include "test_bank.h"
 #define FROST_BANK_COUNT FROST_TEST_PRESETS

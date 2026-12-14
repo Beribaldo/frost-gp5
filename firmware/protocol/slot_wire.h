@@ -19,7 +19,7 @@
 #define FROST_SLOT_VERSION 1u
 /* Version 2 (same 36/48-byte frames) addresses parameter WINDOWS so models
  * with up to FROST_PARAMETERS parameters stay readable/writable:
- * GET carries the window base (0,3,6) in the parameter word; PARAMETER writes
+ * GET carries the window base (0,3,6,9) in the parameter word; PARAMETER writes
  * reply with the window containing the written parameter; ENABLE replies
  * with window 0. The reply's count word is count | (base << 16) and the
  * three values are parameters base..base+2 (zero past count). Version-1

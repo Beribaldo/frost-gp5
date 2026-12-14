@@ -19,9 +19,10 @@
 /* 1 = single amp-NN files (31s); 2 = packed group files + presets (stage 2,
  * docs/Build%20Firmware.md). Reported after the name in the 7E 0D reply. */
 /* 2 = packed groups, six-slot presets (pst-0..3, 63 IR slots); 3 = nine-slot presets
- * (psn-0..5, 42 IR slots; firmware/controller/preset_store.h). The website reads it at connect. */
+ * (psn-0..5, 42 IR slots); 4 = ten-parameter nine-slot presets (psx-0..6).
+ * See firmware/controller/preset_store.h. The website reads this at connect. */
 #if FROST_SLOT_COUNT>6u
-#define FROST_STORAGE_VERSION 3u
+#define FROST_STORAGE_VERSION 4u
 #else
 #define FROST_STORAGE_VERSION 2u
 #endif

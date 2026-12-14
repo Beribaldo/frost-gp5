@@ -32,7 +32,7 @@ class FlashPresetTests(unittest.TestCase):
     def host(self,q):
         a=(ct.c_uint8*len(q))(*q);o=(ct.c_uint8*100)();n=self.lib.ge_host(a,len(q),o);return bytes(o[:n]) if n else None
     def record(self,i):
-        b=(ct.c_uint8*400)();n=self.lib.ge_preset_record(i,b);return bytes(b) if n else None
+        b=(ct.c_uint8*512)();n=self.lib.ge_preset_record(i,b);return bytes(b) if n else None
     def open_presets(self):
         c=self.lib;pos=[c.ge_order(i) for i in range(L.N)].index(c.ge_selected());c.ge_turn(-(pos+1));c.ge_press()   # home: back past the first block to the title bar;self.assertEqual(c.ge_view(),PRESETS)
     def chain(self):
@@ -86,7 +86,7 @@ class FlashPresetTests(unittest.TestCase):
         c.ge_turn(2);c.ge_press();self.settle()                             # SAVE preset 05
         self.assertEqual(c.ge_capture_error(),0);self.assertEqual(c.ge_store_preset(4),1)
         self.assertEqual(c.ge_preset_label(4),b'05 PRESET 05');self.assertEqual(c.ge_actual_revision(),before+1)  # only the earlier edit
-        r=self.record(4);n=L.RECORD_BYTES-4;self.assertEqual(r[:3],b'FP'+bytes([1 if L.N==6 else 2]));self.assertEqual(struct.unpack_from('<I',r,n)[0],zlib.crc32(r[:n]))
+        r=self.record(4);n=L.RECORD_BYTES-4;self.assertEqual(r[:3],b'FP'+bytes([1 if L.N==6 else 3]));self.assertEqual(struct.unpack_from('<I',r,n)[0],zlib.crc32(r[:n]))
         c.ge_queue_raw(1,0,2250);self.settle();self.assertNotEqual(self.chain(),saved)
         c.ge_reboot();self.settle();self.assertNotEqual(self.chain(),saved)  # power cycle: defaults again
         self.assertEqual(c.ge_store_preset(4),1)                             # ...but the preset is still stored

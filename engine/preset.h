@@ -4,12 +4,13 @@
 #include "metadata.h"
 #include "../effects/cabinet_ir/ir.h"
 /* Version 1: original nine types, three parameters per slot (1071 words).
- * Version 2: any registered type, eight parameters per slot (1101 words; the
- * version-1 words are an exact prefix and parameters 3..7 are appended).
+ * Versions 2/4: eight/ten parameters per slot.
+ * Version 6: ten parameters per slot.
+ * Version-1 words are an exact prefix; extended parameters are appended.
  * Capture emits version 1 whenever every slot is an original type, so legacy
  * configurations keep byte-identical captures/CRCs. */
 #define FROST_PRESET_VERSION 1u
-#define FROST_PRESET_VERSION_EXTENDED 2u
+#define FROST_PRESET_VERSION_EXTENDED 6u
 #define FROST_PRESET_IRS 2u
 /* Native caller-owned snapshot, NOT a wire/file struct. No pointers/histories.
  * IR banks correspond to IR slots in ascending stable slot-ID order. Unused

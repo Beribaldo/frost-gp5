@@ -5,7 +5,7 @@ like the firmware (firmware/controller/preset_store.h): new copy into a free
 sector, data, read back, header last, then EVERY older copy erased.
   AMP models: firmware FFCM, amp-0..amp-6, 10 x 400-byte records (MODEL 0..63)
   presets:    firmware FPST, six-slot pedals (storage 2): pst-0..pst-3, 15 x 264-byte records (1..60);
-              nine-slot pedals (storage 3): psn-0..psn-5, 11 x 364-byte records, 42 IR slots
+              nine-slot pedals: storage 3 psn-* (8 parameters), storage 4 psx-* (10); 42 IR slots
 Legacy single amp-NN files (Frost 31s/31t3) are migrated into the groups.
 Every write is a device write: run it only with the user's approval.
 """
@@ -18,34 +18,39 @@ def layout(storage):
     """File layout for the pedal's storage version: 2 six slots / 63 IR slots, 3 nine slots / 42."""
     nine=storage>=3
     return dict(storage=storage,slots=9 if nine else 6,ir_slots=42 if nine else 63,
-                groups={'amp':GROUPS['amp'],'pst':dict(firm=GROUPS['pst']['firm'],prefix='psn-',files=6,slots=11,size=364) if nine else GROUPS['pst']})
+                groups={'amp':GROUPS['amp'],'pst':dict(firm=GROUPS['pst']['firm'],prefix='psx-',files=7,slots=9,size=436) if storage>=4 else dict(firm=GROUPS['pst']['firm'],prefix='psn-',files=6,slots=11,size=364) if nine else GROUPS['pst']})
 def _ok(b,size):return len(b)==size and zlib.crc32(b[:size-4])&0xffffffff==struct.unpack_from('<I',b,size-4)[0]
 # Records (firmware/controller/preset_store.h): v1 six slots, 264 B, CTL @27, IR refs @248;
 # v2 N (7..9) slots, 40+36N B, CTL u16 @30, IR refs @32+36N.
-def record_slots(r):return r[3] if r[2]==2 else 6
-def _size(r):return 40+36*r[3] if r[2]==2 else 264
-def _refs(r):return 32+36*r[3] if r[2]==2 else 248
-def _ctl(r):return r[30]|r[31]<<8 if r[2]==2 else r[27]
+def _stride(r):return 44 if r[2]>=3 else 36
+def record_slots(r):return r[3] if r[2]>=2 else 6
+def _size(r):return 40+_stride(r)*r[3] if r[2]>=2 else 264
+def _refs(r):return 32+_stride(r)*r[3] if r[2]>=2 else 248
+def _ctl(r):return r[30]|r[31]<<8 if r[2]>=2 else r[27]
 def _seal(r):struct.pack_into('<I',r,len(r)-4,zlib.crc32(bytes(r[:-4]))&0xffffffff);return bytes(r)
-def is_preset(r):return len(r)>=4 and r[:2]==b'FP' and (r[2]==1 or (r[2]==2 and 6<r[3]<=9)) and len(r)==_size(r) and _ok(r,len(r))
+def is_preset(r):return len(r)>=4 and r[:2]==b'FP' and (r[2]==1 or (r[2] in (2,3) and 6<r[3]<=9)) and len(r)==_size(r) and _ok(r,len(r))
 def preset_name(r):return r[4:20].split(b'\0')[0].decode('ascii','replace')
 def rename_preset(r,name):
     if not is_preset(r):raise ValueError('not a Frost preset')
     n=name.encode('ascii','replace')[:16];r=bytearray(r);r[4:20]=n+b'\0'*(16-len(n))
     return _seal(r)
-def convert_preset(r,slots):
+def convert_preset(r,slots,parameters=8):
     """r as a record for a pedal with `slots` (6 or 9) slots; blocks 7..9 must be empty to go to six."""
     if not is_preset(r):raise ValueError('not a Frost preset')
     src=record_slots(r)
-    if src==slots:return bytes(r)
-    if any(r[32+36*s]!=255 for s in range(6,src)) and slots<src:raise ValueError('this preset uses blocks 7 to 9; the pedal has six blocks')
-    out=bytearray(264 if slots==6 else 40+36*slots);ir=42 if slots>6 else 63
-    out[0:4]=bytes([0x46,0x50,2 if slots>6 else 1,slots if slots>6 else 0]);out[4:20]=r[4:20];out[20]=min(r[20],slots)
+    stride=44 if parameters>8 else 36;src_stride=_stride(r)
+    if src==slots and stride==src_stride:return bytes(r)
+    if any(r[32+src_stride*s]!=255 for s in range(6,src)) and slots<src:raise ValueError('this preset uses blocks 7 to 9; the pedal has six blocks')
+    out=bytearray(264 if slots==6 else 40+stride*slots);ir=42 if slots>6 else 63
+    out[0:4]=bytes([0x46,0x50,(3 if parameters>8 else 2) if slots>6 else 1,slots if slots>6 else 0]);out[4:20]=r[4:20];out[20]=min(r[20],slots)
     order=[s for s in r[21:21+src] if s<slots]+list(range(src,slots));out[21:21+slots]=bytes(order[:slots])
     for s in range(slots):
-        if s<src:out[32+36*s:68+36*s]=r[32+36*s:68+36*s]
-        else:out[32+36*s]=255
-    at=32+36*slots if slots>6 else 248
+        dst=32+stride*s;at=32+src_stride*s
+        if s<src:
+            if r[at+3]>(stride-4)//4:raise ValueError('this preset needs ten parameters; update the pedal firmware')
+            n=min(stride,src_stride);out[dst:dst+n]=r[at:at+n]
+        else:out[dst]=255
+    at=32+stride*slots if slots>6 else 248
     for b in range(2):
         ref=struct.unpack_from('<H',r,_refs(r)+2*b)[0];struct.pack_into('<H',out,at+2*b,ref if ref<ir else 0xffff)
     ctl=_ctl(r)&((1<<slots)-1)
@@ -128,7 +133,7 @@ class Store:
     def preset_rename(self,i,name):
         r=self.slot('pst',i)
         if r is None:raise ValueError('empty preset')
-        self.put_slot('pst',i,convert_preset(rename_preset(r,name),self.slots))
+        self.put_slot('pst',i,convert_preset(rename_preset(r,name),self.slots,10 if self.layout['storage']>=4 else 8))
     def preset_delete(self,i):self.put_slot('pst',i,None)
     def backup(self):
         self.migrate();files=self.p.files();out=[]
@@ -154,7 +159,7 @@ class Store:
             if i>=PRESETS:continue
             g=i//P['slots'];buf=want.setdefault(('pst',g),bytearray(P['slots']*P['size']))
             if not isinstance(buf,bytearray):buf=want[('pst',g)]=bytearray(buf)
-            buf[(i%P['slots'])*P['size']:(i%P['slots']+1)*P['size']]=convert_preset(r,self.slots)
+            buf[(i%P['slots'])*P['size']:(i%P['slots']+1)*P['size']]=convert_preset(r,self.slots,10 if self.layout['storage']>=4 else 8)
         self.migrate()
         for kind in GROUPS:
             G=self.group(kind)

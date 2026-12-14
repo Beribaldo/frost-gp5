@@ -12,7 +12,7 @@ import frost_layout as L
 
 class Snapshot(ct.Structure):   # engine/preset.h FrostPreset
     _fields_=[('types',ct.c_uint8*L.N),('order',ct.c_uint8*L.N),('enabled',ct.c_uint8*L.N),('bypass',ct.c_uint8*L.N),
-        ('parameters',(ct.c_float*8)*L.N),('ir_taps',ct.c_uint*2),('ir_coefficients',(ct.c_float*512)*2),
+        ('parameters',(ct.c_float*10)*L.N),('ir_taps',ct.c_uint*2),('ir_coefficients',(ct.c_float*512)*2),
         ('pre_count',ct.c_uint),('version',ct.c_uint),('sample_rate',ct.c_uint)]
 
 class NativePresetTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class NativePresetTests(unittest.TestCase):
     def snapshot(self,c=0,index=0):
         self.assertEqual(self.lib.pn_capture(c,index),1);return self.lib.pn_ptr(index).contents
     def test_target_capture_is_canonical_and_contains_independent_ir_assets(self):
-        c=self.lib;self.assertEqual(c.pn_bytes(),ct.sizeof(Snapshot));self.assertEqual(c.pn_bytes(),4332+36*(L.N-6)) # 4212 + 6 slots x 5 appended parameters x 4 bytes; 36 bytes per further slot
+        c=self.lib;self.assertEqual(c.pn_bytes(),ct.sizeof(Snapshot));self.assertEqual(c.pn_bytes(),4116+44*L.N) # 4212 + 6 slots x 5 appended parameters x 4 bytes; 36 bytes per further slot
         self.configure(0,[3,0,3,2]);c.fx_set(0,1,0,2.5);c.fx_enable(0,1,1)
         for slot,coeff in ((0,[.7,.2]),(2,[1.,-.25,.125])):
             self.assertEqual(c.fx_ir(0,slot,(ct.c_float*len(coeff))(*coeff),len(coeff)),1)

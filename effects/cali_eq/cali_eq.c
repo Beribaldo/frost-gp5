@@ -4,10 +4,10 @@
 #include "../../engine/overlay_far_on.h"
 /* Five-band graphic EQ at the slider frequencies of the classic California
  * lead amp (80, 240, 750, 2200, 6600 Hz). Same Regalia-Mitra sections as
- * EQ-7 (effects/dynamics): H = (1+K)/2 + (1-K)/2 * A(z) with a fixed
+ * EQ-9 (effects/dynamics): H = (1+K)/2 + (1-K)/2 * A(z) with a fixed
  * second-order lattice allpass A, so each band gives exactly K (the slider in
  * dB) at its centre when the others are flat and unity far away. The bands
- * are about 1.6 octaves apart, so each section is 1.6 octaves wide (EQ-7 uses
+ * are about 1.6 octaves apart, so each section is 1.6 octaves wide (EQ-9 uses
  * one octave): neighbouring sliders overlap like the original's broad
  * gyrator bands, and the famous "V" (lows and highs up, 750 down) needs no
  * extreme settings. k1 = -cos(w0), k2 = (1-tan(B/2))/(1+tan(B/2)),

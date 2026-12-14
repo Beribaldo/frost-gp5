@@ -13,7 +13,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_DD3, FROST_DM2,
        FROST_RV6, FROST_SPRING,
        FROST_PHASE90, FROST_CE2, FROST_MISTRESS, FROST_M117, FROST_UNIVIBE, FROST_VB2, FROST_TR2, FROST_POG,
-       FROST_DYNACOMP, FROST_COMPPLUS, FROST_GE7, FROST_NS2,
+       FROST_DYNACOMP, FROST_COMPPLUS, FROST_GE9, FROST_NS2,
        FROST_FCM,   /* EXPERIMENTAL AMP: Frost Capture Model (converted NAM) */
        FROST_DROP,  /* stage 5: drop tune (effects/drop_tune) */
        FROST_NS1X,FROST_MULTIBAND,FROST_HIGHPASS,FROST_LOWPASS,FROST_AUTOWAH,FROST_TREBLE_BOOST,FROST_FOXX,FROST_TAPE,FROST_VINTAGE_FUZZ,FROST_ACOUSTIC,
@@ -43,7 +43,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_OPTO,      /* effects/opto: optical studio compressor */
        FROST_SPLIT,     /* effects/split: path A so far, path B again from the clean guitar, summed later */
        FROST_EFFECTS,
-       FROST_EMPTY = 255, FROST_PARAMETERS = 8 };
+       FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Original layout: nine types with at most three parameters. Version-1 preset
  * words and version-1 slot replies describe exactly this subset. */
 #define FROST_LEGACY_EFFECTS 9u

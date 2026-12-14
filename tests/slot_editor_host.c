@@ -264,7 +264,7 @@ API unsigned ge_make_ir_group(unsigned g){char name[8];unsigned k;name[0]='i';na
 API unsigned ge_ir_slots(void){return FROST_IR_SLOTS;}
 API unsigned ge_file_exists(unsigned ir,unsigned g){char name[8];
  if(ir){name[0]='i';name[1]='r';name[2]='-';name[3]=(char)('0'+g/10u);name[4]=(char)('0'+g%10u);name[5]=name[6]=name[7]=0;return files_find(FROST_IR_FIRM,name)!=0;}
- store_group_name(name,'p','s',(char)(g>=100u?'n':'t'),g%100u);return files_find(FROST_PST_FIRM,name)!=0;}
+ store_group_name(name,'p','s',(char)(g>=200u?'x':g>=100u?'n':'t'),g%100u);return files_find(FROST_PST_FIRM,name)!=0;}
 API unsigned ge_rx_resets(void){return host_rx_resets;}
 API unsigned ge_fcm_client(unsigned field)
 {FrostFcmClient *c=&fcm_client;unsigned v[]={c->state,c->known,c->held_index,c->held_crc,c->failures,c->index,c->crc};return field<7?v[field]:0;}

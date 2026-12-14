@@ -1,15 +1,15 @@
 // Demo preset store and the simulated pedal's preset recall / save (7E 1C, 1D, 20). Host evidence only.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DemoStore, buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.15.0';
-import { simulatedPedal } from '../../web/sim.js?v=1.15.0';
+import { DemoStore, buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.17.0';
+import { simulatedPedal } from '../../web/sim.js?v=1.17.0';
 const catalog = JSON.parse(readFileSync(new URL('../../web/effects.json', import.meta.url)));
 const store = new DemoStore(catalog);
 // seeds
 const list = await store.presets();
 assert.deepEqual(Object.keys(list).map(Number), [0, 1, 2, 3, 4, 5, 6, 7]);
 assert.equal(list[0].name, 'CLEAN SPARKLE'); assert.equal(list[7].name, 'ACOUSTIC SHEEN');
-for (let i = 0; i < 8; i++) assert.equal((await store.presetGet(i)).length, 364);   // nine-slot (version 2) records, like the demo pedal
+for (let i = 0; i < 8; i++) assert.equal((await store.presetGet(i)).length, 436);   // nine-slot (version 2) records, like the demo pedal
 assert.equal(readPresetRecord(await store.presetGet(0)).types.length, 9);
 assert.equal(await store.presetGet(8), null);
 // round trip

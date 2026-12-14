@@ -7,7 +7,7 @@
  *                              the reply length, 3N+10, tells the website N)
  *                              refusals refused   (beta.12: refusal counter mod 256, and why:
  *                              1 CHAIN TOO BIG, 2 DSP LIMIT, 0 none; the website's popup)
- *   7E 14 slot        slot:    7E 14 ok slot type enabled position count values[8] (int16, UI units)
+ *   7E 14 slot        slot:    7E 14 ok slot type enabled position count values[max(8,count)] (int16, UI units)
  *   7E 15 slot p v16  set parameter (clamped to the control's range)  -> 7E 15 ok
  *   7E 16 slot on     enable/bypass                                  -> 7E 16 ok
  *   7E 17 slot type   change the slot's effect type (255 = empty)    -> 7E 17 ok
@@ -49,10 +49,11 @@ static unsigned live_host(const uint8_t *q,unsigned n,uint8_t *pl,unsigned max)
     }
     if(q[1]==0x14 && n==3 && max>=24u){
         const FrostControlEffect *e=frost_control_find(editor.types[slot]);unsigned c=e?e->count:0u;
-        if(c>8u)c=8u;
+        if(c>FROST_PARAMETERS)c=FROST_PARAMETERS;
+        if(max<8u+2u*(c>8u?FROST_PARAMETERS:8u))return 0;
         pl[2]=editor.ready;pl[3]=(uint8_t)slot;pl[4]=editor.types[slot];pl[5]=editor.desired_enabled[slot];pl[6]=(uint8_t)editor_position(slot);pl[7]=(uint8_t)c;
-        for(i=0;i<8u;++i){int v=i<c?editor_integer(&editor,slot,i):0;pl[8+2*i]=(uint8_t)v;pl[9+2*i]=(uint8_t)((unsigned)v>>8);}
-        return 24;
+        for(i=0;i<(c>8u?FROST_PARAMETERS:8u);++i){int v=i<c?editor_integer(&editor,slot,i):0;pl[8+2*i]=(uint8_t)v;pl[9+2*i]=(uint8_t)((unsigned)v>>8);}
+        return 8u+2u*(c>8u?FROST_PARAMETERS:8u);
     }
     if(q[1]==0x15 && n==6){
         const FrostControlEffect *e=frost_control_find(editor.types[slot]);unsigned p=q[3];int v=(int16_t)(q[4]|(q[5]<<8));

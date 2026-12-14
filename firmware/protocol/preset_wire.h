@@ -18,19 +18,21 @@
 #define FROST_PW_IR (5u+7u*FROST_SLOT_COUNT)
 #define FROST_PW_IR_SAMPLES 512u
 #define FROST_PRESET_WORDS (FROST_PW_IR+2u*FROST_PW_IR_SAMPLES)
-/* Version-2 body: the 1071 version-1 words unchanged, then parameters 3..7
- * of slots 0..5 (slot-major, 5 words each). Word 0 (version) selects the
- * length; version-1 transfers/reads/CRCs are byte-identical to before. */
+/* Versions 2/4 append parameters 3..7/3..9 in slot-major order after
+ * the unchanged version-1 body. Versions 3/5 are their compact equivalents,
+ * omitting IR samples and keeping the DSP's held IRs on commit. Versions 6/7
+ * keep the 4/5 lengths and use the new nine-band EQ layout. */
 #define FROST_PRESET_EXTENSION_WORDS (FROST_SLOT_COUNT*(FROST_PARAMETERS-3u))
 #define FROST_PRESET_MAX_WORDS (FROST_PRESET_WORDS+FROST_PRESET_EXTENSION_WORDS)
-/* Version 3 (stage 2, docs/Build%20Firmware.md) is COMPACT: version-1 words 0..46
- * (taps words 45/46 zero) then the 30 extended parameter words, no IR samples:
- * 77 words. At COMMIT the DSP keeps the IR it holds (its IR workspaces) and
- * recalls the rest atomically, exactly like version 2. */
-#define FROST_PRESET_VERSION_COMPACT 3u
+#define FROST_PRESET_VERSION_COMPACT 7u
 #define FROST_PRESET_COMPACT_WORDS (FROST_PW_IR+FROST_PRESET_EXTENSION_WORDS)
 static inline unsigned frost_preset_words(uint32_t version)
-{return version==3u?FROST_PRESET_COMPACT_WORDS:version==2u?FROST_PRESET_MAX_WORDS:FROST_PRESET_WORDS;}
+{return (version==5u || version==7u)?FROST_PRESET_COMPACT_WORDS:(version==4u || version==6u)?FROST_PRESET_MAX_WORDS:
+    version==3u?FROST_PW_IR+5u*FROST_SLOT_COUNT:version==2u?FROST_PRESET_WORDS+5u*FROST_SLOT_COUNT:FROST_PRESET_WORDS;}
+static inline unsigned frost_preset_stride(uint32_t version)
+{return version==2u || version==3u?5u:FROST_PARAMETERS-3u;}
+static inline unsigned frost_preset_compact(uint32_t version)
+{return version==3u || version==5u || version==FROST_PRESET_VERSION_COMPACT;}
 #define FROST_PRESET_CHUNK_WORDS 5u
 /* Explicit little-endian words, not native struct memory.
  * Request: version/token/op/session/base_revision/index/data[5].

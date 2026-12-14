@@ -23,8 +23,8 @@ class LiveHostTests(unittest.TestCase):
         r=self.host([0x7e,0x18]);self.assertEqual(len(r),L.CHAIN_REPLY);self.assertEqual(r[2],1)
         return list(r[3:3+N]),list(r[3+N:3+2*N]),list(r[3+2*N:3+3*N]),struct.unpack_from('<I',r,REV)[0],r[REV+4]
     def slot(self,s):
-        r=self.host([0x7e,0x14,s]);self.assertEqual(len(r),24)
-        return dict(type=r[4],enabled=r[5],position=r[6],count=r[7],values=list(struct.unpack_from('<8h',r,8))[:r[7]])
+        r=self.host([0x7e,0x14,s]);self.assertEqual(len(r),28 if r[7]>8 else 24)
+        return dict(type=r[4],enabled=r[5],position=r[6],count=r[7],values=list(struct.unpack_from('<'+'h'*max(8,r[7]),r,8))[:r[7]])
     def test_read_chain_and_slots(self):
         types,order,enabled,rev,editable=self.chain()
         self.assertEqual(editable,1);self.assertEqual(sorted(order),list(range(N)))

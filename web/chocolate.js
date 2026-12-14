@@ -79,35 +79,35 @@ export function buildRecord(old, { mode, a, b }) {
 // ---- Frost commands (docs/Midi Command.md, channel 1) ----
 // A footswitch setup is {mode, a, b} (the behaviours above say when list a and list b are played). A command is one
 // Frost MIDI message, described by what it does:
-//   prev | next | tap {on}        CC 88 / 87 / 85 (127 acts, 0 is ignored by Frost)
-//   tuner | bypass {on}           CC 86 / 90 = 127 on, 0 off
-//   block {block 1-9, on}         CC 19 + block: an effect on/off, by its position in the chain
-//   scene {blocks}                CC 89 = which of blocks 1-6 stay on (the others of 1-6 turn off)
-//   scene {upper, blocks}         CC 118 = the same for blocks 7-9 (nine-slot pedals)
-//   param {block, knob 1-8, value 0-127}   paramCC: one control of one effect
+//   prev | next | tap {on}        CC 107 / 106 / 104 (127 acts, 0 is ignored by Frost)
+//   tuner | bypass {on}           CC 105 / 0 = 127 on, 0 off
+//   block {block 1-9, on}         CC block: an effect on/off, by its position in the chain
+//   scene {blocks}                CC 108 = which of blocks 1-6 stay on (the others of 1-6 turn off)
+//   scene {upper, blocks}         CC 109 = the same for blocks 7-9 (nine-slot pedals)
+//   param {block, knob 1-10, value 0-127}   paramCC: one control of one effect
 //   preset {preset 1-60}          PC preset - 1
 //   midi {channel, type, d1, d2}  anything else, kept exactly as it is
-const SHOTS = { prev: 88, next: 87, tap: 85 }, SWITCHED = { tuner: 86, bypass: 90 };
+const SHOTS = { prev: 107, next: 106, tap: 104 }, SWITCHED = { tuner: 105, bypass: 0 };
 export const KINDS = ['prev', 'next', 'tap', 'tuner', 'bypass', 'block', 'scene', 'param', 'preset', 'midi'];
 const cc = (n, v) => ({ channel: 1, type: 1, d1: n & 127, d2: v & 127 });
-/** Knob CC of a block (docs/Midi Command.md): blocks 1-6 CC 32..79, block 7 CC 102..109, 8 CC 110..117, 9 CC 12..19. */
-export const paramCC = (block, knob) => (block <= 6 ? 32 + 8 * (block - 1) : block === 9 ? 12 : 102 + 8 * (block - 7)) + knob - 1;
+/** Knob CC = 10 * block (1..9) + knob (1..10) - 1. */
+export const paramCC = (block, knob) => 10 * block + knob - 1;
 /** A CC number -> {block, knob} when it is a knob CC, else null. */
 export function paramOf(n) {
-  const at = n >= 32 && n <= 79 ? n - 32 : n >= 102 && n <= 117 ? 48 + n - 102 : n >= 12 && n <= 19 ? 64 + n - 12 : -1;
-  return at < 0 ? null : { block: (at >> 3) + 1, knob: (at & 7) + 1 };
+  const at = n >= 10 && n <= 99 ? n - 10 : -1;
+  return at < 0 ? null : { block: Math.floor(at / 10) + 1, knob: (at % 10) + 1 };
 }
 const LOWER = [1, 2, 3, 4, 5, 6], UPPER = [7, 8, 9];
-const sceneCC = c => c.upper ? [118, c.blocks.reduce((m, b) => m | (1 << (b - 7)), 0)] : [89, c.blocks.reduce((m, b) => m | (1 << (b - 1)), 0)];
+const sceneCC = c => c.upper ? [109, c.blocks.reduce((m, b) => m | (1 << (b - 7)), 0)] : [108, c.blocks.reduce((m, b) => m | (1 << (b - 1)), 0)];
 function sceneOf(n, v) {
-  if (n === 89 && v < 64) return { kind: 'scene', blocks: LOWER.filter(b => v & (1 << (b - 1))) };
-  if (n === 118 && v < 8) return { kind: 'scene', upper: true, blocks: UPPER.filter(b => v & (1 << (b - 7))) };
+  if (n === 108 && v < 64) return { kind: 'scene', blocks: LOWER.filter(b => v & (1 << (b - 1))) };
+  if (n === 109 && v < 8) return { kind: 'scene', upper: true, blocks: UPPER.filter(b => v & (1 << (b - 7))) };
   return null;
 }
 export function toMessage(c) {
   if (c.kind in SHOTS) return cc(SHOTS[c.kind], c.on === false ? 0 : 127);
   if (c.kind in SWITCHED) return cc(SWITCHED[c.kind], c.on ? 127 : 0);
-  if (c.kind === 'block') return cc(19 + c.block, c.on ? 127 : 0);
+  if (c.kind === 'block') return cc(c.block, c.on ? 127 : 0);
   if (c.kind === 'scene') return cc(...sceneCC(c));
   if (c.kind === 'param') return cc(paramCC(c.block, c.knob), c.value);
   if (c.kind === 'preset') return { channel: 1, type: 0, d1: (c.preset - 1) & 127, d2: 0 };
@@ -121,8 +121,8 @@ export function fromMessage(m) {
   if (m.type !== 1) return raw;
   const n = m.d1, v = m.d2, onoff = v === 127 || v === 0;
   for (const [k, x] of Object.entries({ ...SHOTS, ...SWITCHED })) if (n === x) return onoff ? { kind: k, on: v === 127 } : raw;
-  if (n >= 20 && n <= 28) return onoff ? { kind: 'block', block: n - 19, on: v === 127 } : raw;
-  if (n === 89 || n === 118) return sceneOf(n, v) || raw;
+  if (n >= 1 && n <= 9) return onoff ? { kind: 'block', block: n, on: v === 127 } : raw;
+  if (n === 108 || n === 109) return sceneOf(n, v) || raw;
   const k = paramOf(n);
   if (k) return { kind: 'param', ...k, value: v };
   return raw;
@@ -161,14 +161,17 @@ export function recognize({ mode, a, b }) {
   if (x.kind === 'param' && y.kind === 'param' && x.block === y.block && x.knob === y.knob) return { ...D, id: 'param', block: x.block, knob: x.knob, value: x.value, value2: y.value, hold };
   return custom;
 }
-/** The value a Frost control takes for MIDI value m (firmware/controller/midi_control.h, midi_parameter). */
-export function pedalValue(p, m) {
-  let v = p.min + Math.floor(((p.max - p.min) * m + 63) / 127);
-  if (m !== 127 && p.step > 1) v = p.min + Math.floor((v - p.min + Math.floor(p.step / 2)) / p.step) * p.step;
+/** Direct parameter values use control integers when their whole range fits in a CC. */
+export const usesRawValues = p => p.min >= 0 && p.max <= 127;
+/** Mirrors midi_parameter(): expression=true always scales across the full range. */
+export function pedalValue(p, m, expression = false) {
+  let v = !expression && usesRawValues(p) ? m : p.min + Math.floor(((p.max - p.min) * m + 63) / 127);
+  v = Math.max(p.min, Math.min(v, p.max));
+  if (v < p.max && p.step > 1) v = p.min + Math.floor((v - p.min + Math.floor(p.step / 2)) / p.step) * p.step;
   return Math.min(v, p.max);
 }
-/** The MIDI value for the k-th of n choices (docs/Midi Command.md: 0, 32, 64, 95, 127 for five). */
-export const choiceValue = (k, n) => n > 1 ? Math.round(k * 127 / (n - 1)) : 0;
+/** Direct CC choices are zero-based indices when all choices fit in 0..127. */
+export const choiceValue = (k, n) => n <= 128 ? k : Math.round(k * 127 / (n - 1));
 export const describe = m => m.type === 0 ? `PC ${m.d1}` : m.type === 1 ? `CC ${m.d1} = ${m.d2}` : `${TYPES[m.type] || 'type ' + m.type} ${m.d1} ${m.d2}`;
 /** A short MIDI message from the controller (status, d1, d2) -> the footswitch index that sends it, or -1. */
 export function switchFor(records, s, d1) {
@@ -194,12 +197,12 @@ const NONE = { kind: 'none' };
 export function actionBytes(x) {
   const sw = (cc, mode) => mode === 'toggle' ? [3, cc, 0, 0] : [1, cc, mode === 'on' ? 127 : 0, 0];
   switch (x?.kind) {
-    case 'prev': return [1, 88, 127, 0];
-    case 'next': return [1, 87, 127, 0];
-    case 'tap': return [1, 85, 127, 0];
-    case 'tuner': return sw(86, x.mode);
-    case 'bypass': return sw(90, x.mode);
-    case 'block': return sw(19 + x.block, x.mode);
+    case 'prev': return [1, 107, 127, 0];
+    case 'next': return [1, 106, 127, 0];
+    case 'tap': return [1, 104, 127, 0];
+    case 'tuner': return sw(105, x.mode);
+    case 'bypass': return sw(0, x.mode);
+    case 'block': return sw(x.block, x.mode);
     case 'ctl': return [5, 0, 0, 0];
     case 'scene': return [1, ...sceneCC(x), 0];
     case 'param': { const cc = paramCC(x.block, x.knob); return x.value2 == null ? [1, cc, x.value & 127, 0] : [4, cc, x.value & 127, x.value2 & 127]; }
@@ -212,19 +215,19 @@ export function actionOf([kind, a, b, c]) {
   if (kind === 5) return { kind: 'ctl' };
   if (kind === 2) return a < 60 ? { kind: 'preset', preset: a + 1 } : { kind: 'midi', type: 0, d1: a, d2: 0 };
   if (kind === 3) {
-    if (a === 86) return { kind: 'tuner', mode: 'toggle' };
-    if (a === 90) return { kind: 'bypass', mode: 'toggle' };
-    if (a >= 20 && a <= 28) return { kind: 'block', block: a - 19, mode: 'toggle' };
+    if (a === 105) return { kind: 'tuner', mode: 'toggle' };
+    if (a === 0) return { kind: 'bypass', mode: 'toggle' };
+    if (a >= 1 && a <= 9) return { kind: 'block', block: a, mode: 'toggle' };
   }
   if (kind === 4 && paramOf(a)) return { kind: 'param', ...paramOf(a), value: b, value2: c };
   if (kind !== 1) return { ...NONE };
   const onoff = b === 127 ? 'on' : b === 0 ? 'off' : null;
-  if (b === 127 && a === 88) return { kind: 'prev' };
-  if (b === 127 && a === 87) return { kind: 'next' };
-  if (b === 127 && a === 85) return { kind: 'tap' };
-  if (onoff && a === 86) return { kind: 'tuner', mode: onoff };
-  if (onoff && a === 90) return { kind: 'bypass', mode: onoff };
-  if (onoff && a >= 20 && a <= 28) return { kind: 'block', block: a - 19, mode: onoff };
+  if (b === 127 && a === 107) return { kind: 'prev' };
+  if (b === 127 && a === 106) return { kind: 'next' };
+  if (b === 127 && a === 104) return { kind: 'tap' };
+  if (onoff && a === 105) return { kind: 'tuner', mode: onoff };
+  if (onoff && a === 0) return { kind: 'bypass', mode: onoff };
+  if (onoff && a >= 1 && a <= 9) return { kind: 'block', block: a, mode: onoff };
   if (sceneOf(a, b)) return sceneOf(a, b);
   if (paramOf(a)) return { kind: 'param', ...paramOf(a), value: b, value2: null };
   return { kind: 'midi', type: 1, d1: a, d2: b };
@@ -269,7 +272,7 @@ export function actionOfQuick(q) {
   }
   return { ...NONE };
 }
-/** The MIDI messages a gesture makes the pedal play, for showing ("CC 86 toggled"). */
+/** The MIDI messages a gesture makes the pedal play, for showing ("CC 105 toggled"). */
 export function describeAction(x) {
   const [kind, a, b, c] = actionBytes(x);
   return kind === 0 ? 'nothing' : kind === 5 ? 'CTL' : kind === 2 ? `PC ${a}` : kind === 3 ? `CC ${a} toggled` : kind === 4 ? `CC ${a} = ${b} / ${c}` : `CC ${a} = ${b}`;

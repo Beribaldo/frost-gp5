@@ -3,7 +3,7 @@
 // engine/control_catalog.h). The skin's CSS variables (rig.css, [data-skin]) only restyle what carries no category
 // (knobs, the empty slot, cables). Pure functions: they return SVG text.
 
-import { isColor, isPoster, colorLayout, colorPedal, colorEmpty, colorShape } from './color.js?v=1.15.0';
+import { isColor, isPoster, colorLayout, colorPedal, colorEmpty, colorShape } from './color.js?v=1.17.0';
 const CAB = 3, NAM = 33, AMP_CATEGORY = 7;
 /** What a block looks like: 'pedal', 'amp', 'capture', 'cab' or 'empty'. */
 export const gearKind = (type, eff) => !eff ? 'empty' : type === CAB ? 'cab' : type === NAM ? 'capture' : eff.category === AMP_CATEGORY ? 'amp' : 'pedal';
@@ -42,8 +42,8 @@ export const PEDAL_W = 100, PEDAL_H = 175;
 export const PANEL = { x: 8, y: 11, w: 84, h: 71 }, SWITCH_Y = 87;
 const MAX_KNOBS = 6, MAX_SWITCHES = 2;
 /** Which parameters sit on the pedal: range knobs (up to 6), two-way switches (up to 2); the rest are "more controls". */
-/** A graphic EQ (bands named by frequency, like the 7-BAND GRAPHIC EQ): drawn with vertical sliders, not knobs. */
-export const isGraphicEq = eff => !!eff && /GRAPHIC EQ/i.test(eff.name || '') && (eff.params || []).length <= 8 && (eff.params || []).every(p => !p.labels);
+/** A graphic EQ (bands named by frequency, like the 9-BAND GRAPHIC EQ): drawn with vertical sliders, not knobs. */
+export const isGraphicEq = eff => !!eff && /GRAPHIC EQ/i.test(eff.name || '') && (eff.params || []).length <= 10 && (eff.params || []).every(p => !p.labels);
 /** Where `n` EQ sliders go on the panel (centres, pedal units); the track runs from SLIDER.top for SLIDER.h. */
 export const SLIDER = { top: PANEL.y + 6, h: 50 };
 export const sliderGeom = () => SLIDER;
@@ -94,7 +94,7 @@ function eqArt(eff, idx, bare, ink) {
     const p = eff.params[pi], v = p.initial ?? 0, y = t + h * (1 - (v - p.min) / ((p.max - p.min) || 1)), x = xs[j];
     return `<rect x="${x - 0.8}" y="${t}" width="1.6" height="${h}" rx=".8" fill="#000" fill-opacity=".55"/>` +
       `<rect x="${x - 3.4}" y="${y - 1.8}" width="6.8" height="3.6" rx=".8" fill="#e9ecef" stroke="#000" stroke-opacity=".45" stroke-width=".4"/>` +
-      `<text x="${x}" y="${t + h + 7}" text-anchor="middle" class="gear-font" font-size="3.6" font-weight="700" fill="${ink}" fill-opacity=".85">${esc(eqLabel(p.name))}</text>`;
+      `<text x="${x}" y="${t + h + 7}" text-anchor="middle" class="gear-font" font-size="${idx.length > 8 ? 3 : 3.6}" font-weight="700" fill="${ink}" fill-opacity=".85">${esc(eqLabel(p.name))}</text>`;
   }).join('');
   return out;
 }

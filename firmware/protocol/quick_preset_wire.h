@@ -13,11 +13,11 @@
 #define FROST_QUICK_RESERVED_AT (FROST_QUICK_MASK_AT+FROST_QUICK_MASK_BYTES)
 #define FROST_QUICK_SLOTS_AT (FROST_QUICK_RESERVED_AT+1u)
 #define FROST_QUICK_HEADER (FROST_QUICK_SLOTS_AT+2u*FROST_SLOT_COUNT)
-/* Header plus eight float parameters (5 bytes each) per slot: 274 bytes for six slots.
+/* Header plus up to FROST_PARAMETERS float parameters (5 bytes each) per slot.
  * Capped at the controller's 400-byte link payload (DSP_RAW_MAX), so nine slots take
  * 400; a request that would not fit is never sent: the controller uses the compact
  * preset transfer instead. */
-#define FROST_QUICK_WORST (FROST_QUICK_HEADER+40u*FROST_SLOT_COUNT)
+#define FROST_QUICK_WORST (FROST_QUICK_HEADER+(5u*FROST_PARAMETERS)*FROST_SLOT_COUNT)
 #define FROST_QUICK_MAX_BYTES (FROST_QUICK_WORST<400u?FROST_QUICK_WORST:400u)
 #define FROST_QUICK_REPLY_BYTES 32u
 #define FROST_QUICK_CAP_RETAIN_IR 1u

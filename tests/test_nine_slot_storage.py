@@ -49,12 +49,12 @@ class NineSlotStorageTests(unittest.TestCase):
         c=self.nine;c.ge_init();c.ge_files_set(image);c.ge_reboot();self.pump(c,2000);self.settle(c)
         self.assertEqual((c.ge_slot_count(),c.ge_ir_slots()),(9,42))
         self.assertEqual([c.ge_file_exists(0,g) for g in range(4)],[0,0,0,0])            # old preset files gone
-        self.assertTrue(all(c.ge_file_exists(0,100+g) for g in range(6)))                 # psn-0..psn-5
+        self.assertTrue(all(c.ge_file_exists(0,200+g) for g in range(7)))                 # psn-0..psn-5
         self.assertEqual([c.ge_file_exists(1,g) for g in (0,13,14,20)],[1,1,0,0])         # IRs 1..42 kept, 43..63 erased
         for i,name in ((0,b'FIRST'),(14,b'LAST OF FILE 0'),(59,b'NUMBER 60')):
             self.assertEqual(c.ge_store_name(i),name)
-            rec=(ct.c_uint8*400)();self.assertEqual(c.ge_preset_record(i,rec),364)
-            self.assertEqual((rec[0],rec[1],rec[2],rec[3]),(0x46,0x50,2,9))
+            rec=(ct.c_uint8*512)();self.assertEqual(c.ge_preset_record(i,rec),436)
+            self.assertEqual((rec[0],rec[1],rec[2],rec[3]),(0x46,0x50,3,9))
             self.assertEqual(rec[30]|rec[31]<<8,0b100010)                                 # CTL carried
         for i in (1,13,15,58):self.assertEqual(c.ge_store_preset(i),0)                   # empty stays empty
         self.assertEqual(c.ge_flash_load(14),1);self.pump(c,600);self.settle(c)
@@ -80,18 +80,18 @@ class NineSlotStorageTests(unittest.TestCase):
         """The nine-slot firmware's upgrade, tools/frost_store.py and web/store.js turn the same
         six-slot record into the same nine-slot record, and back again."""
         image,_=self.six_slot_flash();six=self.six;old=[]
-        for i in (0,14,59):b=(ct.c_uint8*400)();n=six.ge_preset_record(i,b);old.append(bytes(b[:n]))
+        for i in (0,14,59):b=(ct.c_uint8*512)();n=six.ge_preset_record(i,b);old.append(bytes(b[:n]))
         c=self.nine;c.ge_init();c.ge_files_set(image);c.ge_reboot();self.pump(c,2000);self.settle(c)
         new=[]
-        for i in (0,14,59):b=(ct.c_uint8*400)();n=c.ge_preset_record(i,b);new.append(bytes(b[:n]))
+        for i in (0,14,59):b=(ct.c_uint8*512)();n=c.ge_preset_record(i,b);new.append(bytes(b[:n]))
         for a,b in zip(old,new):
-            self.assertEqual((len(a),len(b)),(264,364))
-            self.assertEqual(S.convert_preset(a,9),b);self.assertEqual(S.convert_preset(b,6),a)
-        busy=bytearray(new[0]);busy[32+36*7]=GATE;busy=S._seal(busy)                   # block 8 in use
+            self.assertEqual((len(a),len(b)),(264,436))
+            self.assertEqual(S.convert_preset(a,9,10),b);self.assertEqual(S.convert_preset(b,6),a)
+        busy=bytearray(new[0]);busy[32+44*7]=GATE;busy=S._seal(busy)                   # block 8 in use
         with self.assertRaises(ValueError):S.convert_preset(busy,6)
         node=shutil.which('node')
         if not node:self.skipTest('Node.js not installed: website half not checked')
-        jobs=[[a.hex(),9] for a in old]+[[b.hex(),6] for b in new]+[[busy.hex(),6]]
+        jobs=[[a.hex(),9,10] for a in old]+[[b.hex(),6] for b in new]+[[busy.hex(),6]]
         out=json.loads(subprocess.run([node,str(ROOT/'tests/js/preset_convert.mjs'),json.dumps(jobs)],capture_output=True,text=True,check=True).stdout)
         self.assertEqual(out[:3],[b.hex() for b in new]);self.assertEqual(out[3:6],[a.hex() for a in old])
         self.assertTrue(out[6].startswith('error: '))
@@ -99,5 +99,5 @@ class NineSlotStorageTests(unittest.TestCase):
         c=self.nine;c.ge_init();self.pump(c,600);self.settle(c)
         self.assertEqual([c.ge_file_exists(0,g) for g in range(4)],[0,0,0,0])
         self.assertEqual(self.host(c,[0x7e,0x20,5,*b'FIVE'])[2],1);self.settle(c);self.pump(c,50)
-        self.assertEqual(c.ge_store_name(5),b'FIVE');self.assertTrue(c.ge_file_exists(0,100))
+        self.assertEqual(c.ge_store_name(5),b'FIVE');self.assertTrue(c.ge_file_exists(0,200))
 if __name__=='__main__':unittest.main()

@@ -14,7 +14,7 @@ import sys
 import time
 import zlib
 import fcm_files as F
-from frost_store import Store,GROUPS
+from frost_store import Store,GROUPS,is_preset
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -38,8 +38,9 @@ def main():
     originals=json.loads((ROOT/'presets/factory-v1-hashes.json').read_text(encoding='utf-8'))['presets'] if args.replace_unmodified else None
     if originals and [r['number'] for r in originals]!=list(range(1,21)):raise ValueError('invalid factory upgrade baseline')
     for row,r in zip(manifest['presets'],records):
-        if len(r)!=264 or hashlib.sha256(r).hexdigest()!=row['sha256']:raise ValueError('factory bank bytes differ from manifest')
-    if not args.write and not args.inspect:print('20 factory records ready. Offline only; use --write with approval.');return 0
+        if not is_preset(r) or hashlib.sha256(r).hexdigest()!=row['sha256']:raise ValueError('factory bank bytes differ from manifest')
+    if not args.write and not args.inspect:print('20 factory records ready. Offline validation complete.');return 0
+    if any(len(r)!=264 for r in records):raise RuntimeError('Current nine-slot firmware installs this ten-parameter factory bank itself; this legacy installer accepts six-slot banks only')
     if args.evidence.exists():raise RuntimeError('Choose fresh evidence directory; never repeat an installation implicitly.')
     sys.path.insert(0,str(args.stage/'tools'));import gp5tool
     ports=gp5tool.MidiPorts();names=[n for n in ports.names() if gp5tool.OPEN_PORT in n]

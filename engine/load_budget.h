@@ -52,7 +52,7 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * after/before silent slot-load maxima on the same pedal: TS 33,112 ->
       * 33,100, BD-2 40,655 -> 41,158, KLON 36,241 -> 37,535 (code unchanged:
       * overlay placement), OCD 56,104 -> 51,280, RAT 43,153 -> 36,789, DIST+
-      * 39,656 -> 33,770, GE-7 38,134 -> 33,888, NS-2 34,574 -> 16,777. */
+      * 39,656 -> 33,770, GE-9 38,134 -> 33,888, NS-2 34,574 -> 16,777. */
       3700,  8200,  6200, 23900, 10800, 23100,   /*  0.. 5 */
      /* 6 CHORUS, 9 TS, 17 DIGI: block entries (B4, 2026-12-01). Pedal, no-limit test image, quiet
       * block total with the block removed from GATE BOOST TS EQ IR CHORUS DIGI SPACE (base 183.5k,
@@ -70,7 +70,7 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* 9-slot round 2 (2026-12-02): block entries, and the line/USB output in LARGE. Pedal,
       * no-limit test image, quiet totals with one block swapped into GATE BOOST TS EQ NAM-LITE IR
       * CHORUS DIGI SPACE (199.7k): cost = swapped-out block + difference, +100. OBSESS 38,800,
-      * BBD 43,900, EQ-7 28,600, TAPE 28,200, MEGA 37,700, SAW 32,200, BLAST 43,900. DS-1
+      * BBD 43,900, EQ-9 28,600, TAPE 28,200, MEGA 37,700, SAW 32,200, BLAST 43,900. DS-1
       * (unchanged) came out at 40.4k against its 42,200: the method agrees. */
      27300, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
      /* 22 WARM: 24,000 -> 29,000 (2026-12-01): in the nine-block IR sweep, WARM in place of TREM
@@ -91,7 +91,8 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * bit, cheaper search and one call a block; block maxima 55,535 -> 44,846 and
       * 25,497 -> 20,456, so 119,400 / 46,600, rounded up. Re-measure while playing. */
      29900, 21500, 33500, 12200,119400, 12200,   /* 24..29 */
-     22200, 28600, 17400, 78000, 46600, 32400,   /* 30..35 */
+     /* EQ-9 conservative estimate for nine bands and output gain; remeasure on pedal. */
+     22200, 38000, 17400, 78000, 46600, 32400,   /* 30..35 */
      28300, 12800, 12100, 21700, 15200, 29600,   /* 36..41 */
      /* 45..51 amp heads and 33 NAM FCM: 9-slot AMP kernels (2026-11-30, branch
       * nine-slot-amp), pedal slot-load meter, alone in slot 1, defaults, ON,

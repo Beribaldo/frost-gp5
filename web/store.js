@@ -4,9 +4,9 @@
 // read back, header last, then EVERY older copy erased.
 //   AMP models: firmware FFCM, amp-0..amp-6, 10 x 400-byte records (MODEL 0..63)
 //   presets:    firmware FPST, six-slot pedals (storage 2): pst-0..pst-3, 15 x 264-byte records (1..60);
-//               nine-slot pedals (storage 3): psn-0..psn-5, 11 x 364-byte records, 42 IR slots
+//               nine-slot pedals: storage 3 psn-* (8 parameters), storage 4 psx-* (10); 42 IR slots
 // Legacy single amp-NN files (Frost 31s/31t3) are migrated into the groups.
-import { FILES, crc32, fileHeader, parseHeader, recordLabel, checkRecord } from './pedal.js?v=1.15.0';
+import { FILES, crc32, fileHeader, parseHeader, recordLabel, checkRecord } from './pedal.js?v=1.17.0';
 
 export const GROUPS = {
   amp: { firm: 0x4d434646, prefix: 'amp-', files: 7, slots: 10, size: 400 },
@@ -22,7 +22,7 @@ export function storageLayout(storage) {
   return {
     storage, slots: nine ? 9 : 6, irSlots: nine ? 42 : 63,
     groups: { ...GROUPS, ir: { ...GROUPS.ir, files: nine ? 14 : 21 },
-      pst: nine ? { firm: GROUPS.pst.firm, prefix: 'psn-', files: 6, slots: 11, size: 364 } : GROUPS.pst },
+      pst: storage >= 4 ? { firm: GROUPS.pst.firm, prefix: 'psx-', files: 7, slots: 9, size: 436 } : nine ? { firm: GROUPS.pst.firm, prefix: 'psn-', files: 6, slots: 11, size: 364 } : GROUPS.pst },
   };
 }
 const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
@@ -36,13 +36,14 @@ export function assetName(name) {
 }
 // Preset records (firmware/controller/preset_store.h). Version 1: six slots, 264 bytes, CTL mask
 // at 27, IR refs at 248. Version 2: N (7..9) slots, 40+36N bytes, CTL mask u16 at 30, IR refs at 32+36N.
-export const recordSlots = r => r[2] === 2 ? r[3] : 6;
-const recordSize = r => r[2] === 2 ? 40 + 36 * r[3] : 264;
-const recordRefs = r => r[2] === 2 ? 32 + 36 * r[3] : 248;
-const recordIrSlots = r => r[2] === 2 ? 42 : 63;
-const recordCtl = r => r[2] === 2 ? r[30] | r[31] << 8 : r[27];
+export const recordStride = r => r[2] >= 3 ? 44 : 36;
+export const recordSlots = r => r[2] >= 2 ? r[3] : 6;
+const recordSize = r => r[2] >= 2 ? 40 + recordStride(r) * r[3] : 264;
+const recordRefs = r => r[2] >= 2 ? 32 + recordStride(r) * r[3] : 248;
+const recordIrSlots = r => r[2] >= 2 ? 42 : 63;
+const recordCtl = r => r[2] >= 2 ? r[30] | r[31] << 8 : r[27];
 const sealPreset = r => { new DataView(r.buffer, r.byteOffset, r.length).setUint32(r.length - 4, crc32(r.subarray(0, r.length - 4)), true); return r; };
-const isPreset = r => r[0] === 0x46 && r[1] === 0x50 && (r[2] === 1 || (r[2] === 2 && r[3] > 6 && r[3] <= 9)) &&
+const isPreset = r => r[0] === 0x46 && r[1] === 0x50 && (r[2] === 1 || ((r[2] === 2 || r[2] === 3) && r[3] > 6 && r[3] <= 9)) &&
   r.length === recordSize(r) && slotOk(r, r.length);
 export function presetName(rec) { let e = 4; while (e < 20 && rec[e]) e++; return new TextDecoder().decode(rec.subarray(4, e)); }
 export function checkPreset(rec) { if (!(rec instanceof Uint8Array) || !isPreset(rec)) throw new Error('not a Frost preset'); }
@@ -55,22 +56,27 @@ export function renamePreset(rec, name) {
 /** `rec` as a record for a pedal with `slots` slots (6 or 9). Six-slot presets gain EMPTY slots
  * 7..9; a nine-slot preset fits a six-slot pedal only when blocks 7..9 are empty. Cabinet numbers
  * the target pedal does not have (43..63 on nine slots) become the built-in cabinet. */
-export function convertPreset(rec, slots) {
+export function convertPreset(rec, slots, parameters = 8) {
   checkPreset(rec);
   const from = recordSlots(rec);
-  if (from === slots) return Uint8Array.from(rec);
+  const stride = parameters > 8 ? 44 : 36, srcStride = recordStride(rec);
+  if (from === slots && stride === srcStride) return Uint8Array.from(rec);
   if (slots !== 6 && !(slots > 6 && slots <= 9)) throw new Error('unsupported slot count');
-  const out = new Uint8Array(slots === 6 ? 264 : 40 + 36 * slots), ir = slots > 6 ? 42 : 63;
-  for (let s = 6; s < from; s++) if (rec[32 + 36 * s] !== 255) throw new Error('This preset uses blocks 7 to 9; this pedal has six blocks.');
-  out.set([0x46, 0x50, slots > 6 ? 2 : 1, slots > 6 ? slots : 0]); out.set(rec.subarray(4, 20), 4);
+  const out = new Uint8Array(slots === 6 ? 264 : 40 + stride * slots), ir = slots > 6 ? 42 : 63;
+  for (let s = slots; s < from; s++) if (rec[32 + srcStride * s] !== 255) throw new Error('This preset uses blocks 7 to 9; this pedal has six blocks.');
+  out.set([0x46, 0x50, slots > 6 ? (parameters > 8 ? 3 : 2) : 1, slots > 6 ? slots : 0]); out.set(rec.subarray(4, 20), 4);
   out[20] = Math.min(rec[20], slots);
   const order = [...rec.subarray(21, 21 + from)].filter(s => s < slots);
   for (let s = from; s < slots; s++) order.push(s);
   out.set(order.slice(0, slots), 21);
   for (let s = 0; s < slots; s++) {
-    if (s < from) out.set(rec.subarray(32 + 36 * s, 68 + 36 * s), 32 + 36 * s); else out[32 + 36 * s] = 255;
+    const dst = 32 + stride * s, src = 32 + srcStride * s;
+    if (s < from) {
+      if (rec[src + 3] > (stride - 4) / 4) throw new Error('This preset needs ten parameters; update the pedal firmware.');
+      out.set(rec.subarray(src, src + Math.min(stride, srcStride)), dst);
+    } else out[dst] = 255;
   }
-  const dv = new DataView(rec.buffer, rec.byteOffset, rec.length), ov = new DataView(out.buffer), refs = slots > 6 ? 32 + 36 * slots : 248;
+  const dv = new DataView(rec.buffer, rec.byteOffset, rec.length), ov = new DataView(out.buffer), refs = slots > 6 ? 32 + stride * slots : 248;
   for (let b = 0; b < 2; b++) { const ref = dv.getUint16(recordRefs(rec) + 2 * b, true); ov.setUint16(refs + 2 * b, ref < ir ? ref : 0xffff, true); }
   const ctl = recordCtl(rec) & ((1 << slots) - 1);
   if (slots > 6) { out[30] = ctl & 255; out[31] = ctl >> 8; } else out[27] = ctl & 63;
@@ -89,7 +95,7 @@ export const NAM_TYPE = 33, IR_TYPE = 3;
 function presetRefs(rec, visit) {
   const dv = new DataView(rec.buffer, rec.byteOffset, rec.length), irSlots = recordIrSlots(rec); let b = 0;
   for (let i = 0; i < recordSlots(rec); i++) {
-    const o = 32 + 36 * i, type = rec[o];
+    const o = 32 + recordStride(rec) * i, type = rec[o];
     if (type === NAM_TYPE) {
       const v = rec[o + 3] > 0 ? dv.getFloat32(o + 4, true) : 0, n = v >= 0.5 ? Math.min(63, Math.round(v)) : 0;
       visit('model', n, m => { if (rec[o + 3] > 0) dv.setFloat32(o + 4, m, true); });
@@ -275,7 +281,7 @@ export class Store {
     return out;
   }
   presetGet(i) { return this.slot('pst', i); }
-  async presetPut(i, rec) { if (!(i >= 0 && i < PRESETS)) throw new Error('preset must be 1..60'); await this.putSlot('pst', i, rec ? convertPreset(rec, this.slots) : null); }
+  async presetPut(i, rec) { if (!(i >= 0 && i < PRESETS)) throw new Error('preset must be 1..60'); await this.putSlot('pst', i, rec ? convertPreset(rec, this.slots, this.layout.storage >= 4 ? 10 : 8) : null); }
   async presetRename(i, name) { const r = await this.presetGet(i); if (!r) throw new Error('empty preset'); await this.presetPut(i, renamePreset(r, name)); }
   presetDelete(i) { return this.presetPut(i, null); }
   /** Preset i as a .frostpreset object, with the AMP models and cabinets it uses. */
@@ -353,7 +359,7 @@ export class Store {
       presets.forEach((r, i) => {
         if (i >= PRESETS) return; const g = Math.floor(i / P.slots);
         if (!want['pst' + g]) want['pst' + g] = new Uint8Array(P.slots * P.size);
-        want['pst' + g].set(convertPreset(r, this.slots), (i % P.slots) * P.size);
+        want['pst' + g].set(convertPreset(r, this.slots, this.layout.storage >= 4 ? 10 : 8), (i % P.slots) * P.size);
       });
     }
     if (want.glb0) { const r = await this.f.ask([0x7e, 0x1b]); if (!r || r.length !== 8 || r[2] !== 1) throw new Error('This backup needs Frost 31z6 or later.'); }

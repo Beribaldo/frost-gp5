@@ -119,7 +119,7 @@ including with TAIL ON.
 | ROTARY | Rotary Speaker: SLOW/FAST rotors glide between speeds; BALANCE mixes drum and horn | SPEED, DEPTH, BALANCE, LEVEL | — |
 | RING | Ring Modulator: FREQ is the carrier in Hz | FREQ, MIX | — |
 | ENVWAH | Envelope Auto Wah | SENS, MANUAL, DECAY, MODE, VOWEL 1, VOWEL 2, RATE, MIX | Boss AW-3 |
-| WAH | Classic Wah: a foot-controlled band-pass swept from about 350 Hz (heel) to 2.2 kHz (toe); with EXP ON it follows an expression pedal on MIDI CC 11 | PEDAL, Q, LEVEL, EXP | Dunlop Cry Baby |
+| WAH | Classic Wah: a foot-controlled band-pass swept from about 350 Hz (heel) to 2.2 kHz (toe); with EXP ON it follows an expression pedal on MIDI CC 101 | PEDAL, Q, LEVEL, EXP | Dunlop Cry Baby |
 | FOXY | Foxy Foot Phaser | SPEED, DEPTH, REGEN, STAGES, MANUAL, MODE, MIX | Foxx foot phaser |
 
 ## Dynamics / EQ
@@ -128,7 +128,7 @@ including with TAIL ON.
 |---|---|---|---|
 | SQUASH | Squash Comp | OUTPUT, SENS | MXR M102 Dyna Comp |
 | BLEND | Blend Comp | SUSTAIN, LEVEL, BLEND, TONE, PICKUP | Keeley Compressor Plus |
-| EQ-7 | 7-Band Graphic EQ | 100, 200, 400, 800, 1.6K, 3.2K, 6.4K, LEVEL | Boss GE-7 |
+| EQ-9 | 9-Band Graphic EQ; ±15 dB per band and output level | 62.5, 125, 250, 500, 1K, 2K, 4K, 8K, 16K, LEVEL | MXR-style octave band layout |
 | CALIEQ | Cali 5-Band EQ: broad bands for the classic "V" (80 and 6.6K up, 750 down); best after an amp | 80, 240, 750, 2.2K, 6.6K, LEVEL | Mesa/Boogie Mark IIC+ graphic EQ |
 | NOISE | Noise Suppressor | THRESH, DECAY, MODE | Boss NS-2 |
 | NOISEX | Adaptive Suppressor | THRESH, DECAY, DAMP, MODE | Boss NS-1X |

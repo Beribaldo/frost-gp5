@@ -30,10 +30,13 @@ class FactoryBankTests(unittest.TestCase):
             self.assertEqual(len(rows),20)
             for row in rows:
                 record=(Path(d)/('%02d.fpst'%row['number'])).read_bytes()
-                self.assertEqual(struct.unpack_from('<I',record,260)[0],zlib.crc32(record[:260]))
-                self.assertEqual(record[248:252],bytes([255])*4)
-                for block in row['chain']:
-                    if block['type']==3:self.assertEqual(block['params']['VOL'],80)
+                self.assertEqual(struct.unpack_from('<I',record,432)[0],zlib.crc32(record[:432]))
+                self.assertEqual(record[428:432],bytes([255])*4)
+                for slot,block in enumerate(row['chain']):
+                    if block['type']==3:
+                        self.assertEqual(block['params']['VOL'],80)
+                        vol,lo,hi=struct.unpack_from('<3f',record,36+44*slot)
+                        self.assertAlmostEqual(vol,1.6,places=6);self.assertEqual((lo,hi),(0.,20000.))
                     if block['type'] in (19,20):self.assertLessEqual(block['params']['MIX'],25)
             self.assertEqual(catalog['3']['params'][0]['initial'],80)
             for type_id in ('45','47'):

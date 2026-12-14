@@ -4,7 +4,7 @@
 #include "firmware/protocol/preset_wire.h"
 /* Controller-owned volatile overlays; valid bit publishes only a complete body.
  * Init logically discards old storage. No copies/changes in DSP audio. */
-/* Each entry holds a version-1 (1071) or version-2 (1101) body; word 0 selects
+/* Each entry holds a full preset body (versions 1, 2 or 4); word 0 selects
  * the length and unused tail words stay zero. */
 typedef struct {uint32_t words[FROST_BANK_COUNT][FROST_PRESET_MAX_WORDS],valid,epoch;} FrostRamBank;
 static FrostRamBank ram_bank;

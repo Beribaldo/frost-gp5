@@ -71,7 +71,7 @@ typedef union {
     FrostDrive drive;
     FrostDynaComp dynacomp;
     FrostCompPlus compplus;
-    FrostGE7 ge7;
+    FrostGE9 ge9;
     FrostNS2 ns2;
     FrostPhase90 phase90;
     FrostUniVibe univibe;

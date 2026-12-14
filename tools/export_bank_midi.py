@@ -1,7 +1,7 @@
 """Read-only bank export over the pinned platform's USB-MIDI SysEx bridge.
 
 No loader, DSP mutation, reboot, patch or flash commands. Ports are explicit.
-Requires optional mido/python-rtmidi, and firmware with controller bridge7E46.
+Requires optional mido/python-rtmidi, and firmware with controller bridge9E46.
 """
 import argparse
 from contextlib import ExitStack,closing

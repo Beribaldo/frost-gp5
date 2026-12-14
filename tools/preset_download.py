@@ -5,7 +5,7 @@ handles link timeouts. Returned words preserve binary32 IRs exactly; converting
 these to PCM16 assets would lose precision. No implicit retry/restart or save.
 """
 import struct
-from preset_wire import WORDS,MAX_WORDS,checksum
+from preset_wire import WORDS,MAX_WORDS,words_for,checksum
 
 DESCRIBE,READ=range(2)
 
@@ -39,7 +39,7 @@ def download(exchange,first_token=1):
         return r
     def describe(revision=0):
         r=send(DESCRIBE,revision)
-        if r['index'] or r['count'] or r['data'][1] not in (WORDS,MAX_WORDS) or r['data'][2:]!=(0,0,0):raise ValueError('invalid preset download descriptor')
+        if r['index'] or r['count'] or r['data'][1] not in (WORDS,words_for(2),MAX_WORDS) or r['data'][2:]!=(0,0,0):raise ValueError('invalid preset download descriptor')
         return r
     first=describe();revision=first['revision'];crc=first['data'][0];total=first['data'][1];words=[]
     for index in range(0,total,5):
@@ -47,6 +47,6 @@ def download(exchange,first_token=1):
         if r['index']!=index or r['count']!=count or any(r['data'][count:]):raise ValueError('invalid preset download chunk')
         words.extend(r['data'][:count])
     last=describe(revision)
-    if last['data'][1]!=total or (words[0]==2)!=(total==MAX_WORDS):raise ValueError('preset download length/version mismatch')
+    if last['data'][1]!=total or words[0] not in (1,2,4,6) or words_for(words[0])!=total:raise ValueError('preset download length/version mismatch')
     if last['data'][0]!=crc or checksum(words)!=crc:raise ValueError('preset download checksum mismatch')
     return revision,tuple(words)

@@ -11,7 +11,7 @@ static int preset_finite(float value)
 static int preset_valid(const FrostChain *s,const FrostPreset *p)
 {
     unsigned i,j,mask=0,ir=0,delay=0,mod=0,reverb=0;
-    if((p->version!=FROST_PRESET_VERSION && p->version!=FROST_PRESET_VERSION_EXTENDED) ||
+    if((p->version!=FROST_PRESET_VERSION && p->version!=FROST_PRESET_VERSION_EXTENDED && p->version!=2u && p->version!=4u) ||
        p->sample_rate!=44100u || p->pre_count>FROST_SLOTS)return 0;
     for(i=0;i<FROST_SLOTS;++i){
         const FrostEffect *d=frost_effect_find(p->types[i]);

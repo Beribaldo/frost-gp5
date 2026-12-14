@@ -53,10 +53,21 @@ class CompactPresetTests(unittest.TestCase):
         self.assertEqual(st,expect);return st
     def settle(self):
         for _ in range(8):self.audio(256)
+    def test_legacy_eight_parameter_compact_body_still_uploads(self):
+        self.upload(self.body()); self.settle()
+        rev, current = self.capture_compact()
+        legacy = list(current[:L.PW_IR])
+        legacy[0] = 3
+        for slot in range(L.N):
+            legacy += current[L.PW_IR+7*slot:L.PW_IR+7*slot+5]
+        self.upload_compact(legacy, revision=rev)
+        self.settle()
+        self.assertEqual(self.capture_compact()[1][1:], current[1:])
+
     def test_compact_capture_is_the_full_body_without_ir_samples(self):
         self.upload(self.body());self.settle()
         full=self.native();rev,w=self.capture_compact()
-        self.assertEqual(len(w),L.COMPACT_WORDS);self.assertEqual(w[0],3);self.assertEqual(w[L.PW_TAPS:L.PW_IR],[0,0])
+        self.assertEqual(len(w),L.COMPACT_WORDS);self.assertEqual(w[0],7);self.assertEqual(w[L.PW_TAPS:L.PW_IR],[0,0])
         self.assertEqual(tuple(w[1:L.PW_TAPS]),full[1:L.PW_TAPS])
         self.assertEqual(w[L.PW_IR:],[0]*L.EXTENSION_WORDS)                                    # version-1 body: no extended parameters
     def test_compact_recall_restores_settings_and_keeps_the_held_irs(self):

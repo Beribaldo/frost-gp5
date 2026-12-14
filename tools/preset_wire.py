@@ -7,8 +7,8 @@ import binascii
 import struct
 import slot_layout as L
 WORDS=L.PRESET_WORDS # version-1 body (original nine types, three parameters): 1071 for six slots
-MAX_WORDS=L.PRESET_MAX_WORDS # version-2 body: version-1 words + parameters 3..7 per slot: 1101 for six
-def words_for(version):return MAX_WORDS if version==2 else WORDS
+MAX_WORDS=L.PRESET_MAX_WORDS # version-6 body: version-1 words plus seven extension words per slot
+def words_for(version):return {1:WORDS,2:WORDS+5*L.N,3:L.PW_IR+5*L.N,4:MAX_WORDS,5:L.COMPACT_WORDS,6:MAX_WORDS,7:L.COMPACT_WORDS}.get(version,WORDS)
 STATUS,BEGIN,WRITE,COMMIT,ABORT=range(5)
 
 def bits(value):return struct.unpack('<I',struct.pack('<f',value))[0]
@@ -16,7 +16,7 @@ def bits(value):return struct.unpack('<I',struct.pack('<f',value))[0]
 def snapshot_words(preset):
     from preset_io import TYPES
     d=preset.data;slots=d['slots']
-    version=2 if any(TYPES[s['type']] not in (255,) and TYPES[s['type']]>=9 for s in slots) or any(
+    version=6 if any(TYPES[s['type']] not in (255,) and TYPES[s['type']]>=9 for s in slots) or any(
         s['type']=='reverb' and s['parameters'].get('QUALITY',0.)!=0. for s in slots) else 1
     values=[version,44100,d['pre_count']]
     extra=L.N-len(slots)   # a six-slot preset in a nine-slot firmware: EMPTY slots, in place
@@ -25,15 +25,15 @@ def snapshot_words(preset):
     extension=[]
     for s in slots:
         p=list(s['parameters'].values());values += [bits(v) for v in p[:3]]+[0]*(3-len(p[:3]))
-        extension += [bits(v) for v in p[3:]]+[0]*(5-len(p[3:]))
-    values += [0]*(3*extra);extension += [0]*(5*extra)
+        extension += [bits(v) for v in p[3:]]+[0]*(L.PARAMETERS-3-len(p[3:]))
+    values += [0]*(3*extra);extension += [0]*((L.PARAMETERS-3)*extra)
     irs=[]
     for s in slots:
         if s['type']=='ir':irs.append(list(preset.assets.get(s['id'],(1.,))))
     irs += [[] for _ in range(2-len(irs))]
     values += [len(ir) for ir in irs]
     for ir in irs:values += [bits(v) for v in ir]+[0]*(512-len(ir))
-    if version==2:values += extension
+    if version==6:values += extension
     elif any(extension):raise ValueError('version-1 preset cannot carry extended parameters')
     if len(values)!=words_for(version):raise ValueError('preset word count differs from protocol')
     return values

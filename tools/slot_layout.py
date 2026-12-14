@@ -38,7 +38,8 @@ ROUTE_PAD = ROUTE_SLOT_BYTES - 2 * N
 PW_TYPES, PW_ORDER, PW_ENABLED, PW_BYPASS = 3, 3 + N, 3 + 2 * N, 3 + 3 * N
 PW_PARAMS, PW_TAPS, PW_IR = 3 + 4 * N, 3 + 7 * N, 5 + 7 * N
 PRESET_WORDS = PW_IR + 2 * 512
-EXTENSION_WORDS = 5 * N
+PARAMETERS = 10
+EXTENSION_WORDS = (PARAMETERS - 3) * N
 PRESET_MAX_WORDS = PRESET_WORDS + EXTENSION_WORDS
 COMPACT_WORDS = PW_IR + EXTENSION_WORDS
 # quick preset (quick_preset_wire.h)
@@ -50,7 +51,7 @@ QUICK_MASK_BYTES = (N + 7) // 8
 QUICK_RESERVED_AT = QUICK_MASK_AT + QUICK_MASK_BYTES
 QUICK_SLOTS_AT = QUICK_RESERVED_AT + 1
 QUICK_HEADER = QUICK_SLOTS_AT + 2 * N
-QUICK_MAX = min(QUICK_HEADER + 40 * N, 400)
+QUICK_MAX = min(QUICK_HEADER + 5 * PARAMETERS * N, 400)
 
 
 def quick_order(positions):
@@ -70,12 +71,12 @@ SLOT_LOAD_WORDS = 8 + 2 * N
 SLOT_LOAD_BYTES = 4 + 4 * SLOT_LOAD_WORDS
 CHAIN_REPLY = 3 * N + 10
 # stored preset records and files (preset_store.h)
-RECORD_BYTES = 264 if N == 6 else 40 + 36 * N
-RECORD_REFS = 248 if N == 6 else 32 + 36 * N
+RECORD_BYTES = 264 if N == 6 else 40 + 44 * N
+RECORD_REFS = 248 if N == 6 else 32 + 44 * N
 RECORDS_PER_FILE = 15 if N == 6 else 4032 // RECORD_BYTES
-PRESET_PREFIX = 'pst-' if N == 6 else 'psn-'
+PRESET_PREFIX = 'pst-' if N == 6 else 'psx-'
 IR_SLOTS = 63 if N == 6 else 42
-STORAGE = 2 if N == 6 else 3
+STORAGE = 2 if N == 6 else 4
 
 
 def ctl_of(rec):
@@ -92,7 +93,10 @@ def from_six(w):
     out = w[:3] + w[3:9] + [EMPTY] * extra + w[9:15] + list(range(6, N)) + w[15:21] + [0] * extra
     out += w[21:27] + [0] * extra + w[27:45] + [0] * (3 * extra) + w[45:1071]
     if len(w) > 1071:
-        out += w[1071:1101] + [0] * (5 * extra)
+        out[0] = 6
+        for slot in range(6):
+            out += w[1071+5*slot:1076+5*slot] + [0]*2
+        out += [0] * (7 * extra)
     return out
 
 
@@ -107,5 +111,5 @@ def at(i):
     for start, end, base in ((3, 9, PW_TYPES), (9, 15, PW_ORDER), (15, 21, PW_ENABLED), (21, 27, PW_BYPASS),
                              (27, 45, PW_PARAMS), (45, 47, PW_TAPS), (47, 1071, PW_IR), (1071, 1101, PRESET_WORDS)):
         if start <= i < end:
-            return base + i - start
+            return base + ((i-start)//5)*7 + (i-start)%5 if start == 1071 else base + i - start
     return i

@@ -51,8 +51,8 @@ static uint32_t read_preset_word(const FrostChain *chain,unsigned index)
     index-=FROST_PW_IR;ir=read_ir(chain,index/FROST_IR_MAX);
     return ir && index%FROST_IR_MAX<ir->taps?read_float_bits(ir->coefficients[index%FROST_IR_MAX]):0;
 }
-/* Version-3 compact body (no IR samples): words 0..46 with version 3 and zero
- * taps, then the 30 extended parameter words. */
+/* Current compact body: the slot header, zero IR taps and seven extended
+ * parameter words per slot. No IR samples travel. */
 uint32_t frost_read_compact_word(const FrostChain *chain,unsigned index);
 uint32_t frost_read_compact_word(const FrostChain *chain,unsigned index)
 {

@@ -230,23 +230,34 @@ Review failures instead of ignoring memory overflows. Keep the stage's
 The playable image contains DSP, DSP-data and controller app sections; it
 does not replace user asset/preset storage.
 
-The chain length is `FROST_SLOT_COUNT` in `engine/metadata.h` (9; a host
-harness can build 6 with `-DFROST_SLOT_COUNT=6u`). It sets the wire and
-storage formats; `tools/slot_layout.py` mirrors them for the tools and tests:
+The chain length is `FROST_SLOT_COUNT` in `engine/metadata.h` (9), and
+`FROST_PARAMETERS` is 10. `tools/slot_layout.py` mirrors the wire and storage layouts.
 
-| | Six slots (storage 2) | Nine slots (storage 3) |
-|---|---|---|
-| Preset record | version 1, 264 B, CTL mask byte 27 | version 2: `FP 2 N`, 40 + 36N = 364 B, CTL u16 at 30 |
-| Preset files | `pst-0..pst-3`, 15 records each | `psn-0..psn-5`, 11 records each |
-| Cabinet slots | 63 (`ir-00..ir-20`) | 42 (`ir-00..ir-13`) |
-| Quick-preset frame | 34-B header, up to 274 B | 43-B header, up to 400 B |
+Current storage version **4** uses `psx-0..psx-6`, nine 436-byte preset records
+per file (60 presets total). Record version 3 keeps the name and order header,
+a CTL u16 at 30, nine 44-byte slots (type, enabled, bypass, count, ten float32
+values), two IR references at 428, and a CRC32 at 432. There are still 42
+custom cabinet slots. AMP, cabinet and global settings formats are unchanged.
 
-Nine-slot firmware upgrades six-slot storage once at boot, before the first
-preset loads (`store_migrate_tick` in `firmware/controller/preset_store.h`):
-it erases `ir-14..ir-20`, rebuilds `psn-*` from the `pst-*` records with blocks
-7–9 empty, then erases `pst-*`; a power cut repeats the unfinished step.
-`tools/frost_store.py` and `web/store.js` convert records the same way
-(`tests/test_nine_slot_storage.py` checks all three against each other).
+On first boot the firmware converts six-slot `pst-*` and eight-parameter
+nine-slot `psn-*` presets before loading them. New parameter values use the
+effect's defaults. Each source group is erased only after all of its presets
+have durable replacements; a restart resumes completed groups. Downgrading
+requires restoring an older backup; old firmware cannot read `psx-*` records.
+The website and Python tools read all three record versions and convert for
+the connected pedal. A preset using more than eight parameters is refused
+when importing into older firmware.
+
+Preset transfer body versions 1, 2 and 3 remain readable. Version 6 holds ten
+parameters per slot (seven extension words per slot after the full IR body),
+and version 7 is its compact form without IR samples. With nine slots these
+are 1155 and 131 words. Quick recalls still cap the link payload at 400 bytes
+and fall back to compact transfer when a preset will not fit.
+
+EQ-9 uses effect ID 31 with nine gain bands at 62.5 Hz, 125 Hz, 250 Hz,
+500 Hz, 1 kHz, 2 kHz, 4 kHz, 8 kHz and 16 kHz, followed by LEVEL as
+control 10. Each control spans −15 to +15 dB.
+
 The DIGI/TAPE delay line holds 800 ms (PING 400 ms per hop) in the DSP's LARGE RAM
 with nine slots: the echo paths run at 22,050 Hz, so the line needs half the memory.
 

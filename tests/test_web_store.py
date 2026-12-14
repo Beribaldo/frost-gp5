@@ -12,7 +12,7 @@ import fcm_bank as B
 import fcm_files as F
 from test_fcm import model
 import slot_layout as L
-PST='pst-' if L.N==6 else 'psn-'   # preset files: six-slot pst-N, nine-slot psn-N (web/store.js storageLayout)
+PST='pst-' if L.N==6 else 'psx-'   # preset files: six-slot pst-N, nine-slot psn-N (web/store.js storageLayout)
 @unittest.skipUnless(shutil.which('node'),'Node.js not installed')
 class WebStoreTests(unittest.TestCase):
     @classmethod

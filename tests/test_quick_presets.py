@@ -46,12 +46,12 @@ class QuickPresetTests(unittest.TestCase):
     def test_all_factory_presets_exact_and_no_post_recall_ir_transfer(self):
         c=self.lib;rows=[];rejections=c.qp_rejected()
         for i in range(20):
-            c.qp_reset_trace();ticks=self.load(i);b=(ct.c_uint8*400)();c.qp_record(i,b);record=bytes(b)
+            c.qp_reset_trace();ticks=self.load(i);b=(ct.c_uint8*512)();size=c.qp_record(i,b);record=bytes(b[:size])
             self.assertEqual(c.qp_count(0),1);self.assertEqual(c.qp_count(2),0);self.assertEqual(c.qp_count(3),0)
             self.assertEqual(c.qp_rejected(),rejections)
             self.assertLessEqual(ticks,12)
-            for slot in range(6):
-                o=32+36*slot;t=record[o];self.assertEqual(c.ge_actual_type(slot),t)
+            for slot in range(9):
+                o=32+44*slot;t=record[o];self.assertEqual(c.ge_actual_type(slot),t)
                 self.assertEqual(c.ge_actual_enabled(slot),record[o+1])
                 for p in range(record[o+3]):self.assertEqual(c.ge_raw(slot,p),struct.unpack_from('<I',record,o+4+4*p)[0])
             n=len(self.packet());rows.append(dict(preset=i+1,request_bytes=n,simulated_ticks=ticks,nominal_pacing_idle_max_ms=((n+4+7)//8-1)*3))

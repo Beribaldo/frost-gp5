@@ -10,7 +10,7 @@
 void frost_drive2_reset(FrostDrive2 *s)
 {unsigned i;for(i=0;i<FROST_DRIVE2_STATE;++i)s->z[i]=0.0f;for(i=16;i<FROST_DRIVE2_STATE;i+=2)s->z[i]=D2_UNSET;}
 static inline __attribute__((always_inline)) float d2_out(float y){return frost_rail(y,8.0f);}
-/* Regalia-Mitra peaking section (as CALI EQ / EQ-7): exactly K at the centre,
+/* Regalia-Mitra peaking section (as CALI EQ / EQ-9): exactly K at the centre,
  * unity far away; k1 = -cos(w0), k2 = (1-tan(B/2))/(1+tan(B/2)). */
 static inline __attribute__((always_inline)) float d2_peak(float *st,float x,float k1,float k2,float K)
 {

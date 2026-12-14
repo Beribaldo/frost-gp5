@@ -32,15 +32,15 @@ static void preset_set_word(FrostPreset *p,unsigned index,uint32_t value)
     else if(index<FROST_PW_PARAMS)p->bypass[index-FROST_PW_BYPASS]=(uint8_t)value;
     else if(index<FROST_PW_TAPS)p->parameters[(index-FROST_PW_PARAMS)/3][(index-FROST_PW_PARAMS)%3]=bits.f;
     else if(index<FROST_PW_IR)p->ir_taps[index-FROST_PW_TAPS]=value;
-    else if(p->version==FROST_PRESET_VERSION_COMPACT)
-        p->parameters[(index-FROST_PW_IR)/(FROST_PARAMETERS-3u)][3u+(index-FROST_PW_IR)%(FROST_PARAMETERS-3u)]=bits.f;
+    else if(frost_preset_compact(p->version))
+        p->parameters[(index-FROST_PW_IR)/frost_preset_stride(p->version)][3u+(index-FROST_PW_IR)%frost_preset_stride(p->version)]=bits.f;
     else if(index<FROST_PRESET_WORDS)p->ir_coefficients[(index-FROST_PW_IR)/FROST_PW_IR_SAMPLES][(index-FROST_PW_IR)%FROST_PW_IR_SAMPLES]=bits.f;
-    else p->parameters[(index-FROST_PRESET_WORDS)/(FROST_PARAMETERS-3u)][3u+(index-FROST_PRESET_WORDS)%(FROST_PARAMETERS-3u)]=bits.f;
+    else p->parameters[(index-FROST_PRESET_WORDS)/frost_preset_stride(p->version)][3u+(index-FROST_PRESET_WORDS)%frost_preset_stride(p->version)]=bits.f;
 }
-/* Version 3: no IR samples travel. Bank b of the new preset keeps the IR of
+/* Compact versions 3/5: no IR samples travel. Bank b of the new preset keeps the IR of
  * the b-th IR slot of the live chain (the order capture uses); further banks
  * take the IR workspaces no live IR slot uses, else an identity tap. Then it
- * is an ordinary extended (v2) snapshot. */
+ * is an ordinary extended snapshot. */
 int frost_preset_keep_irs(FrostChain *chain);
 int frost_preset_keep_irs(FrostChain *chain)
 {
@@ -88,7 +88,7 @@ static unsigned preset_apply(FrostPresetTransfer *t,FrostSlotProtocol *s,FrostCh
             for(i=count;i<5;++i)if(v[6+i])return FROST_SLOT_BAD_FRAME;
             for(i=0;i<count;++i)if(v[5]+i>=FROST_PW_TYPES && v[5]+i<FROST_PW_PARAMS && v[6+i]>255)return FROST_SLOT_BAD_VALUE;
         }else{
-            if(op==FROST_PRESET_COMMIT?v[5]!=FROST_PRESET_WORDS && v[5]!=FROST_PRESET_MAX_WORDS && v[5]!=FROST_PRESET_COMPACT_WORDS:v[5]!=0)return FROST_SLOT_BAD_OFFSET;
+            if(op==FROST_PRESET_COMMIT?v[5]!=FROST_PRESET_WORDS && v[5]!=FROST_PRESET_MAX_WORDS && v[5]!=FROST_PRESET_COMPACT_WORDS && v[5]!=frost_preset_words(2u) && v[5]!=frost_preset_words(3u):v[5]!=0)return FROST_SLOT_BAD_OFFSET;
             for(i=op==FROST_PRESET_ABORT?6:7;i<11;++i)if(v[i])return FROST_SLOT_BAD_FRAME;
         }
         /* Commit receipts share identity/collision rules with other writes.
@@ -136,7 +136,10 @@ static unsigned preset_apply(FrostPresetTransfer *t,FrostSlotProtocol *s,FrostCh
     }else if(op==FROST_PRESET_COMMIT){
         if(t->next!=v[5] || v[5]!=frost_preset_words(chain->pending_preset.version))return FROST_SLOT_INCOMPLETE;
         if(v[6]!=t->expected_crc || (t->crc^UINT32_MAX)!=t->expected_crc)return FROST_SLOT_BAD_CHECKSUM;
-        if(chain->pending_preset.version==FROST_PRESET_VERSION_COMPACT && !frost_preset_keep_irs(chain))return FROST_SLOT_BAD_ROUTE;
+        if(frost_preset_compact(chain->pending_preset.version)){
+            if(!frost_preset_keep_irs(chain))return FROST_SLOT_BAD_ROUTE;
+        }else if(chain->pending_preset.version==2u || chain->pending_preset.version==4u)
+            chain->pending_preset.version=FROST_PRESET_VERSION_EXTENDED;
         status=frost_slots_request_preset(s,chain,&chain->pending_preset,v[4]);
         if(status!=FROST_SLOT_ACCEPTED)return status;
         for(i=0;i<7;++i)s->last_write[i]=v[i];

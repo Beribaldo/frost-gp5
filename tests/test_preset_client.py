@@ -143,7 +143,7 @@ class PresetClientTests(unittest.TestCase):
         for t in (13,63,65):self.assertLessEqual(swap(2,t),budget,t)                     # round 2: OBSESS MEGA BLAST block entries (215-221k measured)
         for t in (42,18):self.assertLessEqual(swap(7,t),budget,t)                         # round 2: TAPE fits (207.7k); BBD too since its echo path runs at half rate (2026-12-12)
         self.assertEqual(swap(7,42)-swap(7,17),28200-20100)
-        self.assertLessEqual(swap(3,31),budget)                                           # EQ-7 block entry (222.0k measured)
+        self.assertGreater(swap(3,31),budget)                                             # EQ-9: conservative nine-band estimate
         self.assertLessEqual(swap(8,19,2),budget)                                         # PLATE fits
     def test_space_mode_edit_is_refused_when_the_chain_would_not_fit(self):
         """beta.10: SPACE MODE costs 61-106k cycles (measured while playing). On a

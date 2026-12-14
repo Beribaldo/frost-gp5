@@ -95,7 +95,7 @@ FROST_WRAP_OVL(pog,octave,frost_octave_sample,frost_octave_reset,FROST_POG)
 FROST_WRAP_OVL(drop,drop,frost_drop_sample,frost_drop_reset,FROST_DROP)
 FROST_WRAP_OVL(dynacomp,dynacomp,frost_dynacomp_sample,frost_dynacomp_reset,FROST_DYNACOMP)
 FROST_WRAP_OVL(compplus,compplus,frost_compplus_sample,frost_compplus_reset,FROST_COMPPLUS)
-FROST_WRAP_OVL(ge7,ge7,frost_ge7_sample,frost_ge7_reset,FROST_GE7)
+FROST_WRAP_OVL(ge9,ge9,frost_ge9_sample,frost_ge9_reset,FROST_GE9)
 FROST_WRAP_OVL(ns2,ns2,frost_ns2_sample,frost_ns2_reset,FROST_NS2)
 /* EXPERIMENTAL AMP (FCM). External wrappers (never static: boot-region rule).
  * Settled blocks use the block entry (no latency) via fcm_settled below. */
@@ -578,7 +578,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_POG,"OCTAVE",0,FROST_LIB_POG,0,pog,sizeof(FrostOctave),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_DYNACOMP,"SQUASH",0,FROST_LIB_DYNACOMP,0,dynacomp,sizeof(FrostDynaComp),0),
     FROST_LIB_ENTRY(FROST_COMPPLUS,"BLEND",0,FROST_LIB_COMPPLUS,0,compplus,sizeof(FrostCompPlus),0),
-    FROST_LIB_ENTRY(FROST_GE7,"EQ-7",0,FROST_LIB_GE7,0,ge7,sizeof(FrostGE7),0),
+    FROST_LIB_ENTRY(FROST_GE9,"EQ-9",0,FROST_LIB_GE9,0,ge9,sizeof(FrostGE9),0),
     FROST_LIB_ENTRY(FROST_NS2,"NOISE",0,FROST_LIB_NS2,0,ns2,sizeof(FrostNS2),0),
     {FROST_DSP_NAME("AMP"),FROST_LIB_COUNT(FROST_LIB_FCM),frost_params_FROST_FCM,sizeof(FrostFcm),sizeof(FrostModulation),frost_fcm_state_reset,frost_fcm_state_sample},
     FROST_LIB_ENTRY(FROST_DROP,"DROP",0,FROST_LIB_DROP,0,drop,sizeof(FrostDropTune),sizeof(FrostModulation)),
@@ -1032,7 +1032,7 @@ FROST_NOINLINE FROST_HOT unsigned frost_fcm_ramped(FrostInstance *s,const FrostE
  * most effects took the per-sample path: instance_step from flash and the
  * kernel through its wrapper, every sample. RV-6 even rebuilt its whole
  * set-up per sample. Measured in the emulator on the heavy chain: RV-6 edits
- * +50..70%, GE-7 +13%, OCD +6%, which is the editing overload on the pedal.
+ * +50..70%, GE-9 +13%, OCD +6%, which is the editing overload on the pedal.
  * Here the smoothing recurrences run per sample exactly as instance_step's
  * (same end state), the wet ramp stays per sample, and the kernel runs with
  * the chunk's end parameters: the RV-6 block kernel, the resident overlay
@@ -1348,7 +1348,7 @@ FROST_HOT FROST_CORE FROST_AUDIO_RAM unsigned frost_instance_process(FrostInstan
             if(frost_amphead_block_kernel)return fcm_settled(s,x,count,wet,frost_amphead_block_kernel);break;
         case FROST_SL100:if(frost_sl100_block_kernel)return fcm_settled(s,x,count,wet,frost_sl100_block_kernel);break;   /* beta.14 */
         /* 9-slot work: CHORUS settles through its block entry (bit-identical); overlay
-         * types with a block entry (TS, DIGI, GE-7, drives) through frost_ovl_block. */
+         * types with a block entry (TS, DIGI, GE-9, drives) through frost_ovl_block. */
         case FROST_CHORUS:return fcm_settled(s,x,count,wet,frost_chorus_block);
         default:
 #ifdef FROST_OVERLAYS

@@ -1,30 +1,30 @@
 // Demo mode (index.html?demo): an in-memory stand-in for store.js's Store, so the preset header, the
-// preset list, Save and Compare can be tried without a pedal. Presets are real nine-slot (version 2) records
+// preset list, Save and Compare can be tried without a pedal. Presets are real nine-slot (version 3) records
 // (the layout store.js describes), kept in this page's memory only: nothing here reaches a pedal
 // or any storage, and a reload starts again from the seed below.
-import { crc32 } from './pedal.js?v=1.15.0';
-import { PRESETS, checkPreset, presetName, renamePreset, recordSlots } from './store.js?v=1.15.0';
+import { crc32 } from './pedal.js?v=1.17.0';
+import { PRESETS, checkPreset, presetName, renamePreset, recordSlots, recordStride } from './store.js?v=1.17.0';
 
 const EMPTY = 255, IR = 3, SLOTS = 9;   // the demo is a nine-slot pedal (sim.js): blocks 7 to 9 start empty
 const b64enc = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
 
 /**
  * A preset record from a chain of N blocks (6, or 7 to 9): chain = { types[N], enabled[N], values[N][], order[N]
- * (order[position] = slot), cabs[N] (CAB number per IR block, 0 = built in) }. Block i sits at 32 + 36 * i (type,
+ * (order[position] = slot), cabs[N] (CAB number per IR block, 0 = built in) }. Block i sits at 32 + 44 * i (type,
  * enabled, -, count, float32 parameters), the order at 21... Six blocks make a version-1 record (264 bytes, the first
- * two IR blocks' cabinets at 248 / 250); more make a version-2 record (40 + 36N bytes, N at 3, cabinets at 32 + 36N).
+ * two IR blocks' cabinets at 248 / 250); more make a version-3 record (40 + 44N bytes, N at 3, cabinets at 32 + 44N).
  */
 export function buildPresetRecord(name, chain) {
-  const n = chain.types.length, v2 = n > 6, size = v2 ? 40 + 36 * n : 264, refs = v2 ? 32 + 36 * n : 248;
+  const n = chain.types.length, v2 = n > 6, stride = v2 ? 44 : 36, size = v2 ? 40 + stride * n : 264, refs = v2 ? 32 + stride * n : 248;
   const r = new Uint8Array(size), dv = new DataView(r.buffer);
-  r[0] = 0x46; r[1] = 0x50; r[2] = v2 ? 2 : 1; r[3] = v2 ? n : 0;
+  r[0] = 0x46; r[1] = 0x50; r[2] = v2 ? 3 : 1; r[3] = v2 ? n : 0;
   r.set(new TextEncoder().encode(String(name).replace(/[^\x20-\x7e]/g, '?')).subarray(0, 16), 4);
   r[20] = n;
   for (let k = 0; k < n; k++) r[21 + k] = chain.order[k];
   dv.setUint16(refs, 0xffff, true); dv.setUint16(refs + 2, 0xffff, true);
   let ir = 0;
   for (let i = 0; i < n; i++) {
-    const o = 32 + 36 * i, v = (chain.values[i] || []).slice(0, 8);
+    const o = 32 + stride * i, v = (chain.values[i] || []).slice(0, (stride - 4) / 4);
     r[o] = chain.types[i]; r[o + 1] = chain.enabled[i] ? 1 : 0; r[o + 3] = v.length;
     v.forEach((x, k) => dv.setFloat32(o + 4 + 4 * k, x, true));
     if (chain.types[i] === IR && ir < 2) { const cab = chain.cabs?.[i] || 0; dv.setUint16(refs + 2 * ir++, cab ? cab - 1 : 0xffff, true); }
@@ -36,14 +36,15 @@ export function buildPresetRecord(name, chain) {
  * to integers (the demo writes human values); { floats: true } keeps the stored float32 (a pedal's DSP units). */
 export function readPresetRecord(rec, { floats = false } = {}) {
   checkPreset(rec);
-  const n = recordSlots(rec), refs = n > 6 ? 32 + 36 * n : 248, irSlots = n > 6 ? 42 : 63;
+  const n = recordSlots(rec), stride = recordStride(rec), refs = n > 6 ? 32 + stride * n : 248, irSlots = n > 6 ? 42 : 63;
   const dv = new DataView(rec.buffer, rec.byteOffset, rec.length), out = { name: presetName(rec), types: [], enabled: [], values: [], order: [], cabs: [] };
   for (let k = 0; k < n; k++) out.order.push(rec[21 + k]);
   let ir = 0;
   for (let i = 0; i < n; i++) {
-    const o = 32 + 36 * i, c = Math.min(8, rec[o + 3]);
+    const o = 32 + stride * i, c = Math.min((stride - 4) / 4, rec[o + 3]);
     out.types.push(rec[o]); out.enabled.push(rec[o + 1] ? 1 : 0);
-    out.values.push(Array.from({ length: c }, (_, k) => floats ? dv.getFloat32(o + 4 + 4 * k, true) : Math.round(dv.getFloat32(o + 4 + 4 * k, true))));
+    const values = Array.from({ length: c }, (_, k) => dv.getFloat32(o + 4 + 4 * k, true));
+    out.values.push(floats ? values : values.map(Math.round));
     let cab = 0;
     if (rec[o] === IR && ir < 2) { const ref = dv.getUint16(refs + 2 * ir++, true); cab = ref < irSlots ? ref + 1 : 0; }
     out.cabs.push(cab);

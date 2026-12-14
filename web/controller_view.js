@@ -3,10 +3,10 @@
 // any effect, presets, raw MIDI), write it into the controller (it keeps the setup when plugged straight into the GP-5
 // by its USB HOST port), watch each press light its switch and, while both are on this computer, pass the presses on
 // to the GP-5.
-import { CHOC, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.15.0';
-import { loadCatalog, formatValue } from './live.js?v=1.15.0';
-import { Tour } from './tour.js?v=1.15.0';
-import { keepName } from './i18n.js?v=1.15.0';
+import { CHOC, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.17.0';
+import { loadCatalog, formatValue } from './live.js?v=1.17.0';
+import { Tour } from './tour.js?v=1.17.0';
+import { keepName } from './i18n.js?v=1.17.0';
 
 // Pairs offered on this page (p: footswitches p and p+1 together). The Chocolate Plus keeps A+B and C+D for itself (its
 // E and F keys, which change its group) and sends nothing for them, so only B+C reaches Frost.
@@ -635,22 +635,22 @@ export class ControllerView {
   // ---- field widgets ----
   blockSelect(cur, onchange) { return select(Array.from({ length: this.blockCount }, (_, k) => [k + 1, this.blockName(k + 1)]), cur, v => onchange(Number(v))); }
   knobSelect(block, cur, onchange) {
-    const e = this.effect(block), n = e && !e.empty && e.params ? e.params.length : 8;
+    const e = this.effect(block), n = e && !e.empty && e.params ? e.params.length : 10;
     return select(Array.from({ length: n }, (_, k) => [k + 1, e?.params?.[k] ? `${k + 1} · ${e.params[k].name}` : `Control ${k + 1}`]), Math.min(cur, n), v => onchange(Number(v)));
   }
   valueInput(block, knob, value, onchange) {
     const p = this.control(block, knob);
     if (p?.labels) {
-      const n = p.labels.length, k = Math.round(value * (n - 1) / 127);
+      const n = p.labels.length, k = pedalValue(p, value);
       return select(p.labels.map((l, j) => [choiceValue(j, n), l]), choiceValue(Math.min(k, n - 1), n), v => onchange(Number(v)));
     }
     const box = el('span', 'ctlvalue'), range = el('input'), out = el('output', '', this.valueText(block, knob, value));
-    range.type = 'range'; range.min = 0; range.max = 127; range.value = value;
+    range.type = 'range'; range.min = p && usesRawValues(p) ? p.min : 0; range.max = p && usesRawValues(p) ? p.max : 127; range.value = value;
     range.oninput = () => { out.textContent = this.valueText(block, knob, Number(range.value)); };
     range.onchange = () => onchange(Number(range.value));
     box.append(range, out); return box;
   }
-  /** A scene reaches blocks 1-6 (CC 89) or blocks 7-9 (CC 118); the other group keeps its state. */
+  /** A scene reaches blocks 1-6 (CC 108) or blocks 7-9 (CC 109); the other group keeps its state. */
   sceneGroup(upper, onchange) { return select([['0', '1 to 6'], ['1', '7 to 9']], upper ? '1' : '0', v => onchange(v === '1')); }
   sceneBoxes(blocks, upper, onchange) {
     const box = el('span', 'ctlscene'), group = upper ? [7, 8, 9] : [1, 2, 3, 4, 5, 6];

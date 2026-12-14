@@ -10,65 +10,31 @@ wireless control, not Bluetooth audio; firmware installation remains USB-only.
 See [Build Firmware](Build%20Firmware.md) for the profile and qualification status.
 You can use these instructions in a controller editor without typing raw MIDI bytes.
 
-Start here: [COMP+ LEVEL example](#example-set-comp-level-to-10) ·
+Start here: [Global bypass](#global-bypass) ·
 [Switch effects on/off](#switch-an-effect-on-or-off) ·
-[Find a parameter CC](#find-the-cc-number-for-a-control) ·
+[Setting a block parameter](#setting-a-block-parameter) ·
 [Choose the MIDI value](#choose-the-midi-value) ·
 [All effect controls](#effect-control-lookup) ·
 [Connect your controller](#connect-a-controller).
 
-## The three settings you enter
+## Global bypass
 
-For most actions, choose **CC / Control Change** in your controller editor,
-then fill in these fields:
+Use **CC 0**, channel **1**, to bypass the whole effect chain:
 
-| Controller field | What it means | Example |
+| Action | CC number | MIDI value |
 |---|---|---|
-| Channel | Which MIDI channel Frost listens to | **1** |
-| CC number / Controller number | Which switch or effect control to change | **33** = block 1, second control |
-| Value / CC value | Where to set that control, from 0 to 127 | **13** = LEVEL 10 for COMP+ |
+| Global bypass ON (dry sound) | **0** | **127** |
+| Global bypass OFF (processed sound) | **0** | **0** |
 
-**CC number chooses the control. MIDI value sets that control.**
-The MIDI value is often different from the number shown on the pedal.
-For example, LEVEL 10 needs MIDI value 13, not MIDI value 10.
-All numbers in the setup tables are **decimal**, as used by most controller editors.
+Global bypass crossfades the processed output to the dry input. It keeps
+each block's on/off state and IR transport running; turning it off restores
+the processed sound. It remains active across preset changes until turned
+off or the pedal restarts, and is not stored in presets.
 
-### Example: set COMP+ LEVEL to 10
-
-This example assumes **COMP+ is the first block in your chain**, reading
-left to right on the website or following the signal arrows on the pedal.
-
-1. Choose a controller button and set its message type to **CC / Control Change**.
-2. Set **Channel = 1**.
-3. Set **CC number = 33**.
-4. Set **Value = 13**.
-5. Send the message. COMP+ **LEVEL should show 10** on the pedal/website.
-   If you want to keep the edit, save the preset on the pedal.
-
-Copy these settings:
-
-| Message type | Channel | CC number | MIDI value | Pedal result |
-|---|---|---|---|---|
-| **CC** | **1** | **33** | **13** | **COMP+ LEVEL = 10**, when COMP+ is in block 1 |
-
-COMP+ controls are **1 SUSTAIN, 2 LEVEL, 3 BLEND, 4 TONE, 5 PICKUP**.
-LEVEL is its second control. The CC number changes if COMP+ moves:
-
-| COMP+ position in chain | LEVEL CC number | MIDI value for LEVEL 10 |
-|---|---|---|
-| Block 1 | **33** | **13** |
-| Block 2 | **41** | **13** |
-| Block 3 | **49** | **13** |
-| Block 4 | **57** | **13** |
-| Block 5 | **65** | **13** |
-| Block 6 | **73** | **13** |
-| Block 7 | **103** | **13** |
-| Block 8 | **111** | **13** |
-| Block 9 | **13** | **13** |
-
-There is no permanent “COMP+ CC number.” MIDI addresses the **block position**
-and the **control within that block**. A different preset can put a different
-sound in the same position, so check the chain for each preset.
+Input gain, global output EQ, master output controls and safety mutes still
+apply. Software bypass consumes the chain's normal DSP budget and does not
+recover a DSP overload or numeric fault. See the
+[User Guide troubleshooting table](User%20Guide.md#troubleshooting) for fault recovery.
 
 ## Switch an effect on or off
 
@@ -77,19 +43,18 @@ change LEVEL, MIX or any other control.
 
 | Block position | CC number | MIDI value to turn OFF | MIDI value to turn ON |
 |---|---|---|---|
-| 1 | **20** | **0** | **127** |
-| 2 | **21** | **0** | **127** |
-| 3 | **22** | **0** | **127** |
-| 4 | **23** | **0** | **127** |
-| 5 | **24** | **0** | **127** |
-| 6 | **25** | **0** | **127** |
-| 7 | **26** | **0** | **127** |
-| 8 | **27** | **0** | **127** |
-| 9 | **28** | **0** | **127** |
+| 1 | **1** | **0** | **127** |
+| 2 | **2** | **0** | **127** |
+| 3 | **3** | **0** | **127** |
+| 4 | **4** | **0** | **127** |
+| 5 | **5** | **0** | **127** |
+| 6 | **6** | **0** | **127** |
+| 7 | **7** | **0** | **127** |
+| 8 | **8** | **0** | **127** |
+| 9 | **9** | **0** | **127** |
 
-Example: COMP+ in block 1 → **CC 20, value 127** turns it on.
-**CC 20, value 0** turns it off. **CC 33, value 13** changes its LEVEL to 10.
-These are separate actions.
+Example: DELAY in block 1 → **CC 1, value 127** turns it on.
+**CC 1, value 0** turns it off.
 
 For one button that alternates on/off, select your controller's **toggle**
 mode and configure alternating values **127 and 0**. Sending 127 repeatedly
@@ -97,112 +62,105 @@ keeps the effect on; Frost does not invert the state with each message.
 Values 0–63 mean off and 64–127 mean on, but using 0/127 is simplest.
 Empty blocks cannot be enabled.
 
-## Find the CC number for a control
+## Setting a block parameter
 
-1. Find the effect's **block position**, 1–9.
-2. Find the control's **number in that effect**, using the
-   [effect control lookup](#effect-control-lookup) below. The website's inspector
-   also shows the controls in this order.
-3. Look across the block's row to that control's column. That is the **CC number**.
-4. Choose the **MIDI value** using the next section.
+Send **CC / Control Change** on **channel 1**. The CC number selects a
+parameter by the block's position in the chain and the control's 0-based index.
 
-| Block position | Control 1 | Control 2 | Control 3 | Control 4 | Control 5 | Control 6 | Control 7 | Control 8 |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 |
-| 2 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 |
-| 3 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 |
-| 4 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 |
-| 5 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 |
-| 6 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 |
-| 7 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 |
-| 8 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 |
-| 9 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 |
+The **block number** determines the CC range: block 1 uses the **10s**,
+block 2 uses the **20s**, and so on through block 9 in the **90s**.
+Add the control's **0-based index**, counting from left to right:
+first control = **0**, second = **1**, third = **2**, up to tenth = **9**.
 
-Blocks 7–9 could not continue after CC 79 (CC 80 and up are already used), so
-they have their own numbers: block 9 starts at CC 12.
+**CC = block number × 10 + control index**
 
-Example: DELAY is in **block 5** and MIX is **control 3**.
-Row 5, control 3 gives **CC 66**. To set MIX to 25, send **value 32**.
+For example:
 
-Moving a block changes its CC assignments. The extra IR **CAB file selector**
-is not one of these controls; IR's only parameter here is VOL. TYPE, POSITION,
-REMOVE, PRESETS and other menu actions are not effect parameters.
+- **DELAY is block 2**, so its parameter CCs are in the **20s**.
+- **MIX is the third control from the left**, so its 0-based index is **2**.
+- The final CC is **20 + 2 = 22**.
+
+Send **CC 22, value 25** to set MIX to **25**. Save the preset on the pedal
+to keep the change. Moving a block changes its CC numbers.
+
+The [effect control lookup](#effect-control-lookup) lists controls in order;
+subtract 1 from a listed control number to get its index. In the table below,
+use the parameter's row (Param 1 is the first control) and the block's column:
+
+| Parameter | Block 1 | Block 2 | Block 3 | Block 4 | Block 5 | Block 6 | Block 7 | Block 8 | Block 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Param 1 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 |
+| Param 2 | 11 | 21 | 31 | 41 | 51 | 61 | 71 | 81 | 91 |
+| Param 3 | 12 | 22 | 32 | 42 | 52 | 62 | 72 | 82 | 92 |
+| Param 4 | 13 | 23 | 33 | 43 | 53 | 63 | 73 | 83 | 93 |
+| Param 5 | 14 | 24 | 34 | 44 | 54 | 64 | 74 | 84 | 94 |
+| Param 6 | 15 | 25 | 35 | 45 | 55 | 65 | 75 | 85 | 95 |
+| Param 7 | 16 | 26 | 36 | 46 | 56 | 66 | 76 | 86 | 96 |
+| Param 8 | 17 | 27 | 37 | 47 | 57 | 67 | 77 | 87 | 97 |
+| Param 9 | 18 | 28 | 38 | 48 | 58 | 68 | 78 | 88 | 98 |
+| Param 10 | 19 | 29 | 39 | 49 | 59 | 69 | 79 | 89 | 99 |
+
+For control ranges within 0–127, send the desired value directly. Signed
+and larger ranges use scaling; [Choose the MIDI value](#choose-the-midi-value)
+explains how.
+
+The IR **CAB file selector**, TYPE, POSITION, REMOVE, PRESETS and other
+menu actions are not effect parameters.
 
 ## Choose the MIDI value
 
-### Controls with a 0–100 range
+### Direct values for ranges within 0–127
 
-Use this table for controls such as COMP+ LEVEL, delay MIX and IR VOL **when
-that control's displayed range is 0–100**. It is not a conversion table for
-milliseconds, Hz, dB ranges or named choices.
+For a parameter whose entire **control-integer range** is within 0–127, the
+MIDI value is that control integer. LEVEL 50 is value **50**; MIX 25 is **25**.
+Values below the minimum clamp to the minimum, and values above the maximum
+clamp to the maximum. LEVEL 127 therefore sets LEVEL **100**, and BITS 0 sets
+BITS **2**. Values are rounded to the control's supported steps.
 
-| Desired number on the pedal | MIDI value to enter |
-|---|---|
-| 0 | **0** |
-| 5 | **6** |
-| 10 | **13** |
-| 20 | **25** |
-| 25 | **32** |
-| 30 | **38** |
-| 40 | **51** |
-| 50 | **64** |
-| 60 | **76** |
-| 70 | **89** |
-| 75 | **95** |
-| 80 | **102** |
-| 90 | **114** |
-| 100 | **127** |
-
-For other 0–100 values, multiply the desired number by **127 ÷ 100** and round
-to the nearest whole number. Example: LEVEL 10 → 10 × 127 ÷ 100 = 12.7 → **13**.
-This table's results assume normal one-unit steps.
+Fractional controls use the pedal's scaled control integers: a RATIO stored
+with scale 10 uses **15** for 1.5. Eligibility is based on those integers,
+not just the displayed maximum. A RATE whose integers run from 5 to 500 uses
+scaling even though the display shows 0.05–5.00 Hz.
 
 ### Named choices, such as MODE or PICKUP
 
-Use the order shown in the effect lookup. Pick one MIDI value from the row
-matching the number of choices:
-
-| Number of choices | MIDI values, in choice order |
-|---|---|
-| 2 | **0**, **127** |
-| 3 | **0**, **64**, **127** |
-| 4 | **0**, **42**, **85**, **127** |
-| 5 | **0**, **32**, **64**, **95**, **127** |
-| 6 | **0**, **25**, **51**, **76**, **102**, **127** |
+Send the zero-based choice index: **0** for the first choice, **1** for the
+second, **2** for the third, and so on. Values above the last choice select
+that last choice.
 
 Example: SPACE MODE choices are ROOM, HALL, PLATE, MOD.
-PLATE is the third of four choices → **MIDI value 85**.
-With SPACE in block 6, MODE is control 4 → **CC 75, value 85**.
-For COMP+ PICKUP, **0 = SINGLE**, **127 = HUMBKR**.
+PLATE is the third choice → **MIDI value 2**.
+With SPACE in block 6, MODE is control 4 → **CC 63, value 2**.
 
-### Time, frequency and other ranges
+### Signed and larger ranges
 
-MIDI **0** sets the control's minimum; **127** sets its maximum. The range is
-listed in the effect lookup below. Intermediate values are spread across that
-range and rounded to the effect's supported steps. A frequency shown as 1.00 Hz
-is not MIDI value 1 or MIDI value 100.
+Parameters with a negative minimum or a control-integer maximum above 127
+scale MIDI **0–127** across their whole range: 0 sets the minimum,
+127 sets the maximum. Intermediate values round to supported steps.
+This includes signed EQ gains and most time/frequency controls.
 
-There are only 128 MIDI positions, so some exact pedal values cannot be reached.
+There are only 128 MIDI positions, so some exact values cannot be reached.
 For an exact value that MIDI cannot select, use the website or the pedal.
 For delay timing, [tap tempo](#tap-tempo-and-midi-clock) is often easier.
 
 ### Ready-to-enter examples
 
 Every row uses **CC / Control Change, channel 1**. These examples depend on
-the named effect being in the stated block.
+the named effect being in the stated block. Param position counts from 1, left to right.
 
-| What you want | Effect position | CC number | MIDI value | Result on pedal |
-|---|---|---|---|---|
-| COMP+ LEVEL 10 | Block 1 | **33** | **13** | LEVEL **10** |
-| COMP+ LEVEL 50 | Block 1 | **33** | **64** | LEVEL **50** |
-| COMP+ BLEND 70 | Block 1 | **34** | **89** | BLEND **70** |
-| COMP+ PICKUP humbucker | Block 1 | **36** | **127** | PICKUP **HUMBKR** |
-| DELAY MIX 25 | Block 5 | **66** | **32** | MIX **25** |
-| DIGI feedback 30 | Block 5 | **65** | **38** | F.BACK **30** |
-| DIGI time about 400 ms | Block 5 | **66** | **66** | TIME **398 ms** (nearest selectable value) |
-| IR VOL 80 | Block 4 | **56** | **102** | VOL **80** |
-| CHORUS rate 1.00 Hz | Block 6 | **72** | **24** | RATE **1.00 Hz** |
-| SPACE mode Plate | Block 6 | **75** | **64** | MODE **PLATE** |
+CC = block position × 10 + param position − 1.
+
+| What you want | Block position | Param position | CC number | MIDI value | Result on pedal |
+|---|---|---|---|---|---|
+| DELAY MIX 25 | 1 | 3 | **12** | **25** | MIX **25** |
+| DELAY MIX 50 | 1 | 3 | **12** | **50** | MIX **50** |
+| DELAY REPEAT 70 | 1 | 2 | **11** | **70** | REPEAT **70** |
+| DELAY MIX 25 | 5 | 3 | **52** | **25** | MIX **25** |
+| DIGI feedback 30 | 5 | 2 | **51** | **30** | F.BACK **30** |
+| DIGI time about 400 ms | 5 | 3 | **52** | **62** | TIME **398 ms** (nearest selectable value) |
+| IR VOL 80 | 4 | 1 | **40** | **80** | VOL **80** |
+| CHORUS rate 1.00 Hz | 6 | 1 | **60** | **24** | RATE **1.00 Hz** |
+| SPACE mode Plate | 6 | 4 | **63** | **2** | MODE **PLATE** |
 
 ## Load a preset
 
@@ -227,8 +185,8 @@ While a custom IR is loading, a new Program Change queues the latest selected
 preset and cancels obsolete upload work at a safe boundary. Changed IRs still
 take time to load, and preset changes include a silent gap with no tail spillover.
 
-For navigation buttons, use **CC 87, value 127** for the next stored preset,
-or **CC 88, value 127** for the previous one. Navigation skips empty positions
+For navigation buttons, use **CC 106, value 127** for the next stored preset,
+or **CC 107, value 127** for the previous one. Navigation skips empty positions
 and wraps at the end. A value of 0 on button release does nothing.
 
 ## Other performance buttons
@@ -237,56 +195,55 @@ Choose **CC**, channel **1**:
 
 | Button / action | CC number | MIDI value to enter |
 |---|---|---|
-| Tap tempo | **85** | **127** once per tap |
-| Tuner ON | **86** | **127** |
-| Tuner OFF | **86** | **0** |
-| Next stored preset | **87** | **127** |
-| Previous stored preset | **88** | **127** |
-| Scene (several blocks together) | **89** (blocks 1–6), **118** (blocks 7–9) | See the scene table below |
-| Global bypass ON (dry sound) | **90** | **127** |
-| Global bypass OFF (processed sound) | **90** | **0** |
-| Follow incoming MIDI Clock | **91** | **127** |
-| Stop following MIDI Clock | **91** | **0** |
-| Footswitch tap tempo ON | **92** | **127** |
-| Footswitch tap tempo OFF | **92** | **0** |
-| Tap note 1/4 / dotted 1/8 / 1/8 | **93** | **0** / **1** / **2** |
-| Footswitch tap target SELECTED | **94** | **0** |
-| Footswitch tap target GLOBAL | **94** | **127** |
+| Overall volume | **100** | **0–127** |
+| Expression | **101** | **0–127**, scaled across the target range |
+| Expression block | **102** | **0–8**, zero-based chain position |
+| Expression parameter | **103** | **0–9**, zero-based parameter index |
+| Tap tempo | **104** | **127** once per tap |
+| Tuner | **105** | **0** OFF / **127** ON |
+| Next stored preset | **106** | **127** |
+| Previous stored preset | **107** | **127** |
+| Scene: blocks 1–6 | **108** | [See the scene table below](#scenes) |
+| Scene: blocks 7–9 | **109** | [See the scene table below](#scenes) |
+| Follow incoming MIDI Clock | **110** | **0** OFF / **127** ON |
+| Footswitch tap tempo | **111** | **0** OFF / **127** ON |
+| Tap note 1/4 / dotted 1/8 / 1/8 | **112** | **0** / **1** / **2** |
+| Footswitch tap target | **113** | **0** SELECTED / **127** GLOBAL |
+| Utility CC range | **100–127** | Assigned actions as listed above |
+| Unassigned utilities | **114–127** | Ignored |
 
-Set toggle buttons such as tuner and bypass to alternate **127 / 0**.
+Set tuner toggle buttons to alternate **127 / 0**.
 Set tap tempo and preset-navigation buttons to send **127 on press** and
 nothing, or **0**, on release.
 
 ## Assign an expression pedal
 
-The simplest assignment is to send the parameter's own CC directly. For a
-delay in block 5, assign your expression pedal to CC 66 to sweep its MIX.
-For overall volume, use CC 7; it multiplies the physical volume/global output
-level and does not increase either setting.
+For full pedal travel, select a target with **CC 102** (zero-based block index)
+and **CC 103** (zero-based parameter index), then send **CC 101** from the pedal.
+CC 101 always scales 0–127 across the target's full range, including controls
+that use raw values through their direct CCs. The target remains until
+reassigned or restarted and follows chain position across patch changes.
+Until a target is assigned, expression controls input volume while no WAH
+with EXP ON is switched on. See [Expression pedal as input volume](#expression-pedal-as-input-volume).
 
-Example: sweep **COMP+ LEVEL in block 1** with your expression pedal:
+Example: sweep **DELAY MIX in block 1**: send **CC 102 = 0**, **CC 103 = 2**,
+then configure the expression pedal for **CC 101**, heel **0**, toe **127**.
+MIX sweeps 0–100 across the full travel. For a smaller MIX 10–80 sweep,
+set the controller's MIDI limits to **13–102**.
 
-| Expression setting | Enter |
-|---|---|
-| Message type | **CC** |
-| Channel | **1** |
-| CC number | **33** |
-| Minimum MIDI value (heel) | **0** |
-| Maximum MIDI value (toe) | **127** |
+Alternatively send the parameter's own CC. For DELAY MIX in block 1, **CC 12** accepts
+0–100 directly, so configure heel **0**, toe **100**; values 101–127 remain
+at MIX 100. A smaller MIX 10–80 sweep uses MIDI **10–80** on this direct CC.
+For DELAY MIX in block 5, use **CC 52** with the same direct 0–100 range.
+Moving a block changes its direct parameter CC.
 
-This sweeps LEVEL from **0 to 100**. For a smaller sweep from LEVEL **10 to 80**,
-use MIDI minimum **13** and maximum **102** instead. Moving COMP+ to another
-block also changes this expression assignment's CC number.
-
-Alternatively send **CC 80 = 4**, **CC 81 = 2**, then sweep **CC 11**. This
-selects block 5, parameter 3. That target remains until reassigned or restarted;
-it follows chain position across patch changes, not an effect name. While no
-WAH is switched on, CC 11 drives that target instead of the input volume.
+**CC 100** sets overall volume from **0–127**: 0 mutes, and 127 gives the
+full level set by the physical volume control and global output level.
 Expression routing and volume are volatile and are not stored in presets.
 
 ### Expression pedal as input volume
 
-By default, **CC 11** is an input volume pedal: heel (0) is silent and toe
+By default, **CC 101** is an input volume pedal: heel (0) is silent and toe
 (127) is full volume, with an audio-style taper (half travel is about −12 dB).
 It acts at the input, ahead of the whole chain, so it cleans up drives and
 amps like a guitar's volume knob, and delay and reverb tails keep ringing
@@ -298,18 +255,18 @@ While a **WAH** block with **EXP ON** is switched on, the pedal drives the
 WAH instead and the input volume returns to full. Switch the WAH off and the
 volume follows the pedal again from where it rests, so rock the pedal toward
 the toe before switching the WAH off if you want full volume straight away.
-Sending CC 80 or CC 81 (above) replaces the input volume with that target
-until restart. CC 7 is a separate overall output volume.
+Sending CC 102 or CC 103 (above) replaces the input volume with that target
+until restart. CC 100 is a separate overall output volume.
 
 ### Expression pedal and WAH
 
-A **WAH** block with **EXP ON** (the default) takes **CC 11** directly: heel
+A **WAH** block with **EXP ON** (the default) takes **CC 101** directly: heel
 (value 0) is about 350 Hz, toe (127) about 2.2 kHz, whichever block the WAH
 is in, while that WAH is switched on. Each new pedal value is reached in a straight glide lasting about as
 long as the gap since the previous one (5 to 40 ms), so a pedal that sends
 128 steps sweeps smoothly instead of stepping. A pedal flickering between two
 neighbouring values at rest is ignored. While a WAH with EXP ON is switched
-on, CC 11 goes only to it, not to the input volume or the CC 80/81 target. A
+on, CC 101 goes only to it, not to the input volume or the CC 102/81 target. A
 switched-off WAH keeps tracking the pedal, so it starts where your foot is
 when you switch it on. Until the pedal first moves after start-up,
 and with **EXP OFF**, the WAH stays where its **PEDAL** control is set (a fixed
@@ -321,7 +278,7 @@ not as a parameter write, so sweeping it costs almost nothing even on a full
 chain.
 
 **M-VAVE Chocolate Plus:** plug the expression pedal into the Chocolate Plus
-EXP jack and set the expression output to **CC 11** on **channel 1**, heel
+EXP jack and set the expression output to **CC 101** on **channel 1**, heel
 0 and toe 127, in the maker's CubeSuite app. If the WAH does not move at all,
 reverse the expression **polarity** in CubeSuite: pedals are wired either way, and
 a pedal wired the other way sends nothing until the polarity matches. The Frost website's Controller
@@ -334,7 +291,7 @@ MIDI tap tempo is the **global tap tempo**: it always sets every tempo effect
 in the chain, whatever the pedal's TAP TARGET is, and it works with the
 footswitch TAP TEMPO setting ON or OFF.
 
-Tap at least twice, 200–2,000 ms apart (30–300 BPM). Each high CC 85 message
+Tap at least twice, 200–2,000 ms apart (30–300 BPM). Each high CC 104 message
 is one tap; configure one message per press, with no extra high message on
 release. A gap longer than two seconds starts a new tap pair.
 
@@ -350,47 +307,47 @@ The tap tempo settings can also be changed from a controller:
 
 | Setting | CC | MIDI value |
 |---|---|---|
-| Footswitch TAP TEMPO | **92** | **0–63** OFF, **64–127** ON |
-| TAP NOTE | **93** | **0** = 1/4, **1** = dotted 1/8, **2** = 1/8; other values are ignored |
-| Footswitch TAP TARGET | **94** | **0–63** SELECTED, **64–127** GLOBAL |
+| Footswitch TAP TEMPO | **111** | **0–63** OFF, **64–127** ON |
+| TAP NOTE | **112** | **0** = 1/4, **1** = dotted 1/8, **2** = 1/8; other values are ignored |
+| Footswitch TAP TARGET | **113** | **0–63** SELECTED, **64–127** GLOBAL |
 
-Like every MIDI command, these are not saved: they override the pedal's
+These overrides are not saved: they replace the pedal's
 GLOBAL SETTINGS → TAP TEMPO values until restart. The menu shows the value
 in use; editing a setting there replaces its MIDI override and saves it with
 the other settings. While following MIDI Clock, a new TAP NOTE applies at once.
 
-For a clock source, send CC 91 = 127, then MIDI Clock. Frost accepts clock
+For a clock source, send CC 110 = 127, then MIDI Clock. Frost accepts clock
 with or without an initial Start message. It measures 24 intervals per beat
 and updates effect rates when the measured beat changes by more than 2 ms.
 A gap over 500 ms resets the measurement. Clock follows **tempo**, not waveform
 phase; it does not restart LFO phase or synchronize delay tails sample by sample.
 Busy edits are deferred. A recalled patch follows the latest clock tempo
-after its load settles. Disable synchronization with CC 91 = 0.
+after its load settles. Disable synchronization with CC 110 = 0.
 
-## Scenes and global bypass
+## Scenes
 
 A scene lets one button switch several effects together. Set its message to
-**CC**, channel **1**, **CC number 89**. The MIDI value describes which blocks
+**CC**, channel **1**, **CC number 108**. The MIDI value describes which blocks
 should be on. You do not need to enter binary numbers. Add the values
 for the blocks you want on: block 1 = 1, block 2 = 2, block 3 = 4,
 block 4 = 8, block 5 = 16, block 6 = 32. The other blocks of 1–6 turn off;
 blocks 7–9 keep their state.
 
 For example, to turn on only blocks **1, 3 and 6**, add **1 + 4 + 32 = 37**.
-Configure the button for **CC 89, value 37**. Blocks 2, 4 and 5 will turn off.
+Configure the button for **CC 108, value 37**. Blocks 2, 4 and 5 will turn off.
 
-| Value | Scene |
+| CC 108 value | Scene |
 |---|---|
-| 0 | Every block off |
+| 0 | Blocks 1–6 off |
 | 15 | Blocks 1–4 on, 5–6 off |
 | 47 | Blocks 1–4 and 6 on, block 5 off |
-| 63 | Every occupied block on |
+| 63 | Every occupied block in positions 1–6 on |
 
-Blocks 7–9 have their own scene: **CC 118**, with block 7 = 1, block 8 = 2,
+Blocks 7–9 have their own scene: **CC 109**, with block 7 = 1, block 8 = 2,
 block 9 = 4 (values 0–7). It leaves blocks 1–6 as they are. To set all nine
-blocks, send CC 89 and CC 118 from the same button.
+blocks, send CC 108 and CC 109 from the same button.
 
-| CC 118 value | Scene |
+| CC 109 value | Scene |
 |---|---|
 | 0 | Blocks 7–9 off |
 | 5 | Blocks 7 and 9 on, block 8 off |
@@ -400,14 +357,6 @@ Empty blocks stay off. All enable targets of a scene change in one transaction,
 with the normal effect bypass smoothing. Scenes preserve parameter values and
 are not separately named/stored scene snapshots. Program these masks into your
 controller's switches; save the resulting state as a normal preset if needed.
-
-CC 90 global bypass crossfades the processed output to the dry input. It keeps
-the current effect states and IR transport running; turning it off restores
-the processed sound. Input gain, global output EQ, master output controls and safety mutes still
-apply. It is software bypass, consumes the chain's normal DSP budget, and does
-not recover a DSP overload or numeric fault (the pedal resumes after a single numeric fault by itself; see the User Guide troubleshooting table). Global bypass is volatile and
-remains active across patch changes until turned off or the pedal restarts.
-The controller-to-DSP global settings word behind it is bit 0 = STEREO output, bit 1 = global bypass (CC 90), bit 2 = BALANCED output (mono chain, right output inverted; chosen in GLOBAL SETTINGS → AUDIO → OUTPUT MODE, not by MIDI), bit 3 = USB recording WET+DRY (AUDIO → REC, not by MIDI).
 
 ## Preset recall, busy operations and saving
 
@@ -426,7 +375,7 @@ or power-off unless saved using the pedal's normal PRESETS → SAVE workflow.
 
 For website patch changes, open **Presets → Load** beside the saved sound.
 The page confirms replacement of edits made on that page and waits for the
-pedal to finish loading. It requires this firmware or newer. See the
+pedal to finish loading. See the
 [Website Guide](Website%20Guide.md).
 
 ## Connect a controller
@@ -453,8 +402,7 @@ stock Valeton pairing/SysEx instructions do not establish Frost compatibility.
 USB MIDI receives cable 0, channel 1; BLE MIDI uses channel 1 too. Channel 16
 carries [footswitch gestures](#footswitch-gestures-press-double-press-and-hold).
 Other channels are ignored.
-There is no MIDI learn, channel menu, outgoing MIDI clock or parameter feedback
-in this version. Do not route the GP-5's own outgoing control messages back
+There is no MIDI learn, channel menu, outgoing MIDI clock or parameter feedback. Do not route the GP-5's own outgoing control messages back
 to its input; that can create feedback.
 
 ## Footswitch gestures: press, double press and hold
@@ -475,13 +423,13 @@ The twelve bytes are three actions (press, double press, hold) of four bytes eac
 | 0 | — | nothing |
 | 1 | CC, value | that CC on channel 1 |
 | 2 | program | that program change (preset) |
-| 3 | CC | a switch the pedal toggles from its own state: 86 tuner, 90 bypass all, 20 to 25 the effect at that chain position |
+| 3 | CC | a switch the pedal toggles from its own state: 105 tuner, 0 bypass all, 1 to 9 the effect at that chain position |
 | 4 | CC, value A, value B | that CC with A and B in turn |
 | 5 | — | the current preset's CTL effects, each switched the other way (as the GP-5's own footswitch in FOOTSWITCH CTL) |
 
 A press runs at once when the footswitch has no double press and no hold. With a
 hold it runs on release; with a double press, 0.4 s after release. A **tap tempo**
-press (kind 1, CC 85) always runs on the press, so the tempo is exact; such a
+press (kind 1, CC 104) always runs on the press, so the tempo is exact; such a
 footswitch has no double press. Other channels than 1 and 16 are still ignored.
 
 A press that edits the chain or the view (the effect switches, tuner, CTL and
@@ -525,14 +473,13 @@ While the website's looper is in Loop or drum mode it sends, on channel 16,
 view over the usual one: the state in large letters, the loop's progress, the
 track and the section. Without a CC 42 for 2.5 s the pedal goes back to normal.
 
-## Reserved commands and limits
+## Commands and limits
 
-Only the commands documented here have a performance function. Notes, pitch
-bend, bank select MSB, NRPN/RPN and active sensing have no performance function.
-**CC 32 controls block 1, control 1**, so disable automatic bank-select LSB
-messages in your controller. It is not a bank selector in Frost.
-Rapid parameter changes are combined into the latest desired value; the DSP
-may not apply every intermediate message. An unused control number is ignored.
+Only documented commands have a performance function. Notes, pitch bend and
+active sensing are ignored. All CC numbers use Frost's custom mapping;
+CC 114–127 are ignored. Rapid parameter changes are combined
+into the latest desired value; the DSP may not apply every intermediate message.
+A parameter that the addressed block does not have is ignored.
 
 ## Effect control lookup
 
@@ -540,7 +487,7 @@ Find the effect's label below; the [Effects list](Effects%20list.md) describes
 each effect. **1, 2, 3… are control positions, not CC
 numbers or MIDI values.** Use those positions with the block table above.
 Ranges are pedal values; named choices appear in selection order.
-For example, COMP+ **2 LEVEL** means use the **Control 2** column.
+For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 
 ### Overdrive
 
@@ -626,7 +573,7 @@ For example, COMP+ **2 LEVEL** means use the **Control 2** column.
 |---|---|
 | SQUASH | **1 OUTPUT** (0–100); **2 SENS** (0–100) |
 | BLEND | **1 SUSTAIN** (0–100); **2 LEVEL** (0–100); **3 BLEND** (0–100); **4 TONE** (0–100); **5 PICKUP** (SINGLE / HUMBKR) |
-| EQ-7 | **1 100** (-15–15 dB); **2 200** (-15–15 dB); **3 400** (-15–15 dB); **4 800** (-15–15 dB); **5 1.6K** (-15–15 dB); **6 3.2K** (-15–15 dB); **7 6.4K** (-15–15 dB); **8 LEVEL** (-15–15 dB) |
+| EQ-9 | **1 62.5** (-15–15 dB); **2 125** (-15–15 dB); **3 250** (-15–15 dB); **4 500** (-15–15 dB); **5 1K** (-15–15 dB); **6 2K** (-15–15 dB); **7 4K** (-15–15 dB); **8 8K** (-15–15 dB); **9 16K** (-15–15 dB); **10 LEVEL** (-15–15 dB) |
 | CALIEQ | **1 80** (-12–12 dB); **2 240** (-12–12 dB); **3 750** (-12–12 dB); **4 2.2K** (-12–12 dB); **5 6.6K** (-12–12 dB); **6 LEVEL** (-12–12 dB) |
 | NOISE | **1 THRESH** (0–100); **2 DECAY** (0–100); **3 MODE** (REDUCE / MUTE) |
 | NOISEX | **1 THRESH** (0–100); **2 DECAY** (0–100); **3 DAMP** (0–100); **4 MODE** (REDUCE / GATE / MUTE) |
@@ -678,21 +625,21 @@ editors normally construct USB packets themselves.
 | Bytes | Meaning |
 |---|---|
 | `C0 00` | Load preset 01 |
-| `B0 14 7F` / `B0 14 00` | Block 1 on / off |
-| `B0 42 40` | Block 5 parameter 3 to roughly halfway (CC 66, value 64) |
-| `B0 07 7F` | Full expression volume |
-| `B0 55 7F` | One tap-tempo press |
-| `B0 56 7F` / `B0 56 00` | Tuner on / off |
-| `B0 57 7F` / `B0 58 7F` | Next / previous preset |
-| `B0 59 2F` | Scene mask 47 |
-| `B0 5A 7F` / `B0 5A 00` | Global bypass on / off |
-| `B0 5B 7F`, then `F8` ticks | Enable and receive MIDI Clock |
-| `B0 5C 7F` / `B0 5C 00` | Footswitch tap tempo on / off |
-| `B0 5D 01` | Tap note dotted 1/8 |
-| `B0 5E 7F` / `B0 5E 00` | Footswitch tap target global / selected |
+| `B0 01 7F` / `B0 01 00` | Block 1 on / off |
+| `B0 34 32` | Block 5 parameter 3 to 50 (CC 52, value 50) |
+| `B0 64 7F` | Full overall volume |
+| `B0 68 7F` | One tap-tempo press |
+| `B0 69 7F` / `B0 69 00` | Tuner on / off |
+| `B0 6A 7F` / `B0 6B 7F` | Next / previous preset |
+| `B0 6C 2F` | Scene mask 47 |
+| `B0 00 7F` / `B0 00 00` | Global bypass on / off |
+| `B0 6E 7F`, then `F8` ticks | Enable and receive MIDI Clock |
+| `B0 6F 7F` / `B0 6F 00` | Footswitch tap tempo on / off |
+| `B0 70 01` | Tap note dotted 1/8 |
+| `B0 71 7F` / `B0 71 00` | Footswitch tap target global / selected |
 
 USB-MIDI examples on cable 0: PC 0 = `0C C0 00 00`, block 1 on =
-`0B B0 14 7F`, clock = `0F F8 00 00`. Frost's website SysEx protocol remains
+`0B B0 01 7F`, clock = `0F F8 00 00`. Frost's website SysEx protocol remains
 separate and works alongside these standard messages.
 
 ### Website protocol additions (developers)
@@ -706,8 +653,8 @@ not raw MIDI bytes to send directly. `web/pedal.js` builds the outer frame;
 | `7E 1C` | `7E 1C 01 current queued busy error bypass volume ready` |
 | `7E 1D index` | `7E 1D accepted`; queue preset index 0–59, accepted = 0/1 |
 | `7E 1E` | `7E 1E 01` followed by null-terminated `FROST_FW:` and semantic version |
-| `7E 1F o0 … o5` | `7E 1F accepted`; reorders the live chain, `o[position]` = slot (a permutation of 0–5); settings stay with their blocks (Frost 32p+) |
-| `7E 20 index [name]` | `7E 20 accepted`; saves the live sound as preset index 0–59, with an optional name of 1–16 ASCII characters (Frost 32p+) |
+| `7E 1F o0 … o8` | `7E 1F accepted`; reorders the live chain, `o[position]` = slot (a permutation of 0–8); settings stay with their blocks |
+| `7E 20 index [name]` | `7E 20 accepted`; saves the live sound as preset index 0–59, with an optional name of 1–16 ASCII characters |
 | `7E 20` | `7E 20 01 busy error current reason retries`; save status: poll until busy is zero; error non-zero means the save failed. Reason: 2 busy, 3 revision, 4 checksum (the sound changed while it was read back), 5 storage, 1 other; the read-back restarts up to 4 times before failing |
 | `7E 22 i [w]` | Read-only. `7E 22 01 total(4) clock(4) kept first n w sysex(4) copied_at(4)`, then `n` entries of `ms(4) packet(4)`: the MIDI log (see below) |
 

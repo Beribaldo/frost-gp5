@@ -37,7 +37,7 @@ API void qp_step(void){ge_tick();ge_audio(1);++now;ge_tick_draw();}
 API unsigned qp_ir_generation(void){return frost_ir_generation;}
 API unsigned qp_interval(void){return fw_editor_interval();}
 API unsigned qp_rejected(void){return rejected;}
-API unsigned qp_record(unsigned i,uint8_t *p){unsigned k;if(i>=20u)return 0;for(k=0;k<264u;++k)p[k]=frost_factory_records[i][k];return 264;}
+API unsigned qp_record(unsigned i,uint8_t *p){unsigned k;if(i>=20u)return 0;for(k=0;k<FROST_FACTORY_BYTES;++k)p[k]=frost_factory_records[i][k];return FROST_FACTORY_BYTES;}
 API unsigned qp_state(void){return preset_client.state;}
 API unsigned qp_factory(void)
 {
