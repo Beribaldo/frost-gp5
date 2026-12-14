@@ -58,14 +58,14 @@ class MetadataTests(unittest.TestCase):
         for id in range(11):
             before=c.connected_target(id);setting=c.connected_get(id)
             lo=c.connected_meta(id,6);hi=c.connected_meta(id,7)
-            bad=[hi+1,0xffffffff]+([lo-1] if lo else [])
+            bad=[hi+1]+([0xffffffff] if lo>=0 else [])+([lo-1] if lo else [])   # GAIN goes below zero: -1 is a value
             if id==9:bad.append(17)
             for value in bad:
                 c.connected_set(id,value)
                 self.assertEqual(c.connected_target(id),before)
                 self.assertEqual(c.connected_get(id),setting)
         # Editor steps must not accidentally quantize valid continuous wire values.
-        for id,value in ((1,1001),(3,11),(5,1001),(10,1001)):
+        for id,value in ((1,101),(3,11),(5,1001),(10,1001)):
             c.connected_set(id,value);self.assertEqual(c.connected_get(id),value)
     def test_coalesced_retry_and_reconnect_use_latest_values(self):
         c=self.lib
@@ -74,9 +74,9 @@ class MetadataTests(unittest.TestCase):
         c.connected_retry(1);c.connected_retry(0xffffffff)
         items=[];id=ct.c_uint32();value=ct.c_uint32()
         while c.connected_next(ct.byref(id),ct.byref(value)):items.append((id.value,value.value))
-        self.assertEqual(items,[(0,1),(1,1625)])
+        self.assertEqual(items,[(0,1),(1,125)])
         c.connected_ready();self.assertEqual(c.connected_drain(),11)
-        self.assertEqual(c.connected_get(1),1625)
+        self.assertEqual(c.connected_get(1),125)
         # Both inactive rows queue nothing, even after selected-only foot presses.
         for row in (3,5):
             c.connected_init();c.connected_drain();c.connected_turn(row-1);c.connected_foot()

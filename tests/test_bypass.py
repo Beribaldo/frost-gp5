@@ -91,7 +91,7 @@ class BypassTests(unittest.TestCase):
         for slot in range(4):self.lib.bypass_enable(0,slot,1)
         self.assertEqual(self.process(0,[0.]*600),[0.]*600)
     def test_reversal_and_reactivation_are_smooth_and_parameters_stay_live(self):
-        self.configure(0,[0]);self.policy(0,0);self.lib.bypass_set(0,0,0,2.)
+        self.configure(0,[0]);self.policy(0,0);self.lib.bypass_set(0,0,0,6.0206)
         self.lib.bypass_enable(0,0,1);self.process(0,[.1]*7000)
         self.lib.bypass_enable(0,0,0);before=self.process(0,[.1]*31)[-1]
         self.assertEqual(self.lib.bypass_wet(0,0),97/128)
@@ -99,12 +99,12 @@ class BypassTests(unittest.TestCase):
         self.assertEqual(self.lib.bypass_wet(0,0),98/128)
         self.assertLess(abs(after-before),.001)
         self.lib.bypass_enable(0,0,0);self.process(0,[.1]*128)
-        self.lib.bypass_set(0,0,0,3.);calls=self.lib.bypass_calls(0,0)
+        self.lib.bypass_set(0,0,0,9.5424);calls=self.lib.bypass_calls(0,0)
         self.process(0,[0.]*7000)
         self.assertEqual(self.lib.bypass_calls(0,0),calls)
-        self.assertAlmostEqual(self.lib.bypass_current(0,0,0),3.,places=4)
+        self.assertAlmostEqual(self.lib.bypass_current(0,0,0),9.5424,places=3)
         self.lib.bypass_enable(0,0,1);y=self.process(0,[.1]*128)
-        self.assertAlmostEqual(y[-1],.3,places=5)
+        self.assertAlmostEqual(y[-1],.3,places=4)
         self.assertLess(max(abs(a-b) for a,b in zip(y,y[1:])),.002)
     def test_independent_duplicate_ir_policies(self):
         self.configure(0,[3,3]);self.policy(0,0)

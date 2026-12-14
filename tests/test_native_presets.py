@@ -46,7 +46,7 @@ class NativePresetTests(unittest.TestCase):
         for slot,coeff in ((0,[.7,.2]),(2,[1.,-.25,.125])):
             self.assertEqual(c.fx_ir(0,slot,(ct.c_float*len(coeff))(*coeff),len(coeff)),1)
         p=self.snapshot();self.assertEqual(p.parameters[1][0],2.5) # unsmoothed target
-        self.assertEqual(c.pn_current(0,1,0),1.);self.assertEqual(p.enabled[1],1)
+        self.assertEqual(c.pn_current(0,1,0),0.);self.assertEqual(p.enabled[1],1)   # GAIN current default is now 0 dB
         self.assertEqual(list(p.ir_taps),[2,3]);self.assertAlmostEqual(p.ir_coefficients[0][0],.7,places=6)
         self.assertEqual(p.ir_coefficients[1][1],-.25)
         self.assertTrue(all(p.ir_coefficients[0][j]==0. for j in range(2,512)))
@@ -62,7 +62,7 @@ class NativePresetTests(unittest.TestCase):
         self.assertEqual(self.process(0,[.1]),[0.]);self.assertEqual(c.fx_phase(0),2)
         self.assertEqual(c.fx_target(0,0,0),.5);self.assertEqual(c.pn_current(0,0,0),.5)
         self.assertEqual(c.pn_wet(0,0),1.);self.assertEqual(c.pn_get_policy(0,0),1)
-        fade=self.process(0,[.1]*128);self.assertAlmostEqual(fade[-1],.05,places=6)
+        fade=self.process(0,[.1]*128);self.assertAlmostEqual(fade[-1],.1059,places=3)   # snapshot GAIN .5 is now +0.5 dB (was x0.5)
         self.assertEqual(c.fx_phase(0),0);self.assertEqual(c.pn_query(0),0)
         self.assertLess(max(abs(a-b) for a,b in zip(out,out[1:])),.002)
     def test_two_full_ir_assets_restore_after_type_replacement_and_histories_cut(self):
@@ -85,7 +85,7 @@ class NativePresetTests(unittest.TestCase):
             lambda p:setattr(p,'pre_count',L.N+1),lambda p:p.order.__setitem__(1,0),
             lambda p:p.types.__setitem__(0,99),lambda p:p.enabled.__setitem__(0,2),
             lambda p:p.bypass.__setitem__(0,2),lambda p:p.enabled.__setitem__(4,1),
-            lambda p:p.parameters[0].__setitem__(0,4.1),lambda p:p.parameters[0].__setitem__(1,.1),
+            lambda p:p.parameters[0].__setitem__(0,24.1),lambda p:p.parameters[0].__setitem__(1,2.),
             lambda p:p.parameters[0].__setitem__(0,float('nan')),lambda p:p.ir_taps.__setitem__(0,513),
             lambda p:p.ir_coefficients[0].__setitem__(0,9.),lambda p:p.ir_coefficients[0].__setitem__(1,.1),
             lambda p:p.ir_taps.__setitem__(1,1),lambda p:p.ir_coefficients[1].__setitem__(10,float('nan'))]
@@ -131,7 +131,7 @@ class NativePresetTests(unittest.TestCase):
         self.assertEqual(self.process(0,[0.]*5000),[0.]*5000)
         types=self.array(list(L.slots(0)));order=self.array(list(range(L.N)))
         self.assertEqual(c.fx_request(0,types,order,3),1);self.process(0,[0.]*256)
-        self.assertEqual(c.fx_type(0,0),0);self.assertEqual(c.fx_target(0,0,0),1.)
+        self.assertEqual(c.fx_type(0,0),0);self.assertEqual(c.fx_target(0,0,0),0.)   # GAIN default is 0 dB now
         self.assertEqual(c.fx_enabled(0,0),0)
     def test_owned_staging_accepts_without_an_extra_full_snapshot(self):
         c=self.lib;self.configure(0,[8,5,3]);p=self.snapshot()

@@ -22,7 +22,7 @@ class SplitTests(unittest.TestCase):
         c.ls_set.argtypes=[ct.c_uint,ct.c_uint,ct.c_float];c.ls_wet.restype=ct.c_float
     def two(self,*after,a=3.0,b=2.0):
         """GAIN x a (path A), SPLIT, GAIN x b (path B), then the blocks in after; all ON."""
-        c=self.c;self.start(GAIN,SPLIT,GAIN,*after);c.ls_set(0,0,a);c.ls_set(2,0,b)
+        c=self.c;self.start(GAIN,SPLIT,GAIN,*after);c.ls_set(0,0,20*math.log10(a));c.ls_set(2,0,20*math.log10(b))
         for s in range(3+len(after)):c.ls_enable(s,1)
         self.run_blocks(80)
     def test_on_sums_two_parallel_paths(self):
@@ -44,7 +44,7 @@ class SplitTests(unittest.TestCase):
             out=self.run_blocks(6,noise)
             for n in range(len(out)):self.assertAlmostEqual(out[n],noise(n),delta=2e-4)
     def test_rainsel_joins_them_for_the_blocks_after_it(self):
-        c=self.c;self.two(RAINSEL,GAIN);c.ls_set(4,0,.5)
+        c=self.c;self.two(RAINSEL,GAIN);c.ls_set(4,0,20*math.log10(.5))
         for p in (0,1):c.ls_set(3,p,100.0)
         self.run_blocks(100);self.assertLevel(self.run_blocks(2),.5*.625)
         c.ls_enable(3,0);self.run_blocks(60);self.assertLevel(self.run_blocks(2),.5*.375)      # A alone
@@ -69,13 +69,13 @@ class SplitTests(unittest.TestCase):
         self.run_blocks(100,noise);l,r=self.run_blocks(4,noise,True);self.assertGreater(max(abs(a-b) for a,b in zip(l,r)),.02)
     def test_two_splits_make_three_paths(self):
         c=self.c;self.start(GAIN,SPLIT,GAIN,SPLIT,GAIN)
-        for s,g in ((0,3.0),(2,2.0),(4,.5)):c.ls_set(s,0,g)
+        for s,g in ((0,3.0),(2,2.0),(4,.5)):c.ls_set(s,0,20*math.log10(g))
         for s in (1,3):
             for p in (0,1):c.ls_set(s,p,100.0)
         for s in range(5):c.ls_enable(s,1)
-        c.ls_set(0,0,1.0);self.run_blocks(100);self.assertLevel(self.run_blocks(2),.25*(1+2+.5))
+        c.ls_set(0,0,0.0);self.run_blocks(100);self.assertLevel(self.run_blocks(2),.25*(1+2+.5))
     def test_linesel_off_in_path_b_still_leaves_by_the_tap(self):
-        c=self.c;self.start(GAIN,SPLIT,LINESEL);c.ls_set(0,0,3.0);c.ls_enable(0,1);c.ls_enable(1,1);self.run_blocks(80)
+        c=self.c;self.start(GAIN,SPLIT,LINESEL);c.ls_set(0,0,20*math.log10(3.0));c.ls_enable(0,1);c.ls_enable(1,1);self.run_blocks(80)
         self.assertLevel(self.run_blocks(2),.375+.25)          # B straight to the output, at OUT LEVEL
     def test_route_change_fades_without_a_jump(self):
         c=self.c;self.two();self.assertEqual(c.ls_route(chain(GAIN,SPLIT,GAIN,GAIN)),1)

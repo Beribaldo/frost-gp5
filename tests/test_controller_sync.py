@@ -42,14 +42,14 @@ class ControllerSyncTests(unittest.TestCase):
         self.assertEqual(c.connected_sync_state(),READY)
         self.assertEqual(c.connected_pending(),0)
         self.assertEqual(c.connected_confirmed(),2047)
-        c.connected_force_value(1,1250);before=c.connected_metric(7)
+        c.connected_force_value(1,125);before=c.connected_metric(7)
         c.connected_drop(2);c.connected_tick() # DSP committed, but only an ACK reaches controller
         self.assertFalse(c.connected_confirmed() & 2)
         self.assertEqual(c.connected_sync_state(),UNKNOWN)
         self.assertEqual(c.connected_metric(7),before+1)
         c.connected_advance(100);c.connected_tick()
         self.assertTrue(c.connected_confirmed() & 2)
-        self.assertEqual(c.connected_get(1),1250)
+        self.assertEqual(c.connected_get(1),125)
         self.assertEqual(c.connected_metric(7),before+1) # retry was replayed
     def test_lost_ir_reply_reuses_bytes_and_does_not_reset_again(self):
         c=self.lib;c.connected_force_value(9,144)
@@ -86,24 +86,24 @@ class ControllerSyncTests(unittest.TestCase):
     def test_bad_value_rolls_back_only_the_rejected_intent(self):
         c=self.lib;c.connected_force_value(1,5000)
         self.assertEqual(c.connected_prepare(),24);c.connected_deliver()
-        self.assertEqual(c.connected_ui_value(1),1000)
+        self.assertEqual(c.connected_ui_value(1),0)
         self.assertFalse(c.connected_pending() & 2)
         error_pixels=self.pixels()
         c.connected_force_value(1,5000);c.connected_prepare()
-        c.connected_force_value(1,1250);c.connected_deliver()
-        self.assertEqual(c.connected_ui_value(1),1250)
+        c.connected_force_value(1,125);c.connected_deliver()
+        self.assertEqual(c.connected_ui_value(1),125)
         self.assertTrue(c.connected_pending() & 2)
         self.assertEqual(c.connected_drain(),1)
-        self.assertEqual(c.connected_get(1),1250)
+        self.assertEqual(c.connected_get(1),125)
         self.assertNotEqual(self.pixels(),error_pixels)
     def test_stale_result_preserves_latest_intent_and_refreshes(self):
-        c=self.lib;c.connected_force_value(1,1500);c.connected_prepare()
-        c.connected_set(1,1750);c.connected_deliver()
+        c=self.lib;c.connected_force_value(1,150);c.connected_prepare()
+        c.connected_set(1,175);c.connected_deliver()
         self.assertEqual(c.connected_sync_state(),UNKNOWN)
-        self.assertEqual(c.connected_get(1),1750)
-        self.assertEqual(c.connected_ui_value(1),1500)
+        self.assertEqual(c.connected_get(1),175)
+        self.assertEqual(c.connected_ui_value(1),150)
         c.connected_poll();c.connected_drain()
-        self.assertEqual(c.connected_get(1),1500)
+        self.assertEqual(c.connected_get(1),150)
         self.assertEqual(c.connected_pending(),0)
     def test_route_status_layout_and_busy_phase_are_read_only(self):
         c=self.lib;revision=c.connected_revision()
@@ -122,22 +122,22 @@ class ControllerSyncTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I',r,28)[0],0)
         self.assertEqual(c.connected_revision(),revision+1)
     def test_explicit_endpoint_replay_namespace_and_atomic_rejections(self):
-        c=self.lib;revision=c.connected_revision();p=setting(100,revision,1,1250)
+        c=self.lib;revision=c.connected_revision();p=setting(100,revision,1,125)
         r=self.wire(0x7f11,p)
-        self.assertEqual(struct.unpack('<HH7I',r),(0x7f11,32,1,100,OK,revision+1,1,1250,1250))
+        self.assertEqual(struct.unpack('<HH7I',r),(0x7f11,32,1,100,OK,revision+1,1,125,125))
         self.wire(0x7f41,struct.pack('<HHII',0x7f41,12,1,101))
         self.assertEqual(struct.unpack_from('<I',self.wire(0x7f11,p),12)[0],REPLAY)
-        bad=[(setting(100,revision+1,1,1500),BAD_ID),(setting(102,revision,1,1500),STALE),
-             (setting(103,revision+1,1,4001),BAD_VALUE),(setting(104,revision+1,0xffffffff,1),BAD_SETTING),
-             (setting(0,revision+1,1,1500),BAD_ID)]
+        bad=[(setting(100,revision+1,1,150),BAD_ID),(setting(102,revision,1,150),STALE),
+             (setting(103,revision+1,1,241),BAD_VALUE),(setting(104,revision+1,0xffffffff,1),BAD_SETTING),
+             (setting(0,revision+1,1,150),BAD_ID)]
         for payload,status in bad:
             self.assertEqual(struct.unpack_from('<I',self.wire(0x7f11,payload),12)[0],status)
             self.assertEqual(c.connected_revision(),revision+1)
-            self.assertEqual(c.connected_get(1),1250)
+            self.assertEqual(c.connected_get(1),125)
         generic=struct.pack('<HH8I',0x7f40,36,1,100,1,revision+1,0,0,0,0x3f800000)
         self.assertEqual(struct.unpack_from('<I',self.wire(0x7f40,generic),12)[0],BAD_ID)
     def test_malformed_wire_and_poisoned_controller_snapshot_do_not_confirm(self):
-        c=self.lib;revision=c.connected_revision();p=setting(99,revision,1,1250)
+        c=self.lib;revision=c.connected_revision();p=setting(99,revision,1,125)
         for n in list(range(24))+[25,32]:
             r=self.wire(0x7f11,(p+b'\0'*32)[:n])
             self.assertEqual(struct.unpack_from('<I',r,12)[0],BAD_FRAME)

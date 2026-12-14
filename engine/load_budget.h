@@ -53,7 +53,11 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * 33,100, BD-2 40,655 -> 41,158, KLON 36,241 -> 37,535 (code unchanged:
       * overlay placement), OCD 56,104 -> 51,280, RAT 43,153 -> 36,789, DIST+
       * 39,656 -> 33,770, GE-9 38,134 -> 33,888, NS-2 34,574 -> 16,777. */
-      3700,  8200,  6200, 23900, 10800, 23100,   /*  0.. 5 */
+     /* 0 GAIN (merged with BOOST) and 37 HLPF (merged HPF + LPF): NOT pedal-measured. ARM emulator
+      * (tools/block_arm_bench.py, 2026-12-14), instructions a block against TAPE's 9,277 = 28,200 cycles in the
+      * same run: GAIN with BRIGHT 1,937 = 5,888 cycles; HLPF with both filters at 12 dB 6,061 = 18,424 (one at
+      * 6 dB 2,787). Rounded up. The old blocks measured 3,700 + 7,900 and 12,800 + 12,100 on the pedal. */
+      5900,  8200,  6200, 23900, 10800, 23100,   /*  0.. 5 */
      /* 6 CHORUS, 9 TS, 17 DIGI: block entries (B4, 2026-12-01). Pedal, no-limit test image, quiet
       * block total with the block removed from GATE BOOST TS EQ IR CHORUS DIGI SPACE (base 183.5k,
       * two runs): TS 22,200 (was 33,300), CHORUS 17,000 (22,600), DIGI 20,000 (35,400); +100. */
@@ -93,7 +97,7 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      29900, 21500, 33500, 12200,119400, 12200,   /* 24..29 */
      /* EQ-9 conservative estimate for nine bands and output gain; remeasure on pedal. */
      22200, 38000, 17400, 78000, 46600, 32400,   /* 30..35 */
-     28300, 12800, 12100, 21700, 15200, 29600,   /* 36..41 */
+     28300, 18500, 12100, 21700, 15200, 29600,   /* 36..41 */
      /* 45..51 amp heads and 33 NAM FCM: 9-slot AMP kernels (2026-11-30, branch
       * nine-slot-amp), pedal slot-load meter, alone in slot 1, defaults, ON,
       * before -> after on the same pedal: UK-800 81,680 -> 56,325, CALI/BROWN

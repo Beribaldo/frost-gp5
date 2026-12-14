@@ -113,7 +113,7 @@ class SlotEditorTests(unittest.TestCase):
         self.settle();self.assertEqual((c.ge_type(4),c.ge_actual_type(4)),(0,0))
         self.assertEqual(c.ge_actual_enabled(4),0)
         self.home_bypass();self.assertEqual(c.ge_actual_enabled(4),1)
-        self.assertEqual(c.ge_value_raw(4,0),1000)
+        self.assertEqual(c.ge_value_raw(4,0),0)   # new GAIN defaults to 0 dB
         self.assertEqual(c.ge_paint(),0)
     def test_position_reorders_display_but_keeps_stable_selected_identity(self):
         c=self.lib;self.settle();c.ge_press();c.ge_turn(1);c.ge_press();c.ge_turn(3);c.ge_press()   # POSITION: the first row after the knob
@@ -297,7 +297,7 @@ class SlotEditorTests(unittest.TestCase):
         c=self.lib;self.settle();c.ge_drop(1,1);c.ge_queue_raw(0,0,1750);c.ge_tick()
         self.assertFalse(c.ge_ready());self.assertEqual(c.ge_mutations(),1)
         c.ge_dsp_reset();self.settle()
-        self.assertEqual(c.ge_value_raw(0,0),1000);self.assertEqual(c.ge_actual_revision(),1)
+        self.assertEqual(c.ge_value_raw(0,0),0);self.assertEqual(c.ge_actual_revision(),1)
         self.assertEqual(c.ge_mutations(),1) # old uncertain write is never replayed into the new boot
     def test_fast_para_turns_move_a_value_in_tens(self):
         # slow turns: one step each; from the third quick turn the same way, ten steps a detent on round tens
@@ -387,7 +387,7 @@ class SlotEditorTests(unittest.TestCase):
         self.assertEqual([c.ge_type(i) for i in range(6)],[0,1,2,3,8,255])
     def test_reconnect_imports_actual_state_and_ui_bounds_are_safe(self):
         c=self.lib;self.settle();c.ge_queue_raw(0,0,1750);self.settle()
-        c.ge_dsp_reset();self.settle();self.assertEqual(c.ge_value_raw(0,0),1000)
+        c.ge_dsp_reset();self.settle();self.assertEqual(c.ge_value_raw(0,0),0)
         self.assertEqual(c.ge_actual_revision(),1)
         c.ge_press();c.ge_press();c.ge_turn(2147483647);self.settle()
         self.assertEqual(c.ge_value_raw(1,0),100000)

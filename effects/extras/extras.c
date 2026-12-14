@@ -103,16 +103,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(muff) void frost_muff_block(void *state,const
 FROST_HOT FROST_NOINLINE FROST_OVL(muff) float frost_muff_sample(FrostMuff *s,float x,const float *p)
 {float y;frost_muff_block(s,&x,&y,1u,p,0);return y;}
 
-/* BOOST: clean boost, GAIN 0..+20 dB; BRIGHT adds a gentle treble lift
- * (+4 dB shelf above ~2.5 kHz). No clipping of its own. */
-void frost_boost_reset(FrostBoost *s){s->bright=0.0f;}
-FROST_HOT FROST_NOINLINE FROST_OVL(boost) float frost_boost_sample(FrostBoost *s,float x,const float *p)
-{
-    float y=x;
-    if(frost_knobs_changed(&s->kc,p,1u))s->gain=frost_db_to_gain(p[0]);   /* 9-slot work: cached */
-    if(p[1]>0.5f)y+=0.6f*frost_hp(&s->bright,x,0.26264000f);   /* frost_onepole(2500) */
-    return y*s->gain;
-}
+/* BOOST (type 57) deprecated: merged into GAIN (type 0); old presets map on load. */
 
 /* SWELL: automatic volume swell. When the input envelope falls below half the
  * threshold (silence between notes) the gain resets to zero; the next note

@@ -7,7 +7,7 @@
 #include "../effects/chorus/chorus.h"
 #include "../effects/flanger/flanger.h"
 
-static void gain_reset(FrostEffectState *s) { (void)s; }
+static void gain_reset(FrostEffectState *s) { frost_gainboost_reset(&s->gainboost); }
 static void gate_reset(FrostEffectState *s)
 { s->gate.envelope=s->gate.gain=0.0f;s->gate.open=0; }
 static void eq_reset(FrostEffectState *s)
@@ -15,7 +15,7 @@ static void eq_reset(FrostEffectState *s)
 static void ir_reset(FrostEffectState *s)
 { unsigned i;for(i=0;i<s->ir->taps;++i)s->ir->history[i]=0.0f; }
 FROST_HOT static float gain_sample(FrostEffectState *s,float x,const float *p)
-{ (void)s;return frost_gain_sample(x,p[0]); }
+{return frost_gainboost_sample(&s->gainboost,x,p);}
 FROST_HOT static float gate_sample(FrostEffectState *s,float x,const float *p)
 { return frost_gate_sample(x,p[0],&s->gate.envelope,&s->gate.gain,&s->gate.open); }
 FROST_HOT static float eq_sample(FrostEffectState *s,float x,const float *p)
@@ -127,26 +127,20 @@ return frost_ovl_call(&s->multiband,x,p,FROST_MULTIBAND);
 return frost_multiband_sample(&s->multiband,x,p);
 #endif
 }
-FROST_XCODE void frost_new_highpass_reset(FrostEffectState *s);   /* 32c: cold, flash */
-FROST_XCODE void frost_new_highpass_reset(FrostEffectState *s){frost_highpass_reset(&s->highpass);}
-FROST_LARGE_ONLY float frost_new_highpass_sample(FrostEffectState *s,float x,const float *p);
-FROST_LARGE_ONLY float frost_new_highpass_sample(FrostEffectState *s,float x,const float *p){
+FROST_XCODE void frost_new_hlpf_reset(FrostEffectState *s);   /* merged HPF+LPF */
+FROST_XCODE void frost_new_hlpf_reset(FrostEffectState *s){frost_hlpf_reset(&s->hlpf);}
+FROST_LARGE_ONLY float frost_new_hlpf_sample(FrostEffectState *s,float x,const float *p);
+FROST_LARGE_ONLY float frost_new_hlpf_sample(FrostEffectState *s,float x,const float *p){
 #ifdef FROST_OVERLAYS
-return frost_ovl_call(&s->highpass,x,p,FROST_HIGHPASS);
+return frost_ovl_call(&s->hlpf,x,p,FROST_HLPF);
 #else
-return frost_highpass_sample(&s->highpass,x,p);
+return frost_hlpf_sample(&s->hlpf,x,p);
 #endif
 }
-FROST_XCODE void frost_new_lowpass_reset(FrostEffectState *s);   /* 32c: cold, flash */
-FROST_XCODE void frost_new_lowpass_reset(FrostEffectState *s){frost_lowpass_reset(&s->lowpass);}
-FROST_LARGE_ONLY float frost_new_lowpass_sample(FrostEffectState *s,float x,const float *p);
-FROST_LARGE_ONLY float frost_new_lowpass_sample(FrostEffectState *s,float x,const float *p){
-#ifdef FROST_OVERLAYS
-return frost_ovl_call(&s->lowpass,x,p,FROST_LOWPASS);
-#else
-return frost_lowpass_sample(&s->lowpass,x,p);
-#endif
-}
+FROST_XCODE void frost_new_lowpass_reset(FrostEffectState *s);   /* deprecated: merged into HLPF, passthrough */
+FROST_XCODE void frost_new_lowpass_reset(FrostEffectState *s){(void)s;}
+FROST_XCODE float frost_new_lowpass_sample(FrostEffectState *s,float x,const float *p);
+FROST_XCODE float frost_new_lowpass_sample(FrostEffectState *s,float x,const float *p){(void)s;(void)p;return x;}
 FROST_XCODE void frost_new_autowah_reset(FrostEffectState *s);   /* 32c: cold, flash */
 FROST_XCODE void frost_new_autowah_reset(FrostEffectState *s){frost_autowah_reset(&s->autowah);}
 FROST_LARGE_ONLY float frost_new_autowah_sample(FrostEffectState *s,float x,const float *p);
@@ -219,16 +213,10 @@ return frost_ovl_call(&s->muff,x,p,FROST_MUFF);
 return frost_muff_sample(&s->muff,x,p);
 #endif
 }
-FROST_XCODE void frost_x_boost_reset(FrostEffectState *s);
-FROST_XCODE void frost_x_boost_reset(FrostEffectState *s){frost_boost_reset(&s->boost);}
+FROST_XCODE void frost_x_boost_reset(FrostEffectState *s);   /* deprecated: merged into GAIN, passthrough */
+FROST_XCODE void frost_x_boost_reset(FrostEffectState *s){(void)s;}
 FROST_XCODE float frost_x_boost_sample(FrostEffectState *s,float x,const float *p);
-FROST_XCODE float frost_x_boost_sample(FrostEffectState *s,float x,const float *p){
-#ifdef FROST_OVERLAYS
-return frost_ovl_call(&s->boost,x,p,FROST_BOOST);
-#else
-return frost_boost_sample(&s->boost,x,p);
-#endif
-}
+FROST_XCODE float frost_x_boost_sample(FrostEffectState *s,float x,const float *p){(void)s;(void)p;return x;}
 FROST_XCODE void frost_x_swell_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_swell_reset(FrostEffectState *s){frost_swell_reset(&s->swell);}
 FROST_XCODE float frost_x_swell_sample(FrostEffectState *s,float x,const float *p);
@@ -567,7 +555,7 @@ static const FrostParameter frost_params_reverb[] FROST_XRODATA={FROST_PARAM_REV
 FROST_LIBRARY_MODELS(FROST_LIB_PARAMS)
 #undef FROST_LIB_PARAMS
 const FrostEffect frost_effects[FROST_EFFECTS] = {
-    {FROST_DSP_NAME(FROST_GAIN_NAME),FROST_GAIN_PARAMETER_COUNT,frost_params_gain,0,0,gain_reset,gain_sample},
+    {FROST_DSP_NAME(FROST_GAIN_NAME),FROST_GAIN_PARAMETER_COUNT,frost_params_gain,sizeof(FrostGainBoost),0,gain_reset,gain_sample},
     {FROST_DSP_NAME(FROST_GATE_NAME),FROST_GATE_PARAMETER_COUNT,frost_params_gate,
         sizeof(((FrostEffectState *)0)->gate),0,gate_reset,gate_sample},
     {FROST_DSP_NAME(FROST_EQ_NAME),FROST_EQ_PARAMETER_COUNT,frost_params_eq,
@@ -611,8 +599,8 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_DROP,"DROP",0,FROST_LIB_DROP,0,drop,sizeof(FrostDropTune),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_NS1X,"NOISEX",0,FROST_LIB_NS1X,0,frost_new_ns1x,sizeof(FrostNS1X),0),
     FROST_LIB_ENTRY(FROST_MULTIBAND,"MB-CMP",0,FROST_LIB_MULTIBAND,0,frost_new_multiband,sizeof(FrostMultiband),0),
-    FROST_LIB_ENTRY(FROST_HIGHPASS,"HPF",0,FROST_LIB_HIGHPASS,0,frost_new_highpass,sizeof(FrostHighpass),0),
-    FROST_LIB_ENTRY(FROST_LOWPASS,"LPF",0,FROST_LIB_LOWPASS,0,frost_new_lowpass,sizeof(FrostLowpass),0),
+    FROST_LIB_ENTRY(FROST_HLPF,"HLPF",0,FROST_LIB_HLPF,0,frost_new_hlpf,sizeof(FrostHlpf),0),
+    FROST_LIB_ENTRY(FROST_LOWPASS,"LPF",0,FROST_LIB_LOWPASS,0,frost_new_lowpass,0,0),
     FROST_LIB_ENTRY(FROST_AUTOWAH,"ENVWAH",0,FROST_LIB_AUTOWAH,0,frost_new_autowah,sizeof(FrostAutowah),0),
     FROST_LIB_ENTRY(FROST_TREBLE_BOOST,"RANGER",0,FROST_LIB_TREBLE_BOOST,0,frost_new_treble_boost,sizeof(FrostTrebleBoost),0),
     FROST_LIB_ENTRY(FROST_FOXX,"FOXY",0,FROST_LIB_FOXX,0,frost_new_foxx,sizeof(FrostFoxx),0),
@@ -633,7 +621,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_CRUSHER,"CRUSH",0,FROST_LIB_CRUSHER,0,frost_x_crusher,sizeof(FrostCrusher),0),
     FROST_LIB_ENTRY(FROST_HARMTREM,"H-TREM",0,FROST_LIB_HARMTREM,0,frost_x_harmtrem,sizeof(FrostHarmTrem),0),
     FROST_LIB_ENTRY(FROST_MUFF,"BIG PI",0,FROST_LIB_MUFF,0,frost_x_muff,sizeof(FrostMuff),0),
-    FROST_LIB_ENTRY(FROST_BOOST,"BOOST",0,FROST_LIB_BOOST,0,frost_x_boost,sizeof(FrostBoost),0),
+    FROST_LIB_ENTRY(FROST_BOOST,"BOOST",0,FROST_LIB_BOOST,0,frost_x_boost,0,0),
     FROST_LIB_ENTRY(FROST_SWELL,"SWELL",0,FROST_LIB_SWELL,0,frost_x_swell,sizeof(FrostSwell),0),
     FROST_LIB_ENTRY(FROST_CALI_EQ,"CALIEQ",0,FROST_LIB_CALI_EQ,0,frost_x_cali_eq,sizeof(FrostCaliEq),0),
     FROST_LIB_ENTRY(FROST_PINGPONG,"PING",0,FROST_LIB_PINGPONG,0,frost_x_pingpong,sizeof(FrostPingPong),sizeof(FrostDelay)),

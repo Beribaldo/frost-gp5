@@ -34,7 +34,7 @@ its own DSP and are not exact reproductions.
 | OBSESS | Obsessive Drive | DRIVE, TONE, VOLUME, PEAK | Fulltone OCD |
 | YELLOW | Super Yellow OD: a screamer-style mid drive with more gain and asymmetric clipping, a little brighter and tighter | DRIVE, TONE, LEVEL | Boss SD-1 Super Overdrive |
 | RANGER | Treble Ranger Boost | BOOST, RANGE, LEVEL | Dallas Rangemaster |
-| BOOST | Clean Boost: 0 to +20 dB, BRIGHT adds a treble lift | GAIN, BRIGHT | — |
+| GAIN | Gain / Boost: -24 dB cut to +24 dB boost (0 = unity), BRIGHT adds a treble lift; merges the old Input Gain and Clean Boost | GAIN, BRIGHT | — |
 | TAPESAT | Tape Saturator: record pre-emphasis, a magnetic saturation with flux memory, playback de-emphasis, an 85 Hz head bump and gap loss; DRIVE sets the record gain, BIAS the even-harmonic/compression balance, TONE the top-end loss, MIX dry vs tape (no echo, no delay memory) | DRIVE, BIAS, TONE, MIX, LEVEL | — |
 
 ## Distortion
@@ -141,12 +141,10 @@ including with TAIL ON.
 
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
-| GAIN | Input Gain | GAIN | — |
 | GATE | Noise Gate | THRESH | — |
 | EQ | Three Band Eq | BASS, MID, TREBLE | — |
 | IR | Cabinet Ir | VOL, LOW CUT, HIGH CUT | — |
-| HPF | High Pass Filter | FREQ, Q, SLOPE | — |
-| LPF | Low Pass Filter | FREQ, Q, SLOPE | — |
+| HLPF | High/Low Pass: HP FREQ (20 Hz = OFF) and LP FREQ (18 kHz = OFF), each with Q and 6/12 dB slope; merges the old HPF and LPF | HP FREQ, HP Q, LP FREQ, LP Q, HP SLOPE, LP SLOPE | — |
 | ACOUST | Acoustic Simulator | BODY, TOP, MODE, MIX, LEVEL | Boss AC-3 |
 | LINESEL | Line Selector: a switch for everything after it. ON the signal goes on to the next blocks; OFF it goes straight to the output and the blocks after it get silence, so delays and reverbs there ring out. FX LEVEL the level into the next blocks, OUT LEVEL the level straight to the output (100 = unity) | FX LEVEL, OUT LEVEL | Zoom MS-50G LineSel |
 | RAINSEL | Rain Selector: a switch and a blend for everything before it. ON mixes the clean guitar (DRY) with what the blocks before it made (WET); OFF plays only the clean guitar. 100 = unity | DRY, WET | RainSel, the community's variation of the Zoom LineSel |

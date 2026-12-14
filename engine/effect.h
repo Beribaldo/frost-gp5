@@ -48,6 +48,8 @@
 #include "../effects/bassamp/bassamp.h"
 #include "../effects/suboct/suboct.h"
 #include "../effects/basswah/basswah.h"
+#include "../effects/hlpf/hlpf.h"
+#include "../effects/gain/gain.h"
 #include "stereo.h"
 #include "../effects/foxx/foxx.h"
 #include "../effects/tape/tape.h"
@@ -88,8 +90,8 @@ typedef union {
     FrostFcm fcm;
     FrostNS1X ns1x;
     FrostMultiband multiband;
-    FrostHighpass highpass;
-    FrostLowpass lowpass;
+    FrostHlpf hlpf;              /* merged HPF+LPF (type 37) */
+    FrostGainBoost gainboost;    /* merged GAIN+BOOST (type 0) */
     FrostAutowah autowah;
     FrostTrebleBoost treble_boost;
     FrostFoxx foxx;
@@ -103,7 +105,6 @@ typedef union {
     FrostCrusher crusher;
     FrostHarmTrem harmtrem;
     FrostMuff muff;
-    FrostBoost boost;
     FrostSwell swell;
     FrostCaliEq cali_eq;   /* beta.14 */
     FrostPingPong pingpong;   /* beta.14 */

@@ -16,7 +16,7 @@ class ConnectedTests(unittest.TestCase):
     def setUp(self):self.lib.connected_init()
     def test_startup_resync_and_readback(self):
         c=self.lib;self.assertEqual(c.connected_drain(),11);self.assertEqual(c.connected_drain(),0)
-        self.assertEqual([c.connected_get(i) for i in range(11)],[1,1000,1,1000,1,1000,1000,1000,1,128,1000])
+        self.assertEqual([c.connected_get(i) for i in range(11)],[1,0,1,1000,1,1000,1000,1000,1,128,1000])
         c.connected_ready();self.assertEqual(c.connected_drain(),11)
         self.assertEqual(c.connected_metric(0),0x46584332)
         self.assertEqual(c.connected_metric(7),22)
@@ -31,8 +31,8 @@ class ConnectedTests(unittest.TestCase):
         self.assertEqual(c.connected_get(3),1300)
         c.connected_press();c.connected_turn(1);c.connected_press() # Back to chain
         c.connected_turn(-1);c.connected_press();c.connected_press();c.connected_turn(2);c.connected_drain()
-        self.assertEqual(c.connected_get(1),1050)
-        c.connected_press();c.connected_turn(1);c.connected_press();c.connected_turn(2) # EQ
+        self.assertEqual(c.connected_get(1),10)
+        c.connected_press();c.connected_turn(2);c.connected_press();c.connected_turn(2) # past BRIGHT to BACK, then EQ
         c.connected_press()
         for parameter in range(3):
             c.connected_press();c.connected_turn(parameter+1);c.connected_press();c.connected_drain()
@@ -41,10 +41,10 @@ class ConnectedTests(unittest.TestCase):
         self.assertTrue(c.connected_muted())
     def test_reject_invalid_and_keep_hard_mute(self):
         c=self.lib;c.connected_drain()
-        for id,value in [(0,2),(1,4001),(3,0),(3,100001),(7,2001),(8,2),(0xffffffff,1)]:
+        for id,value in [(0,2),(1,241),(3,0),(3,100001),(7,2001),(8,2),(0xffffffff,1)]:
             self.assertEqual(c.connected_set(id,value),1) # ACK transport, reject setting
         self.assertEqual(c.connected_metric(6),7)
-        self.assertEqual(c.connected_get(1),1000)
+        self.assertEqual(c.connected_get(1),0)
         self.assertTrue(c.connected_muted());self.assertEqual(c.connected_metric(5),0)
         c.connected_turn(2);c.connected_foot() # disabled NAM placeholder
         self.assertEqual(c.connected_drain(),0)

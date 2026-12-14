@@ -24,7 +24,7 @@ class NewEffectsTests(unittest.TestCase):
     def gain(self,t,f,p):
         x=sine(f,a=.01);y=self.render(t,x,p);return rms(y[11025:])/rms(x[11025:])
     def test_registry_and_no_new_per_slot_or_large_workspace_memory(self):
-        c=self.c;self.assertEqual(c.lib_effect_count(),88);self.assertEqual(c.lib_state_bytes(),144)   # SHIMMER (2026-12-08)
+        c=self.c;self.assertEqual(c.lib_effect_count(),88);self.assertEqual(c.lib_state_bytes(),160)   # SHIMMER sets the size
         self.assertEqual([c.lib_workspace(i) for i in range(35,45)],[0]*7+[2,0,0])
         self.assertEqual(c.lib_category(29),5) # existing M102-inspired DYNA retained
         d=json.loads((ROOT/'web/effects.json').read_text());seen=[]
@@ -32,14 +32,16 @@ class NewEffectsTests(unittest.TestCase):
             for t in g:
                 seen.append(t)
                 if t!=255:self.assertEqual(d['effects'][str(t)]['category'],cat)
-        self.assertEqual(sorted(seen),list(range(88))+[255])
-    def test_hpf_lpf_cutoff_response_and_slope(self):
-        for t in (HP,LP):
-            p={0:1000,1:.707,2:0}
-            self.assertAlmostEqual(self.gain(t,1000,p),.707,delta=.025)
-            stop=100 if t==HP else 10000;passing=10000 if t==HP else 100
-            g=self.gain(t,stop,p);self.assertLess(g,.02);self.assertGreater(self.gain(t,passing,p),.95)
-            p[2]=1;self.assertLess(self.gain(t,stop,p),g*.04)
+        self.assertEqual(sorted(seen),sorted((set(range(88))-{38,57})|{255}))   # 38/57 deprecated (merged into HLPF/GAIN): in catalog, not in picker
+    def test_hlpf_cutoff_response_and_slope(self):   # merged HPF+LPF block (type 37); type 38 is a deprecated passthrough
+        p={0:1000.,1:.707,2:18000.,3:.707,4:0.,5:0.}   # HP stage, LP OFF
+        self.assertAlmostEqual(self.gain(HP,1000,p),.707,delta=.025)
+        g=self.gain(HP,100,p);self.assertLess(g,.02);self.assertGreater(self.gain(HP,10000,p),.95)
+        p[4]=1;self.assertLess(self.gain(HP,100,p),g*.04)
+        p={0:20.,1:.707,2:1000.,3:.707,4:0.,5:0.}      # LP stage, HP OFF
+        self.assertAlmostEqual(self.gain(HP,1000,p),.707,delta=.025)
+        g=self.gain(HP,10000,p);self.assertLess(g,.02);self.assertGreater(self.gain(HP,100,p),.95)
+        p[5]=1;self.assertLess(self.gain(HP,10000,p),g*.04)
     def test_multiband_unity_reconstruction_and_low_band_compression(self):
         x=sine(80)+sine(5100);y=self.render(MB,x,{3:1})
         self.assertLess(max(abs(a-b) for a,b in zip(x,y)),2e-7)

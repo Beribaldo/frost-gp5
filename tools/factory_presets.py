@@ -36,9 +36,9 @@ def build_bank(output, header=None):
             for i,p in enumerate(params):
                 value=values[p['name']]
                 if not isinstance(value,int) or not p['min']<=value<=p['max']:raise ValueError('invalid knob '+p['name'])
-                # Appended models store human units / scale. IR VOL maps 0..100 to 0..2.
+                # Appended models (and the merged GAIN, type 0) store human units / scale. IR VOL maps 0..100 to 0..2.
                 if type_id==3 and i==0:dsp=value/50.0
-                elif type_id>=9 or type_id==3:dsp=value/p['scale']
+                elif type_id>=9 or type_id==3 or type_id==0:dsp=value/p['scale']
                 else:raise ValueError('factory bank uses unsupported legacy mapping')
                 struct.pack_into('<f',record,offset+4+4*i,dsp)
             settings.append(dict(type=type_id,effect=meta['short'],params=values))

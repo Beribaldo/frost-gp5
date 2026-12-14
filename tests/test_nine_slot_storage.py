@@ -4,13 +4,13 @@ all, into the nine-slot build, which upgrades the storage once at boot: IR group
 (ir-14..ir-20) are erased, the 60 presets move from pst-0..pst-3 (264-byte records) to
 psn-0..psn-5 (364-byte records) with slots 7..9 EMPTY, and the old files are erased. Names,
 chains, settings and CTL survive; new nine-slot saves persist."""
-import ctypes as ct,json,os,shutil,subprocess,sys,unittest
+import ctypes as ct,json,os,shutil,struct,subprocess,sys,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 from host import build
 import frost_store as S
-SCREAM,UK800,IR,DIGI,SPACE,GATE,BOOST=9,49,3,17,19,1,57
+SCREAM,UK800,IR,DIGI,SPACE,GATE,HLPF=9,49,3,17,19,1,37
 EMPTY=255
 def load(name,flags=()):
     c=ct.CDLL(str(build(ROOT/('build/%s%s'%(name,'.dll' if os.name=='nt' else '.so')),ROOT/'tests/slot_editor_host.c',includes=[ROOT/'tests/stubs'],flags=flags)))
@@ -61,12 +61,12 @@ class NineSlotStorageTests(unittest.TestCase):
         types,order=self.chain(c,9)
         self.assertEqual(types,types6+[EMPTY]*3);self.assertEqual(order,order6+[6,7,8])
         # a nine-slot save in a new slot survives a restart; nothing migrates twice
-        self.assertEqual(c.ge_type_change(8,BOOST),1);self.settle(c)   # one delay workspace: a second DIGI is refused
+        self.assertEqual(c.ge_type_change(8,HLPF),1);self.settle(c)   # one delay workspace: a second DIGI is refused
         self.assertEqual(self.host(c,[0x7e,0x20,30,*b'NINE'])[2],1);self.settle(c);self.pump(c,50)
         ops=c.ge_flash_ops();c.ge_reboot();self.pump(c,600);self.settle(c)
         self.assertEqual(c.ge_store_name(30),b'NINE');self.assertEqual(c.ge_store_name(0),b'FIRST')
         self.assertEqual(c.ge_flash_load(30),1);self.pump(c,600);self.settle(c)
-        self.assertEqual(c.ge_actual_type(8),BOOST)
+        self.assertEqual(c.ge_actual_type(8),HLPF)
         self.assertLessEqual(c.ge_flash_ops()-ops,2)                                       # no second migration
         # a six-slot tool writes an old pst file later: the nine-slot presets are kept, the stray file removed
         size=c.ge_files_size();image=(ct.c_uint8*size)();c.ge_files_get(image)
@@ -95,6 +95,25 @@ class NineSlotStorageTests(unittest.TestCase):
         out=json.loads(subprocess.run([node,str(ROOT/'tests/js/preset_convert.mjs'),json.dumps(jobs)],capture_output=True,text=True,check=True).stdout)
         self.assertEqual(out[:3],[b.hex() for b in new]);self.assertEqual(out[3:6],[a.hex() for a in old])
         self.assertTrue(out[6].startswith('error: '))
+    def test_merged_blocks_keep_their_sound(self):
+        """Presets saved before GAIN+BOOST and HPF+LPF were merged: the stored float32 values carry over
+        (a linear GAIN as dB), and today's records load unchanged."""
+        c=self.nine;c.ge_init();c.ge_record_words.argtypes=[ct.POINTER(ct.c_uint8),ct.POINTER(ct.c_uint32)]
+        def load_block(kind,values,version=3):
+            stride=44 if version==3 else 36;rec=bytearray(40+stride*9);rec[:4]=bytes((0x46,0x50,version,9));rec[20]=9
+            for i in range(9):rec[21+i]=i;rec[32+stride*i]=EMPTY
+            rec[32:36]=bytes((kind,1,0,len(values)));struct.pack_into('<%df'%len(values),rec,36,*values)
+            w=(ct.c_uint32*400)();self.assertEqual(c.ge_record_words((ct.c_uint8*len(rec))(*rec),w),1)
+            f=lambda k:struct.unpack('<f',struct.pack('<I',w[k]))[0]
+            return w[3],[f(3+9*4+j) for j in range(3)]+[f(5+9*4+27+j) for j in range(3)]
+        for version in (2,3):
+            for kind,old,want,new in (
+                    (0,[1.],0,[0.,0.]),(0,[2.],0,[6.0206,0.]),(0,[.5],0,[-6.0206,0.]),(0,[4.],0,[12.0412,0.]),(0,[0.],0,[-24.,0.]),
+                    (0,[-3.5,1.],0,[-3.5,1.]),(57,[9.5,1.],0,[9.5,1.]),
+                    (37,[120.,.9,1.],37,[120.,.9,18000.,.71,1.,1.]),(38,[5000.,1.2,1.],37,[20.,.71,5000.,1.2,0.,1.]),
+                    (37,[90.,.8,7000.,1.1,1.,0.],37,[90.,.8,7000.,1.1,1.,0.])):
+                got,values=load_block(kind,old,version);self.assertEqual(got,want,(version,kind,old))
+                for a,b in zip(values,new):self.assertAlmostEqual(a,b,places=2,msg=str((version,kind,old,values)))
     def test_fresh_nine_slot_pedal_has_no_legacy_files(self):
         c=self.nine;c.ge_init();self.pump(c,600);self.settle(c)
         self.assertEqual([c.ge_file_exists(0,g) for g in range(4)],[0,0,0,0])

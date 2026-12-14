@@ -17,8 +17,7 @@
 
 #include "../effects/ns1x/ns1x.c"
 #include "../effects/multiband/multiband.c"
-#include "../effects/highpass/highpass.c"
-#include "../effects/lowpass/lowpass.c"
+#include "../effects/hlpf/hlpf.c"
 #include "../effects/autowah/autowah.c"
 #include "../effects/treble_boost/treble_boost.c"
 #include "../effects/extras/extras.c"

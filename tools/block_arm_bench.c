@@ -11,11 +11,13 @@
 #include "effects/vintage_fuzz/vintage_fuzz.c"
 #include "effects/modulators/modulators.c"
 #include "effects/extras/extras.c"
+#include "effects/hlpf/hlpf.c"
+#include "effects/gain/gain.c"
 #include "effects/delays/delays.c"
 #include "effects/reverbs/reverbs16.c"
 static FrostDelay bench_ring;
 static FrostReverb16 bench_rev;
-static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;} st;
+static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;FrostHlpf hlpf;FrostGainBoost gainboost;} st;
 float bench_x[64],bench_y[64],bench_p[12];
 uint32_t bench_rng=1u;unsigned bench_t;
 float *frost_side,frost_side_buf[64];unsigned frost_side_pos,frost_side_used,frost_stereo_output,frost_side_route_ok;
@@ -30,6 +32,8 @@ void bench_reset(unsigned k)
     else if(k==3)frost_univibe_reset(&st.vibe);
     else if(k==4)frost_muff_reset(&st.muff);
     else if(k==5){st.dm2.ring=&bench_ring;frost_dm2_reset(&st.dm2);}
+    else if(k==7)frost_hlpf_reset(&st.hlpf);
+    else if(k==8)frost_gainboost_reset(&st.gainboost);
     else{st.spring.ws=&bench_rev;frost_16_spring_reset(&st.spring);}
 }
 void bench_fill(unsigned kind)   /* 0: silence, 2: chord plus a pick-like burst every 0.4 s */
@@ -66,6 +70,8 @@ void bench_block(unsigned k)
     else if(k==3)RUN(univibe);
     else if(k==4)RUN(muff);
     else if(k==5)by_block((BenchBlock)frost_dm2_block,1.0f);
+    else if(k==7)RUN(hlpf);
+    else if(k==8)RUN(gainboost);
     else by_block(spring_entry,1.0f);
 }
 void _start(void){for(;;);}

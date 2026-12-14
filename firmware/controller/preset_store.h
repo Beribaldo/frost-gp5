@@ -119,6 +119,15 @@ static void store_preset_name(unsigned i,char out[17])
     for(k=0;k<16u && FROST_FILE_AT(r+4)[k];++k)out[k]=(char)FROST_FILE_AT(r+4)[k];
     out[k]=0;
 }
+/* 20 log10(x) for x > 0; the controller links no libm. ln(m)=2 atanh((m-1)/(m+1)) with m in 0.75..1.5: under 0.001 dB off. */
+static float store_db(float x)
+{
+    union {float f;uint32_t u;} v;int e;float t,q;
+    v.f=x;e=(int)(v.u>>23)-127;v.u=(v.u&0x7fffffu)|0x3f800000u;
+    if(v.f>1.5f){v.f*=0.5f;++e;}
+    t=(v.f-1.0f)/(v.f+1.0f);q=t*t;
+    return 6.0205999f*(float)e+17.371779f*t*(1.0f+q*(0.33333333f+q*0.2f));
+}
 /* Record (any version) -> current compact body. Unknown effect types
  * become EMPTY; missing parameters take the effect's defaults, values outside
  * the range its nearest limit (a range that shrank); extra stored
@@ -126,19 +135,33 @@ static void store_preset_name(unsigned i,char out[17])
  * record in a nine-slot chain). Returns 1 if the record is usable. */
 static int store_record_to_words(const uint8_t *rec,uint32_t *w)
 {
-    unsigned i,j,slots=store_rec_slots(rec);union {float f;uint32_t u;} v;
+    unsigned i,j,slots=store_rec_slots(rec);union {float f;uint32_t u;} v;float mp[FROST_PARAMETERS];unsigned mn=0;
     for(i=0;i<FROST_PRESET_COMPACT_WORDS;++i)w[i]=0;
     w[0]=FROST_PRESET_VERSION_COMPACT;w[1]=44100;w[2]=rec[20]>FROST_SLOT_COUNT?FROST_SLOT_COUNT:rec[20];
     for(i=0;i<FROST_SLOT_COUNT;++i){
         static const uint8_t none[4]={FROST_EMPTY,0,0,0};
-        const uint8_t *s=i<slots?rec+32+store_rec_stride(rec)*i:none;unsigned type=s[0];const FrostControlEffect *d=type==FROST_EMPTY?0:frost_control_find(type);
+        const uint8_t *s=i<slots?rec+32+store_rec_stride(rec)*i:none;unsigned type=s[0];
+        mn=0;
+        if(i<slots && type!=FROST_EMPTY){
+            /* Deprecated merged blocks map onto their replacements. The stored
+             * parameter count distinguishes old GAIN/HLPF saves from new ones. */
+            unsigned oc=s[3]<(store_rec_stride(rec)-4u)/4u?s[3]:(store_rec_stride(rec)-4u)/4u;
+            float o0,o1,o2;   /* the stored words are float32 bits */
+            v.u=oc>0?frost_wire_get32(s+4):0;o0=v.f;v.u=oc>1?frost_wire_get32(s+8):0;o1=v.f;v.u=oc>2?frost_wire_get32(s+12):0;o2=v.f;
+            if(type==FROST_LOWPASS){type=FROST_HLPF;mn=6;mp[0]=20.0f;mp[1]=0.71f;mp[2]=oc>0?o0:8000.0f;mp[3]=oc>1?o1:0.71f;mp[4]=0.0f;mp[5]=oc>2?o2:0.0f;}
+            else if(type==FROST_HLPF && oc<=3u){mn=6;mp[0]=oc>0?o0:80.0f;mp[1]=oc>1?o1:0.71f;mp[2]=18000.0f;mp[3]=0.71f;mp[4]=oc>2?o2:0.0f;mp[5]=mp[4];}
+            else if(type==FROST_GAIN && oc<2u){float lin=oc>0?o0:1.0f,db=lin>0.0001f?store_db(lin):-24.0f;if(db<-24.0f)db=-24.0f;else if(db>24.0f)db=24.0f;mn=2;mp[0]=db;mp[1]=0.0f;}
+            else if(type==FROST_BOOST){type=FROST_GAIN;mn=2;mp[0]=oc>0?o0:0.0f;mp[1]=oc>1?o1:0.0f;}
+        }
+        const FrostControlEffect *d=type==FROST_EMPTY?0:frost_control_find(type);
         if(type!=FROST_EMPTY && !d)type=FROST_EMPTY;
         w[FROST_PW_TYPES+i]=type;w[FROST_PW_ORDER+i]=i<slots && rec[21+i]<FROST_SLOT_COUNT?rec[21+i]:i;
         w[FROST_PW_ENABLED+i]=type==FROST_EMPTY?0:s[1]&1u;w[FROST_PW_BYPASS+i]=s[2]>1u?0:s[2];
         for(j=0;d && j<d->count && j<FROST_PARAMETERS;++j){
-            v.u=j<s[3] && j<(store_rec_stride(rec)-4u)/4u?frost_wire_get32(s+4+4*j):0;
-            if(j>=s[3] || j>=(store_rec_stride(rec)-4u)/4u || v.f!=v.f)v.f=d->dsp[j].initial;   /* out of range: the nearest limit (800 ms DIGI saved before 750) */
-            else if(v.f<d->dsp[j].minimum)v.f=d->dsp[j].minimum;else if(v.f>d->dsp[j].maximum)v.f=type==FROST_RV6 && j==3u?1.0f:d->dsp[j].maximum;
+            if(mn){v.f=j<mn?mp[j]:d->dsp[j].initial;if(v.f!=v.f)v.f=d->dsp[j].initial;}
+            else{v.u=j<s[3] && j<(store_rec_stride(rec)-4u)/4u?frost_wire_get32(s+4+4*j):0;
+            if(j>=s[3] || j>=(store_rec_stride(rec)-4u)/4u || v.f!=v.f)v.f=d->dsp[j].initial;}
+            if(v.f<d->dsp[j].minimum)v.f=d->dsp[j].minimum;else if(v.f>d->dsp[j].maximum)v.f=type==FROST_RV6 && j==3u?1.0f:d->dsp[j].maximum;
             if(j<3)w[FROST_PW_PARAMS+3*i+j]=v.u;else w[FROST_PW_IR+(FROST_PARAMETERS-3u)*i+(j-3)]=v.u;
         }
     }

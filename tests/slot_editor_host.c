@@ -284,6 +284,7 @@ API unsigned ge_store_preset(unsigned i){return store_preset(i)!=0;}
 API const char *ge_preset_label(unsigned i){static char out[24];preset_label(i,out);return out;}
 API unsigned ge_flash_save(unsigned i){return fw_flash_save(i);}
 API unsigned ge_flash_load(unsigned i){return fw_flash_load(i);}
+API int ge_record_words(const uint8_t *rec,uint32_t *w){return store_record_to_words(rec,w);}   /* what a stored record plays as */
 API unsigned ge_preset_record(unsigned i,uint8_t *out){uint32_t r=store_preset(i);unsigned k;if(!r)return 0;for(k=0;k<FROST_PST_BYTES;++k)out[k]=FROST_FILE_AT(r)[k];return FROST_PST_BYTES;}
 API unsigned ge_preset_choice(void){return preset_choice;}
 /* power cycle: controller and DSP restart, controller flash kept */

@@ -77,7 +77,7 @@ class RouteWireTests(unittest.TestCase):
         self.assertEqual(c.connected_revision(),rev+1)
     def test_invalid_routes_are_atomic_and_do_not_evict_previous_cache(self):
         c=self.lib;rev=c.connected_revision()
-        prior=struct.pack('<HH5I',0x7f11,24,1,3000,rev,1,1250)
+        prior=struct.pack('<HH5I',0x7f11,24,1,3000,rev,1,60)   # settings row 1 = GAIN knob, +6.0 dB in the merged range
         self.wire(0x7f11,prior);rev+=1
         invalid=[dict(types=L.slots(88,1,2,3)),dict(types=L.slots(254,1,2,3)),
             dict(types=L.slots(3,3,3)),dict(types=L.slots(5,5,2,3)),dict(types=L.slots(6,7,6,3)),dict(order=L.ext_order((0,0,2,3,4,5))),
@@ -101,7 +101,7 @@ class RouteWireTests(unittest.TestCase):
         self.assertEqual(self.send(request(0,rev))['status'],BAD_ID)
         self.assertEqual(c.connected_revision(),rev)
     def test_controller_pauses_real_wire_route_and_restores_queued_intent(self):
-        c=self.lib;c.connected_force_value(1,2000);c.connected_drain();c.connected_force_value(1,1500)
+        c=self.lib;c.connected_force_value(1,200);c.connected_drain();c.connected_force_value(1,150)
         rev=c.connected_revision()
         self.assertEqual(self.send(request(5000,rev,types=L.slots(3,1,2,0)))['status'],ACCEPTED)
         self.assertEqual([c.connected_get(i)&0xffffffff for i in range(11)],[0xffffffff]*11)
@@ -114,11 +114,11 @@ class RouteWireTests(unittest.TestCase):
         restore=request(5001,c.connected_revision())
         self.assertEqual(self.send(restore)['status'],ACCEPTED)
         c.connected_audio(4)
-        self.assertEqual(c.connected_get(1),1000) # real new-instance default, not stale 2000
+        self.assertEqual(c.connected_get(1),0) # real new-instance default (0 dB), not stale 200
         c.connected_poll()
         self.assertEqual(c.connected_sync_state(),1)
         self.assertEqual(c.connected_drain(),11)
-        self.assertEqual(c.connected_get(1),1500)
+        self.assertEqual(c.connected_get(1),150)
         # Confirmation cache can be evicted by controller resynchronization;
         # an old route must then fail stale, never trigger a fresh fade.
         self.assertEqual(self.send(restore)['status'],STALE)

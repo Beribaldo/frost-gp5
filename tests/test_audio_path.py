@@ -81,7 +81,7 @@ API void ap_eq_dry(void){frost_chain.slots[2].wet=frost_chain.slots[2].wet_targe
 API unsigned ap_fix_ir(void){float identity=1.0f;return frost_chain_load_ir(&frost_chain,3,&identity,1);}
 API unsigned ap_overload(void){unsigned types[2]={FROST_GAIN,FROST_GAIN},i;
 if(!frost_chain_configure(&frost_chain,types,2))return 0;
-for(i=0;i<2;++i){if(!frost_chain_enable(&frost_chain,i,1) || !frost_chain_set(&frost_chain,i,0,4.0f))return 0;}return 1;}
+for(i=0;i<2;++i){if(!frost_chain_enable(&frost_chain,i,1) || !frost_chain_set(&frost_chain,i,0,12.0f))return 0;}return 1;}
 API void ap_saturate(void){frost_chain.faults=frost_input_meter.frames=frost_output_meter.frames=
 frost_output_meter.outside_unity=frost_output_meter.pcm_rails=UINT32_MAX;}
 API unsigned ap_calls(unsigned which){return which?reset_calls:ir_calls;}

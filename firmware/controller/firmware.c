@@ -253,7 +253,7 @@ int fw_sync_setting_reply(const uint8_t *p,unsigned n)
     if(status==FROST_SLOT_STALE_REVISION){sync_state=FROST_SYNC_UNKNOWN;sync_resync=1;return 0;}
     if(status==FROST_SLOT_WRONG_TYPE){sync_state=FROST_SYNC_LAYOUT;sync_resync=1;return 0;}
     d=&frost_settings[sync_id];
-    if(status==FROST_SLOT_BAD_VALUE && revision==sync_expected_revision && actual>=(uint32_t)d->control.minimum && actual<=(uint32_t)d->control.maximum &&
+    if(status==FROST_SLOT_BAD_VALUE && revision==sync_expected_revision && (int32_t)actual>=d->control.minimum && (int32_t)actual<=d->control.maximum &&
        (d->kind!=FROST_CONTROL_IR_TAPS || actual%(unsigned)d->control.step==0)){
         sync_revision=revision;sync_error=1;
         if(sync_desired(sync_id)==sync_sent){

@@ -26,8 +26,7 @@ add_library(frost_dsp STATIC
   effects/reverbs/reverbs16.c
   effects/ns1x/ns1x.c
   effects/multiband/multiband.c
-  effects/highpass/highpass.c
-  effects/lowpass/lowpass.c
+  effects/hlpf/hlpf.c
   effects/autowah/autowah.c
   effects/treble_boost/treble_boost.c
   effects/extras/extras.c

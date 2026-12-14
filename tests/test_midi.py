@@ -34,7 +34,7 @@ class MidiTests(live_tests.LiveHostTests):
         self.cc(1,127);self.settle();self.assertEqual(self.c.ge_actual_enabled(0),1)
         self.cc(102,0);self.cc(103,0)
         for value in range(128):self.cc(101,value)
-        self.settle();self.assertEqual(self.slot(0)['values'][0],100)
+        self.settle();self.assertEqual(self.slot(0)['values'][0],240)   # GAIN's maximum, +24 dB
         self.cc(100,0);self.assertEqual(self.c.ge_midi_volume(),0)
         self.cc(100,127);self.assertEqual(self.c.ge_midi_volume(),127)
     def test_direct_raw_values_and_expression_scaling(self):

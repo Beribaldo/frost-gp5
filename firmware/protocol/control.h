@@ -30,7 +30,7 @@ FROST_COLD static int frost_control_set(FrostChain *s,uint32_t id,uint32_t value
     const FrostSetting *d;
     if(id>=FROST_SETTING_COUNT || !frost_control_layout(s) || s->transition)return 0;
     d=&frost_settings[id];
-    if(value<(uint32_t)d->control.minimum || value>(uint32_t)d->control.maximum ||
+    if((int32_t)value<d->control.minimum || (int32_t)value>d->control.maximum ||
        s->slots[d->slot].type!=d->type)return 0;
     if(d->kind==FROST_CONTROL_ENABLE)return frost_chain_enable(s,d->slot,value);
     if(d->kind==FROST_CONTROL_IR_TAPS){
@@ -43,7 +43,7 @@ FROST_COLD static int frost_control_set(FrostChain *s,uint32_t id,uint32_t value
         if(!frost_test_ir_load(s,d->slot,stored))return 0;
         s->slots[d->slot].state.ir->taps=value;return 1;
     }
-    return frost_chain_set(s,d->slot,d->parameter,(float)value/(float)d->control.scale);
+    return frost_chain_set(s,d->slot,d->parameter,(float)(int32_t)value/(float)d->control.scale);
 }
 FROST_COLD static uint32_t frost_control_actual(const FrostChain *s,uint32_t id)
 {
@@ -52,7 +52,7 @@ FROST_COLD static uint32_t frost_control_actual(const FrostChain *s,uint32_t id)
     d=&frost_settings[id];slot=&s->slots[d->slot];
     if(d->kind==FROST_CONTROL_ENABLE)return (uint32_t)slot->wet_target;
     if(d->kind==FROST_CONTROL_IR_TAPS)return slot->state.ir->taps;
-    return (uint32_t)(slot->target[d->parameter]*(float)d->control.scale+.5f);
+    {float v=slot->target[d->parameter]*(float)d->control.scale;return (uint32_t)(int32_t)(v+(v>=0.0f?0.5f:-0.5f));}
 }
 static unsigned frost_control_apply(FrostChain *chain,FrostSlotProtocol *protocol,const uint32_t *v)
 {

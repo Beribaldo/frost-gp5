@@ -200,7 +200,7 @@ of `frost_picker_types`, for example before `FROST_EMPTY`:
 
 ```c
 FROST_GAIN,FROST_GATE,FROST_EQ,FROST_IR,FROST_TRIM,FROST_EMPTY,
-FROST_HIGHPASS,FROST_LOWPASS,FROST_ACOUSTIC,
+FROST_HLPF,FROST_LOWPASS,FROST_ACOUSTIC,
 ```
 
 Category boundaries are cumulative offsets. With the current picker, adding

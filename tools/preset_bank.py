@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 import struct
 import tempfile
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from preset_download import download
 from preset_wire import WORDS,MAX_WORDS,words_for,checksum,request,BEGIN,WRITE,COMMIT,snapshot_words

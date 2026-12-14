@@ -77,7 +77,13 @@ def validate(data,folder):
         if type(type_name) is not str or type_name not in TYPES or type(enabled) is not bool or policy not in ('keep','cut'):raise ValueError('invalid slot type/enable/bypass')
         if data['version']==1 and type_name not in LEGACY_TYPES:raise ValueError('pedal-inspired models require preset version 2')
         if type_name=='empty' and enabled:raise ValueError('empty slot cannot be enabled')
-        params=raw.get('parameters',{});keys(params,meta[type_name])
+        params=raw.get('parameters',{})
+        if type_name=='gain' and 'MULTIPLIER' in params:
+            # legacy offline files: the old GAIN was a linear multiplier (unity = 1); the merged GAIN stores dB
+            params=dict(params);mult=params.pop('MULTIPLIER')
+            if isinstance(mult,bool) or not isinstance(mult,(int,float)) or not math.isfinite(mult):raise ValueError('preset parameter must be numeric')
+            params['GAIN']=-24. if mult<=0 else max(-24.,min(24.,20*math.log10(mult)))
+        keys(params,meta[type_name])
         values={p:number(params.get(p,bounds[2]),bounds[0],bounds[1]) for p,bounds in meta[type_name].items()}
         # Omitted v1 JSON knobs retain their historical unity IR default.
         # Version2/new product blocks use the current catalog (VOL80).

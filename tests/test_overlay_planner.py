@@ -47,7 +47,10 @@ class OverlayPlannerTest(unittest.TestCase):
         self.assertEqual(bytes(new.uc.mem_read(cache["address"], len(descriptors))), descriptors)
         rows = list(struct.iter_unpack("<IIII", descriptors))
         effects = new.symbols["frost_load_cost"]["size"] // 4
+        old_rows = list(struct.iter_unpack("<IIII", read(old, "frost_ovl_modules")))
         family = {66, 85, 86, 87}   # 2026-12-14: BASS's module also holds BASSAMP, SUBOCT, BASSWAH (bigger on purpose)
+        shape = lambda rs: {(row[0], row[2] - row[1], row[3] - row[1]) for row in rs}
+        family |= {kind for kind, _size, _entry in shape(rows) ^ shape(old_rows)}   # modules added, gone or rebuilt to another size
         index = bytearray(effects)
         for i, (kind, *_rest) in enumerate(rows):
             index[kind] = i + 1
@@ -72,11 +75,10 @@ class OverlayPlannerTest(unittest.TestCase):
         placed = cache["address"] + align(align(len(descriptors) + effects, 4) + 4, 8)
         # a baseline that already keeps modules in place (b3184d2 or later) gets its own placed set cleared too
         old_cache, old_effects = old.symbols["frost_ovl_plan_cache"]["address"], old.symbols["frost_load_cost"]["size"] // 4
-        old_placed = old_cache + align(align(len(descriptors) + old_effects, 4) + 4, 8) if "frost_ovl_split" in old.symbols else None
+        old_placed = old_cache + align(align(16 * len(old_rows) + old_effects, 4) + 4, 8) if "frost_ovl_split" in old.symbols else None
         for target in (old, new):
             word(target, "frost_ovl_defer", 1)
             word(target, "frost_ovl_overflows", 0xfffffffe)
-        self.assertEqual(old.symbols["frost_ovl_pool"]["address"], new.symbols["frost_ovl_pool"]["address"])
         rng = random.Random(0x7f42)
         routes = [[255] * 9, list(range(45, 52)) + [255, 255],
                   [16, 33, 34] + [255] * 6, [16, 32, 17, 33] + [255] * 5]
@@ -90,9 +92,8 @@ class OverlayPlannerTest(unittest.TestCase):
         # Module code can differ between the builds (absolute addresses into resident code that moved), so the
         # pools are compared module by module: every loaded module whose code is the same in both builds sits at the
         # same place (the kernels compare equal) with the same bytes, old against new.
-        old_rows = list(struct.iter_unpack("<IIII", read(old, "frost_ovl_modules")))
-        changed = [bytes(old.uc.mem_read(o[1], o[2] - o[1])) != bytes(new.uc.mem_read(n[1], n[2] - n[1]))
-                   for o, n in zip(old_rows, rows)]
+        old_code = {o[0]: bytes(old.uc.mem_read(o[1], o[2] - o[1])) for o in old_rows}
+        changed = [old_code.get(n[0]) != bytes(new.uc.mem_read(n[1], n[2] - n[1])) for n in rows]
         kernels_at = new.symbols["frost_ovl_kernel"]["address"]
 
         def pool_same(route):
@@ -109,12 +110,17 @@ class OverlayPlannerTest(unittest.TestCase):
                     if a[at:at + end - start] == code[:len(a) - at]:   # copied in full on the old side: the same on the new
                         self.assertEqual(b[at:at + end - start], a[at:at + end - start], (route, kind))
 
-        def rebased(target, name):   # pointers into the second pool, relative to it (it moves when LARGE RAM grows)
+        def rebased(target, name):   # pointers into the pools, relative to them (they move when the code before them grows)
             raw = read(target, name)
+            if name == "frost_ovl_loaded_inv":   # a bit for each module, by its place in the build's list: -> its types
+                bits = ~struct.unpack("<Q", raw)[0]
+                return bytes(sorted(row[0] for i, row in enumerate(old_rows if target is old else rows) if bits >> i & 1))
             if not name.endswith(("kernel", "_block")) or len(raw) % 4:
                 return raw
             p2 = target.symbols["frost_ovl_pool2"]
-            words = [v - p2["address"] + 0xF0000000 if p2["address"] <= v < p2["address"] + p2["size"] + 1 else v
+            p1 = target.symbols["frost_ovl_pool"]
+            words = [v - p2["address"] + 0xF0000000 if p2["address"] <= v < p2["address"] + p2["size"] + 1 else
+                     v - p1["address"] + 0xE0000000 if p1["address"] <= v < p1["address"] + p1["size"] + 1 else v
                      for v in struct.unpack("<%dI" % (len(raw) // 4), raw)]
             return struct.pack("<%dI" % len(words), *words)
 

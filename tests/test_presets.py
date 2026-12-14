@@ -32,8 +32,8 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(p.data,q.data);self.assertEqual(p.assets,q.assets)
         self.assertEqual(q.data['slots'][4]['parameters']['TIME'],7.5)
         self.assertEqual(q.data['order'],[1,0,4,2,3,5]);self.assertEqual(q.data['pre_count'],2)
-        self.assertEqual(q.data['slots'][0]['parameters']['MULTIPLIER'],1.75)
-        self.assertEqual(q.data['slots'][1]['parameters']['MULTIPLIER'],.5)
+        self.assertAlmostEqual(q.data['slots'][0]['parameters']['GAIN'],4.863,places=2)   # legacy MULTIPLIER 1.75x -> +4.86 dB
+        self.assertAlmostEqual(q.data['slots'][1]['parameters']['GAIN'],-6.021,places=2)
         self.assertEqual(len(q.data['slots'][3]['asset_sha256']),64)
         self.assertEqual(len(catalog()),89) # 88 registered effects plus empty
     def test_offline_recall_matches_existing_renderer_and_reports_levels(self):
@@ -58,7 +58,7 @@ class PresetTests(unittest.TestCase):
             lambda d:d['slots'][0].update(type='drop_tune'),lambda d:d['slots'][0].update(enabled=1),
             lambda d:d['slots'][0]['parameters'].update(MULTIPLIER=float('nan')),
             lambda d:d['slots'][0]['parameters'].update(MULTIPLIER=True),
-            lambda d:d['slots'][0]['parameters'].update(GAIN=1.),
+            lambda d:d['slots'][0]['parameters'].update(BOGUS=1.),
             lambda d:d['slots'][5].update(type='delay',enabled=True),
             lambda d:d['slots'][0].update(asset='ir.wav'),lambda d:d['slots'][5].update(enabled=True)]
         for mutate in mutations:

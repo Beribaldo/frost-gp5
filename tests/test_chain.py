@@ -27,9 +27,9 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(expected,actual)
 
     def test_gain_and_transitions(self):
-        c=Chain();c.lib.chain_set(0,0,2.);c.lib.chain_enable(0,1)
+        c=Chain();c.lib.chain_set(0,0,20*math.log10(2));c.lib.chain_enable(0,1)
         y=c.process([.1]*5000)
-        self.assertAlmostEqual(y[-1],.2,places=5)
+        self.assertAlmostEqual(y[-1],.2,places=4)
         self.assertLess(max(abs(a-b) for a,b in zip(y,y[1:])),.001)
         c.lib.chain_enable(0,0);y=c.process([.1]*5000)
         self.assertAlmostEqual(y[-1],.1,places=5)
@@ -43,7 +43,7 @@ class ChainTests(unittest.TestCase):
 
     def test_validation_fault_recovery(self):
         c=Chain()
-        for e,p,v in [(4,0,1.),(0,3,1.),(0,0,-1.),(0,0,float('nan')),(1,0,float('inf'))]:self.assertEqual(c.lib.chain_set(e,p,v),0)
+        for e,p,v in [(4,0,1.),(0,3,1.),(0,0,-24.1),(0,0,24.1),(0,0,float('nan')),(1,0,float('inf'))]:self.assertEqual(c.lib.chain_set(e,p,v),0)
         self.assertEqual(c.lib.chain_enable(0,2),0)
         self.assertEqual(c.process([float('nan'),float('inf'),17.,.1])[:3],[0.,0.,0.])
         self.assertEqual(c.lib.chain_faults(),3)
@@ -71,7 +71,7 @@ class ChainTests(unittest.TestCase):
             run(source,out,gain=2.,effects=['gain','gain'])
             with wave.open(str(out),'rb') as w:
                 data=struct.unpack('<6000h',w.readframes(6000))
-                self.assertEqual(data[-1],4000)
+                self.assertAlmostEqual(data[-1],4000,delta=1)   # 2x twice, through decibels
                 self.assertEqual(w.getnframes(),6000)
             for route in (['nam'],['gain']*7):
                 with self.assertRaises(ValueError):run(source,out,effects=route)
@@ -87,7 +87,7 @@ class ChainTests(unittest.TestCase):
             with wave.open(str(out),'rb') as w:
                 self.assertEqual(w.getnframes(),6000)
                 data=struct.unpack('<6000h',w.readframes(6000))
-            self.assertEqual(data[-1],4000)
+            self.assertAlmostEqual(data[-1],4000,delta=1)   # 2x twice, through decibels
             self.assertTrue(all(1000<=value<=4000 for value in data))
             self.assertLess(max(abs(a-b) for a,b in zip(data,data[1:])),100)
             with self.assertRaises(ValueError):run(source,out,bypass_policy='unknown')

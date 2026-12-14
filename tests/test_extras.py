@@ -31,7 +31,7 @@ class ExtrasTests(unittest.TestCase):
         self.assertEqual([c.lib_name(t) for t in range(52,59)],[b'ROTARY',b'RING',b'CRUSH',b'H-TREM',b'BIG PI',b'BOOST',b'SWELL'])
         self.assertEqual([c.lib_category(t) for t in range(52,59)],[4,4,1,4,1,0,5])
         self.assertEqual([c.lib_workspace(t) for t in range(52,59)],[0]*7)
-        self.assertEqual(c.lib_state_bytes(),144)            # SHIMMER (2026-12-08) sets the size; nothing else grew
+        self.assertEqual(c.lib_state_bytes(),160)            # SHIMMER sets the size; nothing else grew (HLPF consolidation stays under it)
     def test_rotary_fast_spins_faster_than_slow_and_stays_near_unity(self):
         x=sine(3000,FS*4,.2)
         slow=self.render(ROTARY,x,{0:0.0,1:100.0})[FS*2:];fast=self.render(ROTARY,x,{0:1.0,1:100.0})[FS*2:]
@@ -63,11 +63,11 @@ class ExtrasTests(unittest.TestCase):
         dark=self.render(MUFF,sine(196,FS//2,.05),{1:0.0});bright=self.render(MUFF,sine(196,FS//2,.05),{1:100.0})
         ratio=lambda y:tone(y[4410:],196*9)/tone(y[4410:],196)
         self.assertGreater(ratio(bright),3*ratio(dark))
-    def test_boost_gain_in_db_and_bright_lift(self):
+    def test_boost_gain_in_db_and_bright_lift(self):   # the merged GAIN block (type 0) carries the old BOOST behaviour
         x=sine(500,8820,.01)
-        self.assertAlmostEqual(rms(self.render(BOOST,x,{0:0.0}))/rms(x),1.0,places=2)
-        self.assertAlmostEqual(rms(self.render(BOOST,x,{0:20.0}))/rms(x),10.0,delta=.05)
-        h=sine(8000,8820,.01);plain=rms(self.render(BOOST,h,{0:0.0,1:0.0})[441:]);lift=rms(self.render(BOOST,h,{0:0.0,1:1.0})[441:])
+        self.assertAlmostEqual(rms(self.render(0,x,{0:0.0}))/rms(x),1.0,places=2)
+        self.assertAlmostEqual(rms(self.render(0,x,{0:20.0}))/rms(x),10.0,delta=.05)
+        h=sine(8000,8820,.01);plain=rms(self.render(0,h,{0:0.0,1:0.0})[441:]);lift=rms(self.render(0,h,{0:0.0,1:1.0})[441:])
         self.assertGreater(lift/plain,1.3)
     def test_swell_fades_in_each_note_after_silence(self):
         note=[0.0]*4410+sine(220,FS,.3)

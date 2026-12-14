@@ -628,7 +628,7 @@
       "description": "Boosted mid lead, quiet repeats and short plate.",
       "chain": [
         {
-          "type": 57,
+          "type": 0,
           "params": {
             "GAIN": 60,
             "BRIGHT": 0

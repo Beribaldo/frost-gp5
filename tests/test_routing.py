@@ -39,7 +39,7 @@ class RoutingTests(unittest.TestCase):
         else:self.lib.fx_amp_process(c,a,b,len(x),amp)
         return list(b)
     def gain_setup(self,c):
-        self.configure(c,[0]);self.lib.fx_set(c,0,0,2.);self.lib.fx_enable(c,0,1)
+        self.configure(c,[0]);self.lib.fx_set(c,0,0,6.0206);self.lib.fx_enable(c,0,1)
         self.process(c,[.1]*7000)
     def test_atomic_validation_noop_and_copied_request(self):
         types=[0,1,2,3,EMPTY,EMPTY]
@@ -85,19 +85,19 @@ class RoutingTests(unittest.TestCase):
             self.lib.fx_init(0);self.gain_setup(0)
             self.assertEqual(self.route(0,[0,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],pre=pre),1)
             self.process(0,[.1]*256,amp=1)
-            self.assertAlmostEqual(self.process(0,[.1],amp=1)[0],expected,places=5)
+            self.assertAlmostEqual(self.process(0,[.1],amp=1)[0],expected,places=4)
             self.assertEqual(self.lib.fx_amp_calls(0),257)
         self.lib.fx_init(0);self.configure(0,[0,0])
-        for slot,gain in ((0,2.),(1,.5)):
+        for slot,gain in ((0,6.0206),(1,-6.0206)):
             self.lib.fx_set(0,slot,0,gain);self.lib.fx_enable(0,slot,1)
         self.route(0,[0,0,EMPTY,EMPTY,EMPTY,EMPTY],pre=1)
         self.process(0,[.2]*10000,amp=1)
-        self.assertAlmostEqual(self.process(0,[.2],amp=1)[0],.075,places=5)
+        self.assertAlmostEqual(self.process(0,[.2],amp=1)[0],.075,places=4)
         resets=self.lib.fx_amp_resets(0)
         self.route(0,[0,0,EMPTY,EMPTY,EMPTY,EMPTY],[1,0,2,3,4,5],pre=1)
         self.process(0,[.2]*256,amp=1)
         self.assertEqual(self.lib.fx_amp_resets(0),resets+1)
-        self.assertAlmostEqual(self.process(0,[.2],amp=1)[0],.2,places=5)
+        self.assertAlmostEqual(self.process(0,[.2],amp=1)[0],.2,places=4)
     def test_ir_assets_retained_new_instances_independent_and_tails_cut(self):
         self.configure(0,[3,3]);coeff=(ct.c_float*3)(.7,.2,.1)
         self.lib.fx_ir(0,1,coeff,3);self.lib.fx_enable(0,1,1)

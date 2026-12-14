@@ -9,7 +9,7 @@ API void output_fault(void)
 {frost_chain.slots[2].state.eq.low=0.0f/0.0f;}
 API void output_drive(void)
 {unsigned i,types[2]={FROST_GAIN,FROST_GAIN};(void)frost_chain_configure(&frost_chain,types,2);
- for(i=0;i<2;++i){(void)frost_chain_enable(&frost_chain,i,1);(void)frost_chain_set(&frost_chain,i,0,4.0f);}}
+ for(i=0;i<2;++i){(void)frost_chain_enable(&frost_chain,i,1);(void)frost_chain_set(&frost_chain,i,0,12.0f);}}
 API unsigned output_audio(unsigned blocks,unsigned adc_seed)
 {
     int32_t in[64],left[64],right[64];unsigned i,b,before=reply_count;

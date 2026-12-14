@@ -58,7 +58,7 @@ class SlotProtocolTests(unittest.TestCase):
     def test_byte_contract_and_default_snapshot(self):
         payload=request(id=0x12345678)
         self.assertEqual(payload[:16],bytes.fromhex('407f2400010000007856341200000000'))
-        for slot,type,count in ((0,0,1),(1,1,1),(2,2,3),(3,3,3),(4,EMPTY,0),(5,EMPTY,0)):
+        for slot,type,count in ((0,0,2),(1,1,1),(2,2,3),(3,3,3),(4,EMPTY,0),(5,EMPTY,0)):
             reply=self.snapshot(slot)
             self.assertEqual((reply['status'],reply['revision'],reply['type'],reply['count']),(OK,1,type,count))
             self.assertEqual(reply['values'][count:],[0.]*(3-count))
@@ -77,7 +77,7 @@ class SlotProtocolTests(unittest.TestCase):
         self.configure([0,0,2,3,1,0])
         r=self.write(id=11,slot=1,value=bits(2.5))
         self.assertEqual((r['status'],r['revision'],r['values'][0]),(OK,2,2.5))
-        self.assertEqual(self.snapshot(0)['values'][0],1.)
+        self.assertEqual(self.snapshot(0)['values'][0],0.)   # GAIN default is now 0 dB
         r=self.write(id=12,slot=5,value=bits(3.))
         self.assertEqual(r['values'][0],3.)
         self.lib.protocol_init()
@@ -85,7 +85,7 @@ class SlotProtocolTests(unittest.TestCase):
         old=struct.pack('<HH',0x7f31,4)
         a=(ct.c_uint8*4)(*old);self.lib.protocol_send(0x7f31,a,4)
         reply=bytes(self.lib.protocol_reply(i) for i in range(48))
-        self.assertEqual(struct.unpack_from('<I',reply,8)[0],1235)
+        self.assertEqual(struct.unpack_from('<I',reply,8)[0],12)   # legacy knob readback: 1.2345 dB x10
         self.assertEqual(self.snapshot()['values'][0],ct.c_float(1.2345).value)
     def test_lost_reply_exact_retry_and_request_id_conflict(self):
         payload=request(id=19,op=PARAMETER,revision=1,type=0,parameter=0,value=bits(2.))
@@ -101,7 +101,7 @@ class SlotProtocolTests(unittest.TestCase):
     def test_legacy_interleave_invalidates_retry_and_resynchronizes(self):
         payload=request(id=9,op=PARAMETER,revision=1,type=0,parameter=0,value=bits(2.))
         self.send(payload);first=self.snapshot()
-        legacy=struct.pack('<HHII',0x7f10,12,1,1500)
+        legacy=struct.pack('<HHII',0x7f10,12,1,150)   # settings row 1 (GAIN knob): +15.0 dB in the merged range
         a=(ct.c_uint8*len(legacy))(*legacy)
         self.assertEqual(self.lib.protocol_send(0x7f10,a,len(a)),1)
         second=self.snapshot(1)
@@ -109,14 +109,14 @@ class SlotProtocolTests(unittest.TestCase):
         self.assertEqual(self.send(payload)['status'],STALE)
         snapshots=[self.snapshot(i) for i in range(6)]
         self.assertEqual({s['revision'] for s in snapshots},{3})
-        self.assertEqual(snapshots[0]['values'][0],1.5)
+        self.assertEqual(snapshots[0]['values'][0],15.)
         self.assertEqual(self.write(id=10,revision=3,value=bits(1.75))['status'],OK)
     def test_rejects_invalid_edits_atomically(self):
         invalid=[(dict(version=3),BAD_VERSION),(dict(id=0),BAD_ID),(dict(op=99),BAD_OP),
             (dict(slot=L.N),BAD_SLOT),(dict(slot=UNUSED),BAD_SLOT),(dict(revision=0),STALE),
             (dict(type=1),WRONG_TYPE),(dict(type=99),WRONG_TYPE),(dict(slot=4),WRONG_TYPE),
             (dict(parameter=3),BAD_PARAMETER),(dict(parameter=UNUSED),BAD_PARAMETER),
-            (dict(value=bits(-.1)),BAD_VALUE),(dict(value=bits(4.1)),BAD_VALUE),
+            (dict(value=bits(-24.1)),BAD_VALUE),(dict(value=bits(24.1)),BAD_VALUE),
             (dict(value=bits(float('nan'))),BAD_VALUE),(dict(value=bits(float('inf'))),BAD_VALUE),
             (dict(op=ENABLE,parameter=0,value=1),BAD_PARAMETER),
             (dict(op=ENABLE,parameter=UNUSED,value=2),BAD_VALUE)]
@@ -124,7 +124,7 @@ class SlotProtocolTests(unittest.TestCase):
             with self.subTest(edits=edits):
                 r=self.write(**edits);self.assertEqual(r['status'],status)
                 self.assertEqual(self.lib.protocol_revision(),1)
-                self.assertEqual(self.snapshot()['values'][0],1.)
+                self.assertEqual(self.snapshot()['values'][0],0.)   # GAIN default is now 0 dB
         self.assertEqual(self.lib.protocol_commands(),0)
     def test_malformed_frames_and_canonical_queries(self):
         original=request()
@@ -141,10 +141,10 @@ class SlotProtocolTests(unittest.TestCase):
         self.configure([0])
         self.audio([.1]*64)
         r=self.write(id=8,value=bits(2.));self.assertEqual(r['status'],OK)
-        self.assertEqual(self.lib.protocol_current(0,0),1.)
+        self.assertEqual(self.lib.protocol_current(0,0),0.)   # GAIN default is now 0 dB
         self.write(id=9,op=ENABLE,parameter=UNUSED,value=1)
         y=self.audio([.1]*5000)
-        self.assertAlmostEqual(y[-1],.2,places=5)
+        self.assertAlmostEqual(y[-1],.1259,places=3)   # +2 dB now, was a x2 multiplier
         self.assertLess(max(abs(a-b) for a,b in zip(y,y[1:])),.001)
         self.write(id=10,op=ENABLE,parameter=UNUSED,value=0)
         y=self.audio([.1]*5000)

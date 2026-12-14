@@ -35,13 +35,13 @@ class QualificationTests(unittest.TestCase):
         self.assertTrue(all(abs(v)<=16 for v in self.process([.1]*1000,True)))
         self.assertEqual(c.fx_faults(0),1)
     def test_large_intermediate_cannot_be_hidden_by_later_attenuation(self):
-        c=self.lib;self.q.setup(0,['gain','gain']);c.fx_set(0,0,0,4.);c.fx_set(0,1,0,0.)
+        c=self.lib;self.q.setup(0,['gain','gain']);c.fx_set(0,0,0,12.);c.fx_set(0,1,0,-24.)
         self.process([0.]*5000)
-        # Final-only guards would miss this: stage1 exceeds16, stage2 silences.
+        # Final-only guards would miss this: stage1 exceeds16, stage2 brings it back under.
         self.assertEqual(self.process([8.]),[0.]);self.assertEqual(c.fx_faults(0),1)
-        self.assertAlmostEqual(self.process([.1])[0],0.,places=5)
+        self.assertAlmostEqual(self.process([.1])[0],.1*10**(-12/20),places=4)   # GAIN stops at -24 dB, not at silence
     def test_final_stage_fault_counter_saturates_and_transition_completes(self):
-        c=self.lib;self.q.setup(0,['gain']);c.fx_set(0,0,0,4.);self.process([0.]*5000)
+        c=self.lib;self.q.setup(0,['gain']);c.fx_set(0,0,0,12.);self.process([0.]*5000)
         c.qa_saturate_faults(0)
         types=(ct.c_uint*L.N)(*L.slots(0,255,255,255,255,255));order=(ct.c_uint*L.N)(*range(L.N))
         self.assertEqual(c.fx_request(0,types,order,0),1)

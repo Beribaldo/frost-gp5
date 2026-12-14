@@ -2,7 +2,7 @@
 #define FROST_HUMAN_CONTROLS_H
 /* Generic pedal UI only. Wire floats, legacy diagnostic integers and preset
  * schemas retain their existing units. Knob numbers are not amplitude percent. */
-#define FROST_HUMAN_GAIN {{"GAIN","",0,100,1,25,1,0}}
+#define FROST_HUMAN_GAIN {{"GAIN","DB",-240,240,5,0,10,0},{"BRIGHT","",0,1,1,0,1,0}}
 #define FROST_HUMAN_GATE {{"THRESH","",0,100,1,50,1,0}}
 #define FROST_HUMAN_EQ {{"BASS","",0,100,1,50,1,0},{"MID","",0,100,1,50,1,0},{"TREBLE","",0,100,1,50,1,0}}
 #define FROST_HUMAN_IR {{"VOL","",0,100,1,80,1,0},{"LOW CUT","HZ",0,400,10,0,1,0},{"HIGH CUT","HZ",1000,20000,250,20000,1,0}}

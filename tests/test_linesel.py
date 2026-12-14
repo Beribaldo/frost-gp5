@@ -34,7 +34,7 @@ class LineSelTests(unittest.TestCase):
     def assertLevel(self,out,level,delta=2e-4):
         self.assertAlmostEqual(min(out),level,delta=delta);self.assertAlmostEqual(max(out),level,delta=delta)
     def test_off_goes_to_the_output_and_on_through_the_next_block(self):
-        c=self.c;self.start(LINESEL,GAIN);c.ls_set(1,0,3.0);c.ls_enable(1,1)
+        c=self.c;self.start(LINESEL,GAIN);c.ls_set(1,0,9.5424);c.ls_enable(1,1)
         self.run_blocks(60);self.assertLevel(self.run_blocks(2),.25)      # OFF: past the x3 gain
         c.ls_enable(0,1);self.run_blocks(60);self.assertLevel(self.run_blocks(2),.75)
         self.assertEqual(c.ls_used(),0)                                     # nothing leaves the chain while ON
@@ -56,7 +56,7 @@ class LineSelTests(unittest.TestCase):
         self.run_blocks(4000);self.assertLevel(self.run_blocks(4),.25,1e-3)      # then only the straight signal
     def test_two_selectors_and_global_bypass(self):
         c=self.c;self.start(LINESEL,GAIN,LINESEL,GAIN)
-        for s in (1,3):c.ls_set(s,0,2.0);c.ls_enable(s,1)
+        for s in (1,3):c.ls_set(s,0,6.0206);c.ls_enable(s,1)
         c.ls_enable(0,1);self.run_blocks(80);self.assertLevel(self.run_blocks(2),.5)    # out at the second
         c.ls_enable(0,0);self.run_blocks(80);self.assertLevel(self.run_blocks(2),.25)   # out at the first
         c.ls_set(0,1,40.0);self.run_blocks(80);self.assertLevel(self.run_blocks(2),.1)
@@ -75,7 +75,7 @@ class LineSelTests(unittest.TestCase):
         self.assertLevel(self.run_blocks(3),.25)
     def test_an_invalid_signal_faults_and_leaves_nothing_behind(self):
         c=self.c;self.start(GAIN,GAIN,LINESEL);c.ls_set(2,1,150.0)
-        for s in (0,1):c.ls_set(s,0,4.0);c.ls_enable(s,1)
+        for s in (0,1):c.ls_set(s,0,12.0412);c.ls_enable(s,1)
         x=(ct.c_int32*64)(*([int(.9*2147483648)]*64))                         # 14.4, x1.5 = over the +/-16 limit
         for _ in range(60):c.line_packed(x)
         self.assertNotEqual(c.ls_faults(),0);self.assertEqual(c.ls_used(),0)

@@ -1,6 +1,7 @@
 """RAIN SELECTOR (ID 79) through the real chain, fw_process and the output packing: ON blends the clean
 guitar (DRY) with what the blocks before it made (WET), OFF is the clean guitar."""
 import ctypes as ct
+import math
 import os
 import struct
 import sys
@@ -31,7 +32,7 @@ class RainSelTests(unittest.TestCase):
     def assertLevel(self,out,level,delta=2e-4):
         self.assertAlmostEqual(min(out),level,delta=delta);self.assertAlmostEqual(max(out),level,delta=delta)
     def test_on_blends_and_off_is_the_clean_guitar(self):
-        c=self.c;self.start(GAIN,RAINSEL);c.ls_set(0,0,3.0);c.ls_enable(0,1)
+        c=self.c;self.start(GAIN,RAINSEL);c.ls_set(0,0,20*math.log10(3.0));c.ls_enable(0,1)
         self.run_blocks(60);self.assertLevel(self.run_blocks(2),.25)       # OFF: not the x3 gain
         c.ls_enable(1,1);self.run_blocks(60);self.assertLevel(self.run_blocks(2),.25*.5+.75*.5)
         for dry,wet in ((100,0),(0,100),(150,20)):
@@ -39,7 +40,7 @@ class RainSelTests(unittest.TestCase):
             self.assertLevel(self.run_blocks(2),.25*dry/100+.75*wet/100)
         c.ls_enable(1,0);self.run_blocks(60);self.assertLevel(self.run_blocks(2),.25)
     def test_blocks_after_it_still_play(self):
-        c=self.c;self.start(GAIN,RAINSEL,GAIN);c.ls_set(0,0,3.0);c.ls_set(2,0,2.0)
+        c=self.c;self.start(GAIN,RAINSEL,GAIN);c.ls_set(0,0,20*math.log10(3.0));c.ls_set(2,0,20*math.log10(2.0))
         for s in (0,2):c.ls_enable(s,1)
         self.run_blocks(80);self.assertLevel(self.run_blocks(2),.5)
     def test_switching_with_nothing_before_it_is_seamless(self):
@@ -52,7 +53,7 @@ class RainSelTests(unittest.TestCase):
         out=self.run_blocks(6,f)
         for n in range(len(out)):self.assertAlmostEqual(out[n],f(n),delta=2e-4)
     def test_route_commit_keeps_the_block_on_its_own_path(self):
-        c=self.c;self.start(GAIN,RAINSEL);c.ls_set(0,0,3.0);c.ls_enable(0,1);c.ls_enable(1,1);self.run_blocks(60)
+        c=self.c;self.start(GAIN,RAINSEL);c.ls_set(0,0,20*math.log10(3.0));c.ls_enable(0,1);c.ls_enable(1,1);self.run_blocks(60)
         self.assertEqual(c.ls_route(chain(GAIN,RAINSEL,GAIN)),1);self.run_blocks(40)
         self.assertEqual(c.ls_transition(),0);self.assertLess(c.ls_wet(1),1.0)
         self.assertLevel(self.run_blocks(2),.5)
