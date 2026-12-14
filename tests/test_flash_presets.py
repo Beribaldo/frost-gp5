@@ -69,7 +69,7 @@ class FlashPresetTests(unittest.TestCase):
         c=self.lib;self.assertEqual(c.ge_type_change(0,19),1);self.settle()
         self.assertEqual(c.ge_queue(0,3,3),1);self.settle();self.assertEqual(c.ge_flash_save(8),1);self.settle();rec=self.record(8)
         size=c.ge_files_size();image=(ct.c_uint8*size)();c.ge_files_get(image);raw=bytearray(image)
-        n=len(rec.rstrip(b'\0'));at=raw.index(rec[:n]);length=L.N*36+40 if L.N>6 else 264
+        n=len(rec.rstrip(b'\0'));at=raw.index(rec[:n]);length=L.RECORD_BYTES
         self.assertEqual(struct.unpack_from('<f',raw,at+32+4+12)[0],3.)
         for stored,want in ((4.,1),(3.,3)):
             struct.pack_into('<f',raw,at+32+4+12,stored);struct.pack_into('<I',raw,at+length-4,zlib.crc32(raw[at:at+length-4]))

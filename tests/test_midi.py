@@ -20,7 +20,7 @@ class MidiTests(live_tests.LiveHostTests):
         c=self.c;c.ge_to_dsp.argtypes=[ct.c_uint,ct.c_uint,ct.c_int];c.ge_to_dsp.restype=ct.c_float
         for slot in range(N):
             self.assertEqual(self.host([0x7e,0x17,slot,255])[2],1);self.settle(60)
-        for effect in range(52):
+        for effect in range(85):
             self.assertEqual(self.host([0x7e,0x17,0,effect])[2],1);self.settle(60)
             self.assertEqual(c.ge_actual_type(0),effect)
             for param in range(self.slot(0)['count']):
@@ -45,7 +45,7 @@ class MidiTests(live_tests.LiveHostTests):
         # valid step rounding, signed ranges and large ranges all reach the DSP.
         cases = [
             (30,1,50,50,39), (30,1,64,64,50), (30,1,127,100,100),
-            (19,3,2,2,0), (19,3,64,4,2),
+            (19,3,2,2,0), (19,3,64,3,2),
             (54,0,0,2,2), (54,0,8,8,3), (54,0,127,16,16),
             (36,3,0,10,10), (36,3,13,15,20), (36,3,127,100,100),
             (7,2,0,-100,-100), (7,2,64,1,1), (7,2,127,100,100),
