@@ -503,6 +503,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | RANGER | **1 BOOST** (0–100); **2 RANGE** (0–100); **3 LEVEL** (0–100) |
 | BOOST | **1 GAIN** (0–20 dB); **2 BRIGHT** (OFF / ON) |
 | TAPESAT | **1 DRIVE** (0–100); **2 BIAS** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| CLEARDRV | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (CLEAR / ASYM / RAY) |
 
 ### Distortion
 

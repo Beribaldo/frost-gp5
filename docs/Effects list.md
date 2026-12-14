@@ -36,6 +36,7 @@ its own DSP and are not exact reproductions.
 | RANGER | Treble Ranger Boost | BOOST, RANGE, LEVEL | Dallas Rangemaster |
 | GAIN | Gain / Boost: -24 dB cut to +24 dB boost (0 = unity), BRIGHT adds a treble lift; merges the old Input Gain and Clean Boost | GAIN, BRIGHT | — |
 | TAPESAT | Tape Saturator: record pre-emphasis, a magnetic saturation with flux memory, playback de-emphasis, an 85 Hz head bump and gap loss; DRIVE sets the record gain, BIAS the even-harmonic/compression balance, TONE the top-end loss, MIX dry vs tape (no echo, no delay memory) | DRIVE, BIAS, TONE, MIX, LEVEL | — |
+| CLEARDRV | Transparent OD: a transparent overdrive that sums the clean guitar with a soft-clipped, gained copy of it, so the clean part never goes away; BASS mixes the 180 Hz lows back in, TREBLE is an output low-pass (1.2–14 kHz), and MODE picks the clipper: CLEAR symmetric, ASYM biased for even harmonics, RAY a hotter, brighter voice with more bass | GAIN, BASS, TREBLE, LEVEL, MODE (CLEAR / ASYM / RAY) | Paul Cochrane Timmy; Vemuram Jan Ray (RAY mode) |
 
 ## Distortion
 

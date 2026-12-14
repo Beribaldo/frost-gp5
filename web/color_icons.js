@@ -81,5 +81,6 @@ export const ICONS = {
   CLIPPER: `<line x1="6" y1="16" x2="42" y2="16" fill="none"/><line x1="6" y1="32" x2="42" y2="32" fill="none"/><polyline points="6,24 10,16 18,16 22,24 26,32 34,32 38,24 42,16" fill="none"/>`,
   BASSAMP: `<rect x="8" y="14" width="32" height="20" rx="3" fill="none"/><line x1="16" y1="19" x2="16" y2="29" fill="none"/><line x1="24" y1="17" x2="24" y2="31" fill="none"/><line x1="32" y1="20" x2="32" y2="28" fill="none"/><circle cx="16" cy="26" r="1.6" fill="currentColor" stroke="none"/><circle cx="24" cy="21" r="1.6" fill="currentColor" stroke="none"/><circle cx="32" cy="25" r="1.6" fill="currentColor" stroke="none"/>`,
   SUBOCT: `<path d="M6 18 Q11 10 16 18 T26 18 T36 18 T44 18" fill="none"/><path d="M6 32 Q16 24 26 32 T46 32" fill="none"/><polyline points="21,38 26,42 31,38" fill="none"/>`,
-  BASSWAH: `<path d="M10 38 L14 14 Q24 8 34 14 L38 38 Z" fill="none"/><polyline points="24,32 24,21" fill="none"/><polyline points="20,25 24,20 28,25" fill="none"/>`
+  BASSWAH: `<path d="M10 38 L14 14 Q24 8 34 14 L38 38 Z" fill="none"/><polyline points="24,32 24,21" fill="none"/><polyline points="20,25 24,20 28,25" fill="none"/>`,
+  CLEARDRV: `<circle cx="24" cy="24" r="13" fill="none"/><path d="M14 24 Q19 18 24 24 T34 24" fill="none"/><circle cx="24" cy="24" r="2" fill="currentColor" stroke="none"/>`
 };

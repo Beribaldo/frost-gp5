@@ -375,6 +375,15 @@ FROST_XCODE float frost_x_basswah_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_basswah_sample(FrostEffectState *s,float x,const float *p){return frost_basswah_sample(&s->basswah,x,p);}
 #endif
+/* effects/timmy: its own overlay module, the same wrapper pattern (no workspace). */
+FROST_XCODE void frost_x_timmy_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_timmy_reset(FrostEffectState *s){frost_timmy_reset(&s->timmy);}
+FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->timmy,x,p,FROST_TIMMY);}
+#else
+FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *p){return frost_timmy_sample(&s->timmy,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -652,6 +661,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_BASSAMP,"BASSAMP",0,FROST_LIB_BASSAMP,0,frost_x_bassamp,sizeof(FrostBassAmp),0),
     FROST_LIB_ENTRY(FROST_SUBOCT,"SUBOCT",0,FROST_LIB_SUBOCT,0,frost_x_suboct,sizeof(FrostSubOct),0),
     FROST_LIB_ENTRY(FROST_BASSWAH,"BASSWAH",0,FROST_LIB_BASSWAH,0,frost_x_basswah,sizeof(FrostBassWah),0),
+    FROST_LIB_ENTRY(FROST_TIMMY,"CLEARDRV",0,FROST_LIB_TIMMY,0,frost_x_timmy,sizeof(FrostTimmy),0),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }
