@@ -37,8 +37,9 @@ class CtlTests(unittest.TestCase):
     def mode(self,on=1,tap=False,home=None):
         c=self.lib;c.ge_long_press()
         if tap:N.set_value(c,N.TAP_TEMPO,1)
+        N.set_value(c,N.FOOTSWITCH,on-c.ge_ctl_mode())   # before HOME: STOMP hides the row
         if home is not None:N.set_value(c,N.HOME,home)
-        N.set_value(c,N.FOOTSWITCH,on-c.ge_ctl_mode());N.leave(c);self.settle()
+        N.leave(c);self.settle()
     def states(self):return [self.lib.ge_actual_enabled(i) for i in range(6)]
     def test_default_selected_and_empty_ctl_group(self):
         c=self.lib;self.assertEqual(c.ge_ctl_mask(),0);self.assertEqual(c.ge_ctl_mode(),0)

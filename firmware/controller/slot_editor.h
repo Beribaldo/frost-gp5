@@ -103,7 +103,7 @@ static const uint8_t settings_menus[SM_MENUS][9]={
 #else
     {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_BACK,255,255,255},
 #endif
-    {SET_HOME,SET_CHAIN,SET_LIST,SET_BRIGHT,SET_HOLD,SET_FOOTSWITCH,SET_LED_ON,SET_LED_OFF,SET_BACK},
+    {SET_HOME,SET_CHAIN,SET_FOOTSWITCH,SET_LIST,SET_BRIGHT,SET_HOLD,SET_LED_ON,SET_LED_OFF,SET_BACK},
 #ifdef FROST_USB_AUDIO
     {SET_FIRMWARE,SET_VERSION,SET_BLUETOOTH,SET_RESET,SET_FACTORY,SET_BACK,255,255,255},
 #else
@@ -452,9 +452,10 @@ static void settings_value(unsigned row,char out[24])
     default:*q=0;
     }
 }
-/* Row i of a menu as shown: SIGNAL CHAIN (the chain grid size) is hidden while HOME is STOMP (2026-12-10). */
+/* Row i of a menu as shown: SIGNAL CHAIN (the chain grid size) and FOOTSWITCH (BLOCK / CTL) act only in the
+ * CHAIN home, so both are hidden while HOME is STOMP (2026-12-10, 2026-12-14). */
 static unsigned settings_at(unsigned menu,unsigned i)
-{unsigned k;for(k=0;k<9u && settings_menus[menu][k]!=255u;++k){if(settings_menus[menu][k]==SET_CHAIN && globals.home==HOME_STOMP)continue;if(!i--)return settings_menus[menu][k];}return 255u;}
+{unsigned k;for(k=0;k<9u && settings_menus[menu][k]!=255u;++k){if((settings_menus[menu][k]==SET_CHAIN || settings_menus[menu][k]==SET_FOOTSWITCH) && globals.home==HOME_STOMP)continue;if(!i--)return settings_menus[menu][k];}return 255u;}
 static unsigned settings_count(unsigned menu)
 {unsigned n=0;while(settings_at(menu,n)!=255u)++n;return n;}
 static unsigned settings_entry(void){return settings_at(settings_menu,settings_pos);}
