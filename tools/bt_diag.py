@@ -22,14 +22,15 @@ def read(link, trim=None):
     if not r or len(r) < 64 or r[2] != 1:
         raise SystemExit("no 7E 5A reply: is the pedal running the bt/trim-diag firmware?")
     head = dict(trim_now=r[4], trim_boot=r[5], source="factory" if r[6] else "default 0x18",
-                factory_byte=r[7], factory_mark=bool(r[8]), state=STATES.get(r[9], r[9]), last_reason=r[10])
+                factory_byte=r[7], factory_mark=bool(r[8]), state=STATES.get(r[9], r[9]), last_reason=r[10],
+                ask=("not answered" if not r[11] & 0x80 else "rejected" if r[11] & 1 else "accepted") + (", updated" if r[11] & 0x40 else ""))
     return head, dict(zip(NAMES, struct.unpack_from("<13I", bytes(r), 12)))
 
 
 def show(head, c):
     print("trim now 0x%02X, at boot 0x%02X (%s); factory byte 0x%02X, MVBT mark %s" % (
         head["trim_now"], head["trim_boot"], head["source"], head["factory_byte"], "found" if head["factory_mark"] else "missing"))
-    print("state %s, last end reason 0x%02X, interval %.2f ms" % (head["state"], head["last_reason"], c["interval"] * 0.625))
+    print("state %s, last end reason 0x%02X, interval %.2f ms (short-interval request: %s)" % (head["state"], head["last_reason"], c["interval"] * 0.625, head["ask"]))
     print("  " + ", ".join("%s %d" % (k, v) for k, v in c.items() if k != "interval"))
 
 

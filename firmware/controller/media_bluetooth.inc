@@ -21,3 +21,26 @@ void gp5_bt_set_enabled(int on)
     }
     if(irq)gp5_irq_global(1);
 }
+
+/* Ask the central for a short connection interval. Phones pick ~30-50 ms on their own (Android: 45 ms measured
+ * on the pedal, 2026-12-14), and every editor request needs at least two connection events; OpenGP5's driver never
+ * asked. 1.5 s after each connection (after service discovery) the L2CAP signaling channel carries a Connection
+ * Parameter Update Request: 7.5..15 ms, latency 0, supervision time-out 5 s. The central answers 0x13 (accepted or
+ * rejected, kept in frost_ble_upd_result | 0x80) and, if accepted, moves with an LL connection update, which the
+ * driver follows (ble.updates). Asked once per connection. Main loop (ble_poll) only. */
+static uint32_t frost_ble_upd_conn = 0xFFFFFFFFu, frost_ble_upd_since;
+uint8_t frost_ble_upd_result;            /* 0 not answered (yet); 0x80 accepted; 0x81 rejected */
+uint8_t frost_ble_upd_asked;             /* requests sent (wraps) */
+static void frost_ble_ask_interval(uint32_t now)
+{
+    static const uint8_t req[12] = { 0x12, 0x01, 8, 0, 6, 0, 12, 0, 0, 0, 0xF4, 0x01 };
+    if (ble.state != BLE_CONNECTED) { frost_ble_upd_conn = 0xFFFFFFFFu; return; }
+    if (frost_ble_upd_conn == ble.connects) return;              /* asked on this connection already */
+    if (frost_ble_upd_conn != ble.connects + 0x80000000u) {      /* a new connection: start its 1.5 s wait */
+        frost_ble_upd_conn = ble.connects + 0x80000000u; frost_ble_upd_since = now; frost_ble_upd_result = 0; return;
+    }
+    if (now - frost_ble_upd_since < 1500u) return;
+    if (ble.interval && ble.interval <= 24u) { frost_ble_upd_conn = ble.connects; return; }   /* already <= 15 ms */
+    l2cap_send(5, req, sizeof req);
+    frost_ble_upd_conn = ble.connects; frost_ble_upd_asked++;
+}

@@ -76,7 +76,10 @@ static void system_on(void)''')
             s=replace(s,'void ble_poll(void) {',
                 '#include "media_bluetooth.inc"\nvoid ble_poll(void) {')
             s=replace(s,'    uint32_t now = gp5_ms(), on;',
-                '    uint32_t now = gp5_ms(), on;\n    if (ble.state == BLE_OFF) return;')
+                '    uint32_t now = gp5_ms(), on;\n    if (ble.state == BLE_OFF) return;\n    frost_ble_ask_interval(now);')
+            # The central's answer to that request (code 0x13): accepted (0) or rejected (1).
+            s=replace(s,'    if (cid == 4) att(p + 4, plen);',
+                '    if (cid == 5 && plen >= 6u && p[4] == 0x13) frost_ble_upd_result = (uint8_t)(0x80u | (p[8] & 1u));\n    if (cid == 4) att(p + 4, plen);')
             s=replace(s,'    tr(0x10 | was, st);',
                 '    if (was == BLE_OFF) return;\n    tr(0x10 | was, st);')
             s=replace(s,'    tr(0x20, st);',
