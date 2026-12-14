@@ -11,7 +11,10 @@
  * TIGHT 0..100 (0 = a tight double, 10..16 ms; 100 = loose, 10..40 ms),
  * DETUNE 0..100 (the most the delay may change: about 1..8 cents),
  * MIX 0..100 (0 dry, 50 both alike, 100 the double alone; constant power),
- * WIDTH 0..100 (STEREO only: 100 = dry left, double right).
+ * WIDTH 0..100 (STEREO only: 100 = dry left, double right). The double is
+ * high-passed at 180 Hz (its lows only comb against the dry and mud the
+ * mono sum) with no further low-pass (nothing dulls the double's top);
+ * L+R stays twice the mono.
  * The ring is FrostModulation's int16 view (2,304 words, 52 ms). */
 #include "../modulation/modulation.h"
 #define FROST_DOUBLER_WORDS FROST_MOD_PCM
@@ -20,7 +23,7 @@ typedef struct {
     unsigned w,cnt,rng;       /* write index, samples to the next random target, xorshift state */
     float dl,rate,tdl;        /* delay now (samples), its glide rate, its target */
     float g,tg;               /* the double's level now and its target */
-    float lp;                 /* a gentle low-pass on the double (another pickup, another amp) */
+    float hp;                 /* 180 Hz high-pass state on the double (1-pole, by subtraction) */
 } FrostDoubler;
 void frost_doubler_reset(FrostDoubler *s);
 float frost_doubler_sample(FrostDoubler *s,float x,const float *p);

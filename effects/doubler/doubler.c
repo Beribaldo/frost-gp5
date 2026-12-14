@@ -26,10 +26,10 @@ FROST_HOT FROST_NOINLINE FROST_OVL(doubler) void frost_doubler_block(void *state
     const float tight=p[0]*0.01f,det=p[1]*0.01f,m=p[2]*0.01f,width=p[3]*0.01f,
         lo=0.010f*FROST_FS,span=(0.006f+0.024f*tight)*FROST_FS,   /* 10..16 ms (tight) .. 10..40 ms (loose) */
         maxr=0.0006f+0.0042f*det,                                /* samples a sample: about 1..8 cents */
-        a_lp=frost_onepole(7000.0f),
+        a_hp=frost_onepole(180.0f),
         dry=1.0f-m,wet=m,norm=1.0f/__builtin_sqrtf(dry*dry+wet*wet), /* constant power over MIX (VSQRT, once a block) */
         gd=dry*norm,gw=wet*norm,sw=width*(st?1.0f:0.0f);
-    unsigned w=s->w,cnt=s->cnt,r=s->rng;float dl=s->dl,rate=s->rate,tdl=s->tdl,g=s->g,tg=s->tg,lp=s->lp;
+    unsigned w=s->w,cnt=s->cnt,r=s->rng;float dl=s->dl,rate=s->rate,tdl=s->tdl,g=s->g,tg=s->tg,hp=s->hp;
     float *sd=frost_side;unsigned sq=frost_side_pos;
     (void)p_start;
     for(i=0;i<n;++i){
@@ -43,14 +43,15 @@ FROST_HOT FROST_NOINLINE FROST_OVL(doubler) void frost_doubler_block(void *state
         k=(unsigned)dl;f=dl-(float)k;
         j0=w>=k?w-k:w+DB_LEN-k;j1=j0?j0-1u:DB_LEN-1u;
         a=(float)b[j0]*(1.0f/DB_SCALE);d=a+f*((float)b[j1]*(1.0f/DB_SCALE)-a);
-        lp+=a_lp*(d-lp);d=lp*g;
+        hp+=a_hp*(d-hp);d-=hp;              /* wet-only 180 Hz high-pass: no low comb thump in the sum */
+        d*=g;
         if(++w>=DB_LEN)w=0;
         v=gd*xi+gw*d;
         y[i]=v;
         if(st){sd[sq&(FROST_SIDE_BLOCK-1u)]=sw*(gd*xi-gw*d);++sq;}
     }
     if(st){frost_side_pos=sq;frost_side_used=1;}
-    s->w=w;s->cnt=cnt;s->rng=r;s->dl=dl;s->rate=rate;s->tdl=tdl;s->g=g;s->tg=tg;s->lp=db_flush(lp);
+    s->w=w;s->cnt=cnt;s->rng=r;s->dl=dl;s->rate=rate;s->tdl=tdl;s->g=g;s->tg=tg;s->hp=db_flush(hp);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(doubler) float frost_doubler_sample(FrostDoubler *s,float x,const float *p)
 {float y;frost_doubler_block(s,&x,&y,1u,p,0);return y;}

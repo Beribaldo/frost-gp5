@@ -72,6 +72,20 @@ class DoublerTests(unittest.TestCase):
         self.assertLess(max(abs(l+r-2*m) for l,r,m in zip(L,R,mono)),1e-5)
         side=rms([.5*(l-r) for l,r in zip(L,R)][FS//4:]);mid=rms(mono[FS//4:])
         self.assertGreater(side,.5*mid)                                   # wide: dry left, double right
+    def test_wet_voice_is_high_passed_and_bright(self):
+        def level(freq):
+            x=[.3*math.sin(2*math.pi*freq*i/FS) for i in range(FS)]
+            y=self.render(x,{MIX:100.})
+            return rms(y[FS//2:])/rms(x[FS//2:])
+        low,mid,high=level(82.),level(1000.),level(8000.)
+        self.assertLess(low,.6,low)          # 180 Hz HP on the double: wet lows mostly gone
+        self.assertGreater(mid,.8,mid)
+        self.assertGreater(high,.7,high)     # no LP on the double (the old 7 kHz one rolled the top off)
+    def test_mono_sum_does_not_boost_the_lows(self):
+        x=[.3*math.sin(2*math.pi*55.*i/FS) for i in range(FS)]
+        y=self.render(x,{MIX:50.})
+        r=rms(y[FS//2:])/rms(x[FS//2:])
+        self.assertLess(r,1.05,r)            # no low-end thump over the dry when engaged
     def test_silence_stays_silent(self):
         y=self.render([0.]*FS,{MIX:100.,DETUNE:100.})
         self.assertEqual(max(abs(v) for v in y),0.)
