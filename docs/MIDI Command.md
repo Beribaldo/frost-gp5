@@ -581,7 +581,9 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | NOISEX | **1 THRESH** (0–100); **2 DECAY** (0–100); **3 DAMP** (0–100); **4 MODE** (REDUCE / GATE / MUTE) |
 | MB-CMP | **1 LOW THR** (-60–0 dB); **2 MID THR** (-60–0 dB); **3 HI THR** (-60–0 dB); **4 RATIO** (1–10); **5 ATTACK** (1–100 ms); **6 RELEASE** (20–1000 ms); **7 MIX** (0–100); **8 LEVEL** (0–100) |
 | SWELL | **1 ATTACK** (50–3000 ms); **2 SENS** (0–100); **3 LEVEL** (0–100) |
-| OPTO | **1 PEAK** (0–100); **2 GAIN** (-6–18 dB); **3 MIX** (0–100); **4 WARMTH** (0–100) |
+| OPTO | **1 PEAK** (0-100); **2 GAIN** (-6-18 dB); **3 MIX** (0-100); **4 WARMTH** (0-100) |
+| DEESS | **1 FREQ** (0-100); **2 THRESH** (0-100); **3 DEPTH** (0-100); **4 MODE** (SPLIT / WIDE) |
+| EXCITER | **1 TUNE** (0-100); **2 DRIVE** (0-100); **3 MIX** (0-100); **4 MODE** (AIR / CRISP) |
 
 ### Utility / Cab
 

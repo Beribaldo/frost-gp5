@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from overlay_layout import Layout   # noqa: E402
 SOURCE = (Path(__file__).resolve().parents[1] / "firmware/dsp/firmware.h").read_text(encoding="utf-8")
 BASS = 66   # effects/bass: its module also holds BASSAMP, SUBOCT and BASSWAH (85..87)
+VOICE = 89   # effects/voice: DEESS's module also holds EXCITER (90)
 POOL, POOL2 = (int(re.search(r"#define %s (\d+)u" % name, SOURCE).group(1)) for name in ("FROST_OVL_POOL", "FROST_OVL_POOL2"))
 
 
@@ -56,10 +57,11 @@ class OverlayAdmissionTest(unittest.TestCase):
             expected_sizes[kind] = index + 1
         expected_sizes[45:52] = [expected_sizes[45]] * 7   # the amp heads share one module
         expected_sizes[85:88] = [expected_sizes[BASS]] * 3   # and BASSAMP, SUBOCT, BASSWAH share BASS's
+        expected_sizes[90] = expected_sizes[VOICE]   # and EXCITER shares DEESS's
         self.assertEqual(list(sizes), expected_sizes)
 
         def canonical(kind):
-            return 45 if 45 <= kind <= 51 else BASS if 85 <= kind <= 87 else kind
+            return 45 if 45 <= kind <= 51 else BASS if 85 <= kind <= 87 else VOICE if kind == 90 else kind
 
         def need(route):
             used = set(map(canonical, route))

@@ -137,6 +137,8 @@ including with TAIL ON.
 | MB-CMP | Three Band Compressor | LOW THR, MID THR, HI THR, RATIO, ATTACK, RELEASE, MIX, LEVEL | — |
 | SWELL | Volume Swell: each note after a pause fades in over ATTACK ms; higher SENS swells quieter notes | ATTACK, SENS, LEVEL | — |
 | OPTO | Optical Compressor: a smooth studio leveller with a soft attack and a release in two stages, quick at first and then slow; PEAK how much it squashes, GAIN the level after it, MIX blends the dry guitar back in, WARMTH a little tube colour | PEAK, GAIN, MIX, WARMTH | Teletronix LA-2A |
+| DEESS | De-esser: tames harsh picked or sung "S" sounds in the 4-10 kHz band; over THRESH it cuts that band (SPLIT) or the whole signal (WIDE) by up to DEPTH, with a 1.5 ms attack and a 35 ms release; DEPTH 0 is transparent | FREQ, THRESH, DEPTH, MODE (SPLIT / WIDE) | - |
+| EXCITER | Air Exciter: adds harmonics of the band over TUNE to the dry signal for air and presence; DRIVE pushes the harmonics, MIX blends dry against harmonics | TUNE, DRIVE, MIX, MODE (AIR / CRISP) | - |
 
 ## Utility / Cab
 

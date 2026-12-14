@@ -384,6 +384,23 @@ FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *
 #else
 FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *p){return frost_timmy_sample(&s->timmy,x,p);}
 #endif
+/* effects/voice: DEESS and EXCITER share one overlay module (the voice family, like BASSWAH in BASS's), the same wrapper pattern (no workspace). */
+FROST_XCODE void frost_x_deess_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_deess_reset(FrostEffectState *s){frost_deess_reset(&s->deess);}
+FROST_XCODE float frost_x_deess_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_deess_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->deess,x,p,FROST_DEESS);}
+#else
+FROST_XCODE float frost_x_deess_sample(FrostEffectState *s,float x,const float *p){return frost_deess_sample(&s->deess,x,p);}
+#endif
+FROST_XCODE void frost_x_exciter_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_exciter_reset(FrostEffectState *s){frost_exciter_reset(&s->exciter);}
+FROST_XCODE float frost_x_exciter_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_exciter_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->exciter,x,p,FROST_EXCITER);}
+#else
+FROST_XCODE float frost_x_exciter_sample(FrostEffectState *s,float x,const float *p){return frost_exciter_sample(&s->exciter,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -662,6 +679,8 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_SUBOCT,"SUBOCT",0,FROST_LIB_SUBOCT,0,frost_x_suboct,sizeof(FrostSubOct),0),
     FROST_LIB_ENTRY(FROST_BASSWAH,"BASSWAH",0,FROST_LIB_BASSWAH,0,frost_x_basswah,sizeof(FrostBassWah),0),
     FROST_LIB_ENTRY(FROST_TIMMY,"CLEARDRV",0,FROST_LIB_TIMMY,0,frost_x_timmy,sizeof(FrostTimmy),0),
+    FROST_LIB_ENTRY(FROST_DEESS,"DEESS",0,FROST_LIB_DEESS,0,frost_x_deess,sizeof(FrostDeess),0),
+    FROST_LIB_ENTRY(FROST_EXCITER,"EXCITER",0,FROST_LIB_EXCITER,0,frost_x_exciter,sizeof(FrostExciter),0),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }

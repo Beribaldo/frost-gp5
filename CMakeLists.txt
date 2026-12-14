@@ -48,6 +48,8 @@ add_library(frost_dsp STATIC
   effects/suboct/suboct.c
   effects/basswah/basswah.c
   effects/timmy/timmy.c
+  effects/voice/deess.c
+  effects/voice/exciter.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c
