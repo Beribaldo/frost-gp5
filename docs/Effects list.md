@@ -252,4 +252,4 @@ cached coefficients before processing the new model.
   levels with the cabinet active for direct/headphone listening.
 
 More: [User Guide](User%20Guide.md) · [Website Guide](Website%20Guide.md) ·
-[MIDI commands](Midi%20Command.md)
+[MIDI commands](MIDI%20Command.md)

@@ -76,7 +76,7 @@ export function buildRecord(old, { mode, a, b }) {
   return r;
 }
 
-// ---- Frost commands (docs/Midi Command.md, channel 1) ----
+// ---- Frost commands (docs/MIDI Command.md, channel 1) ----
 // A footswitch setup is {mode, a, b} (the behaviours above say when list a and list b are played). A command is one
 // Frost MIDI message, described by what it does:
 //   prev | next | tap {on}        CC 107 / 106 / 104 (127 acts, 0 is ignored by Frost)

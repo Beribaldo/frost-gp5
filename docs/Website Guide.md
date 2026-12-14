@@ -62,7 +62,7 @@ stream phone audio.
 
 The main navigation has **Editor**, **NAMs & IRs**, **Presets**, **Setlists**,
 **Controller** and **Looper**. **Controller** sets up the footswitches of an
-M-VAVE Chocolate Plus; [MIDI commands](Midi%20Command.md#connect-a-controller)
+M-VAVE Chocolate Plus; [MIDI commands](MIDI%20Command.md#connect-a-controller)
 describes it. In the default Frost skin it runs across the
 top, with Firmware and About alongside it. Click the **Frost logo** to return
 to the Editor from any page. Other skins keep their own navigation layout.
@@ -435,7 +435,7 @@ Song parts reference preset numbers. Reordering, replacing or deleting a
 preset changes what those parts play. Check your setlist after reorganizing.
 To save live edits, use **Save to slot** or **Save as…** in the Editor, or the on-pedal
 controls described in the [User Guide](User%20Guide.md). MIDI controllers can also recall patches and
-control every effect: see [MIDI commands](Midi%20Command.md).
+control every effect: see [MIDI commands](MIDI%20Command.md).
 
 ### Back up everything
 
@@ -514,7 +514,7 @@ looper's audio is on, B+C only switch the mode and the GP-5 does not run that
 action; a B or C press on its own reaches the GP-5 0.1 s later than usual. With
 the audio off, B+C run their action on the GP-5. The GP-5 shows the looper on its
 footswitch light and screen (CC 42 to 44 on channel 16, see
-[MIDI commands](Midi%20Command.md)).
+[MIDI commands](MIDI%20Command.md)).
 
 The three buttons at the top of the Looper page choose the mode too:
 

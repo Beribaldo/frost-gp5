@@ -6,7 +6,7 @@
 
 <p align="center">
 
-[Installation](docs/Installation%20Guide.MD) · [Pedal guide](docs/User%20Guide.md) · [Effects list](docs/Effects%20list.md) · [Website guide](docs/Website%20Guide.md) · [MIDI commands](docs/Midi%20Command.md) · [Build firmware](docs/Build%20Firmware.md)
+[Installation](docs/Installation%20Guide.MD) · [Pedal guide](docs/User%20Guide.md) · [Effects list](docs/Effects%20list.md) · [Website guide](docs/Website%20Guide.md) · [MIDI commands](docs/MIDI%20Command.md) · [Build firmware](docs/Build%20Firmware.md)
 
 </p>
 
@@ -45,7 +45,7 @@ in GLOBAL SETTINGS → SYSTEM → VERSION; release notes come with each release.
   cabinet override, three-band global output EQ and display preferences.
 - **USB MIDI:** preset recall, every effect’s parameters and switches, expression,
   tap tempo, tuner, scene masks, global bypass and incoming MIDI Clock.
-  See the [MIDI guide](docs/Midi%20Command.md) for mappings and USB host requirements.
+  See the [MIDI guide](docs/MIDI%20Command.md) for mappings and USB host requirements.
 - **USB audio:** stereo 16-bit 44.1 kHz recording/playback and a saved Direct
   Monitoring switch. DAW/backend compatibility remains under test.
 - **Bluetooth MIDI:** receive BLE MIDI with a saved Bluetooth on/off switch.

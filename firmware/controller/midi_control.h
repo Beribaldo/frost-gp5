@@ -105,7 +105,7 @@ static int midi_load(unsigned preset)
  * kinds: 0 nothing; 1 CC a = b; 2 PC a; 3 toggle CC a by the pedal's state (105 tuner, 0 bypass all, 1..9 the
  * effect at a chain position; other CCs alternate 127 and 0); 4 CC a alternating b and c; 5 the current preset's CTL
  * effects, each switched the other way (as the GP-5's own footswitch does in FOOTSWITCH CTL).
- * The actions run as channel-1 messages (docs/Midi Command.md). A tap runs on the press when the footswitch has
+ * The actions run as channel-1 messages (docs/MIDI Command.md). A tap runs on the press when the footswitch has
  * neither a double nor a hold action; otherwise on the release, 400 ms later when it has a double action. A tap
  * tempo (CC 104) tap always runs on the press so its timing is exact; such a footswitch has no double press.
  * Two neighbouring footswitches pressed together (n and n+1, within 100 ms) run a fourth action instead of their own.

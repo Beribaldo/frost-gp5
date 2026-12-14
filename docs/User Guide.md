@@ -159,7 +159,7 @@ value is a normal edit: save the preset to keep it.
 In both modes you tap with a tempo effect selected, and a hold switches only
 the selected effect on or off. With a non-tempo block selected, the footswitch
 works as usual. A MIDI controller can also tap the global tempo; see
-[Tap tempo and MIDI Clock](Midi%20Command.md#tap-tempo-and-midi-clock).
+[Tap tempo and MIDI Clock](MIDI%20Command.md#tap-tempo-and-midi-clock).
 
 While a tempo effect is on, the footswitch light flashes **yellow** on the
 beat: on its usual DISPLAY → LED ON colour, or on blue while the TAP TEMPO
@@ -595,7 +595,7 @@ inductor wah pedals. **PEDAL** sets its position from heel (0, about 350 Hz)
 to toe (100, about 2.2 kHz), **Q** its resonance (50 is the classic setting),
 **LEVEL** the output (50 = unity). With **EXP ON** an expression pedal on MIDI
 CC 101 moves it, for example one plugged into an M-VAVE Chocolate Plus; see
-[MIDI commands](Midi%20Command.md#expression-pedal-and-wah). With EXP OFF,
+[MIDI commands](MIDI%20Command.md#expression-pedal-and-wah). With EXP OFF,
 or before the pedal has moved, PEDAL holds it in place. While no WAH is
 switched on, the same pedal is an input volume pedal.
 
@@ -855,7 +855,7 @@ USB MIDI controllers can recall presets, switch blocks, control parameters
 and expression, tap tempo, open the tuner, change scene masks, bypass globally
 and supply MIDI Clock. Blocks 7–9 have their own CC numbers (block on/off
 CC 7–9, a second scene CC 109). Use channel 1 and the mappings in
-[MIDI commands](Midi%20Command.md). A Chocolate Plus uses its USB host port;
+[MIDI commands](MIDI%20Command.md). A Chocolate Plus uses its USB host port;
 controllers without a host need a computer or compatible MIDI host/router.
 These new functions require physical testing with your controller setup.
 

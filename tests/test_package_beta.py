@@ -13,7 +13,7 @@ class PackageTests(unittest.TestCase):
             p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8')
         put('firmware/version.h','#define FROST_VERSION "0.1.0"\n#define FROST_VERSION_DISPLAY "0.1.0"\n')
         put('README.md','[Guide](docs/User%20Guide.md)');put('CONTRIBUTING.md','Contribution guide')
-        for name in ('Installation Guide.MD','User Guide.md','Effects list.md','Website Guide.md','Build Firmware.md','Build effect.MD','Midi Command.md'):
+        for name in ('Installation Guide.MD','User Guide.md','Effects list.md','Website Guide.md','Build Firmware.md','Build effect.MD','MIDI Command.md'):
             put('docs/'+name,'![Logo](../assets/branding/logo.svg)')
         put('assets/branding/logo.svg','<svg/>');put('assets/docs/example.svg','<svg/>')
         put('LICENSE','MIT');put('THIRD_PARTY_NOTICES.md','Notices')
@@ -53,7 +53,7 @@ class PackageTests(unittest.TestCase):
         m=self.run_package(True);zpath=next(self.out.glob('Frost_GP5_0.1.0.zip'))
         with zipfile.ZipFile(zpath) as z:
             self.assertIsNone(z.testzip())
-            for name in ('README.md','docs/Midi Command.md','docs/User Guide.md','assets/branding/logo.svg','assets/docs/example.svg','LICENSE','THIRD_PARTY_NOTICES.md','RELEASE_NOTES.md'):
+            for name in ('README.md','docs/MIDI Command.md','docs/User Guide.md','assets/branding/logo.svg','assets/docs/example.svg','LICENSE','THIRD_PARTY_NOTICES.md','RELEASE_NOTES.md'):
                 self.assertIn(name,z.namelist())
             firmware=next(n for n in z.namelist() if n.endswith('.bin'))
             digest=hashlib.sha256(z.read(firmware)).hexdigest()
