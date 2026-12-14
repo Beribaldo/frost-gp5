@@ -42,7 +42,7 @@ its own DSP and are not exact reproductions.
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
 | ORANGE | Orange Box Dist | DIST, TONE, LEVEL | Boss DS-1 |
-| MOUSE | Mouse Distortion | DIST, FILTER, VOLUME | ProCo RAT |
+| MOUSE | Mouse Distortion | DIST, FILTER, VOLUME, CLIP (STD / TURBO / DIRTY) | ProCo RAT |
 | PLUS | Plus Distortion | DIST, OUTPUT | MXR Distortion+ |
 | MEGA | Mega Metal Dist: high-gain distortion with an active EQ; LOW, MIDDLE and HIGH are ±15 dB and MID FREQ (200–5000 Hz) moves the MIDDLE band | DIST, LOW, MIDDLE, MID FREQ, HIGH, LEVEL | Boss MT-2 Metal Zone |
 | SAW | Swedish Saw Dist: hard-clipped distortion with a "color mix" EQ; LOW boosts around 100 Hz, HIGH around 1–2 kHz, 50 is flat; both at 100 is the classic Swedish death-metal "chainsaw" | DIST, LOW, HIGH, LEVEL | Boss HM-2 Heavy Metal |

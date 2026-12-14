@@ -216,26 +216,38 @@ static inline __attribute__((always_inline)) void rat_knobs(FrostDrive *s,const 
         s->c[4]=frost_level(p[2]);
     }
 }
-static inline __attribute__((always_inline)) float rat_step(FrostDrive *s,float x,const float *c)
+/* CLIP (p[3]) picks the diode stage: 0 STD keeps the original sound bit for
+ * bit, 1 TURBO clips later (louder, less squashed) and 2 DIRTY clips much earlier
+ * (more squashed, lower). Constants only: no division at run time. */
+static inline __attribute__((always_inline)) void rat_clip(const float *p,float *clip,float *inv,float *comp)
+{
+    if(p[3]<0.5f){*clip=0.55f;*inv=1.0f/0.55f;*comp=1.2f;}
+    else if(p[3]<1.5f){*clip=1.45f;*inv=1.0f/1.45f;*comp=0.72f;}
+    else{*clip=0.30f;*inv=1.0f/0.30f;*comp=1.65f;}
+}
+static inline __attribute__((always_inline)) float rat_step(FrostDrive *s,float x,const float *c,float clip,float inv,float comp)
 {
     float v;
 
     v=x+c[0]*frost_hp(&s->z[0],x,frost_onepole(60.0f))+c[1]*frost_hp(&s->z[1],x,frost_onepole(1540.0f));
     v=frost_lp(&s->z[2],v,c[2]);
     v=4.0f*frost_soft_clip_aa(&s->z[6],v*0.25f);          /* 32d: ADAA1 */
-    v=0.55f*frost_hard_clip_aa(&s->z[8],v*(1.0f/0.55f));
+    v=clip*frost_hard_clip_aa(&s->z[8],v*inv);
     v=frost_lp(&s->z[3],v,c[3]);
     v=frost_hp(&s->z[4],v,frost_onepole(20.0f));
-    return drive_out(1.2f*v*c[4]);
+    return drive_out(comp*v*c[4]);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(rat) void frost_rat_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
-    FrostDrive *s=(FrostDrive *)state;float c[5];unsigned i;(void)p_start;rat_knobs(s,p);
+    FrostDrive *s=(FrostDrive *)state;float c[5],clip,inv,comp;unsigned i;(void)p_start;rat_knobs(s,p);
     c[0]=s->c[0];c[1]=s->c[1];c[2]=s->c[2];c[3]=s->c[3];c[4]=s->c[4];
-    for(i=0;i<n;++i)y[i]=rat_step(s,x[i],c);
+    /* CLIP is not cached (rat_knobs keys on the three knobs): read it here so a
+     * mode change takes effect on the next block like the per-sample entry. */
+    rat_clip(p,&clip,&inv,&comp);
+    for(i=0;i<n;++i)y[i]=rat_step(s,x[i],c,clip,inv,comp);
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(rat) float frost_rat_sample(FrostDrive *s,float x,const float *p)
-{rat_knobs(s,p);return rat_step(s,x,s->c);}
+{float clip,inv,comp;rat_knobs(s,p);rat_clip(p,&clip,&inv,&comp);return rat_step(s,x,s->c,clip,inv,comp);}
 /* Distortion+-style: 741 stage whose DIST pot sets both gain (1+1M/(4.7k+R))
  * and the high-pass corner (47 nF), GBW roll-off, germanium diodes clipping to
  * ground, fixed 1 nF high-cut. No tone control by design. */

@@ -509,7 +509,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
 | ORANGE | **1 DIST** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
-| MOUSE | **1 DIST** (0–100); **2 FILTER** (0–100); **3 VOLUME** (0–100) |
+| MOUSE | **1 DIST** (0–100); **2 FILTER** (0–100); **3 VOLUME** (0–100); **4 CLIP** (STD / TURBO / DIRTY) |
 | PLUS | **1 DIST** (0–100); **2 OUTPUT** (0–100) |
 | MEGA | **1 DIST** (0–100); **2 LOW** (-15–15 dB); **3 MIDDLE** (-15–15 dB); **4 MID FREQ** (200–5000 hz); **5 HIGH** (-15–15 dB); **6 LEVEL** (0–100) |
 | SAW | **1 DIST** (0–100); **2 LOW** (0–100); **3 HIGH** (0–100); **4 LEVEL** (0–100) |
