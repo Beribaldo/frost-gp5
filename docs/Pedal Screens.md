@@ -280,7 +280,7 @@ The **DISPLAY** menu has these settings:
 | **CHAIN** | SMALL, MEDIUM, LARGE | The size of the signal chain. |
 | **BRIGHT** | 0% to 100% | The brightness of the screen. |
 | **HOLD** | TUNER, BACK | What a footswitch hold does on every home screen: the chain, STOMP and the LIST screen. **TUNER** (default) opens the tuner. **BACK** loads the previous preset, or goes to the previous song part when LIST is SETLIST; the screen stays. |
-| **FOOTSW** | BLOCK, CTL | What the footswitch switches on the chain: the selected block (**BLOCK**, the default), or the CTL group. On STOMP it always switches the selected block. |
+| **FOOTSW** | BLOCK, CTL, A/B | What the footswitch switches on the chain: the selected block (**BLOCK**, the default), the CTL group, or **A/B**: the current preset and the one before it, in turn. This row shows only when HOME is CHAIN. On STOMP it always switches the selected block. |
 | **LED ON** | EFFECT, a colour | The footswitch light when the block is on. **EFFECT** (the default) uses the colour of the effect. |
 | **LED OFF** | DARK, a dim colour | The footswitch light when the block is off. **DARK** is the default; RED, BLUE, WHITE and EFFECT are dim. |
 

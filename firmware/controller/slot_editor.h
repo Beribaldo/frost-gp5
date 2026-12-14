@@ -125,7 +125,8 @@ static unsigned loop_state,loop_pos,loop_info;static uint32_t loop_state_ms;
 static uint32_t para_down_ms,last_input_ms;
 static uint16_t recall_old_cabs[FROST_SLOT_COUNT];
 static unsigned recall_pending,recall_previous;
-static unsigned ctl_mask,recall_ctl_mask,ctl_pending;
+static unsigned ctl_mask,recall_ctl_mask,ctl_pending;   /* ctl_pending: FOOT_CTL or FOOT_AB, a tap waiting for its release */
+static unsigned ab_preset=255u;   /* FOOT_AB: the preset before the current one, 255 none yet */
 static uint8_t ctl_types[FROST_SLOT_COUNT];
 /* Assignments follow stable slot IDs through reordering, but replacements default off. */
 static void ctl_sync(void)
@@ -444,7 +445,7 @@ static void settings_value(unsigned row,char out[24])
     case SET_TAP_NOTE:{const char *t=tap_note_now()==1u?"DOTTED 1/8":tap_note_now()==2u?"1/8":"1/4";while(*t)*q++=*t++;*q=0;break;}
     case SET_TEMPO_LIGHT:{const char *t=globals.tempo_light?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
     case SET_TAP_TEMPO:{const char *t=tap_tempo_on()?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
-    case SET_FOOTSWITCH:{const char *t=globals.footswitch_ctl?"CTL":"SELECTED";while(*t)*q++=*t++;*q=0;break;}
+    case SET_FOOTSWITCH:{const char *t=globals.footswitch_ctl==FOOT_AB?"A/B":globals.footswitch_ctl==FOOT_CTL?"CTL":"SELECTED";while(*t)*q++=*t++;*q=0;break;}
     case SET_TAP_TARGET:{const char *t=tap_target_now()?"GLOBAL":"SELECTED";while(*t)*q++=*t++;*q=0;break;}
     case SET_LED_ON:{const char *t=led_on_names[globals.led_on];while(*t)*q++=*t++;*q=0;break;}
     case SET_LED_OFF:{const char *t=led_off_names[globals.led_off];while(*t)*q++=*t++;*q=0;break;}
@@ -774,7 +775,7 @@ static void icon_ir(int cx,uint16_t c){icon_word(cx,"IR",3,c);}
 static unsigned chain_only(void)
 {
     unsigned i,m=0;
-    if(globals.chain_size!=FROST_CHAIN_LARGE || !globals.footswitch_ctl)return 0;
+    if(globals.chain_size!=FROST_CHAIN_LARGE || globals.footswitch_ctl!=FOOT_CTL)return 0;
     for(i=0;i<FROST_SLOT_COUNT;++i)if((ctl_mask>>i)&1u && editor.types[i]!=FROST_EMPTY)m|=1u<<i;
     return m;
 }
@@ -924,7 +925,7 @@ void fw_init(void)
 #endif
     globals_load();globals_apply_direct_monitor();globals_apply_bluetooth();setlist_init();global_client_init(&global_client,gp5_ms());globals_apply_backlight();
     settings_menu=settings_pos=0;settings_row=settings_dirty=settings_confirm=para_down=para_long=last_preset_dirty=boot_load_done=0;current_preset=globals.last_preset;
-    ctl_mask=recall_ctl_mask=ctl_pending=0;{unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=FROST_EMPTY;}
+    ab_preset=255u;ctl_mask=recall_ctl_mask=ctl_pending=0;{unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=FROST_EMPTY;}
 #if FROST_SLOT_COUNT>6u
     store_migrate_done=store_migrate_group=0;   /* check the storage upgrade at every start */
 #endif
@@ -991,10 +992,10 @@ unsigned fw_active(void)
 {
     unsigned on=editor.desired_enabled[selected],slot=tap_mode?tap_slot:selected,beat;uint32_t now;
     if(loop_state){now=gp5_ms();if((uint32_t)(now-loop_state_ms)<FROST_LOOP_KEEP_MS)return loop_light(now);loop_state=0;}
-    if(editor.types[selected]==FROST_EMPTY && !tap_mode && view!=SETTINGS_VALUE && !(globals.footswitch_ctl && view==CHAIN))
+    if(editor.types[selected]==FROST_EMPTY && !tap_mode && view!=SETTINGS_VALUE && !(globals.footswitch_ctl==FOOT_CTL && view==CHAIN))
         return GP5_LED(0,0,0);                                          /* an empty block: no light */
     if(foot_mode()>=3u)on=on && foot_parameter(selected,FROST_FREEZE,0)==1;   /* FREEZE LATCH/MOMENT: lit while frozen */
-    if(globals.footswitch_ctl && view==CHAIN){unsigned i;on=0;   /* STOMP always switches the selected block */
+    if(globals.footswitch_ctl==FOOT_CTL && view==CHAIN){unsigned i;on=0;   /* STOMP always switches the selected block */
         for(i=0;i<FROST_SLOT_COUNT;++i)if((ctl_mask&(1u<<i)) && editor.types[i]!=FROST_EMPTY && editor.desired_enabled[i])on=1;return led_colour(on);}
     if(!tap_tempo_on())return led_colour(on);                          /* 32u: TAP TEMPO OFF = the usual light */
     if(!globals.tempo_light || !(tap_mode || (on && (view==CHAIN || view==STOMP))))return tap_mode?FROST_LED_BLUE:led_colour(on);
@@ -1017,13 +1018,14 @@ unsigned fw_editor_ready(void){return !ir_file_client.state && !ir_file_client.r
 unsigned fw_editor_interval(void)
 {return preset_client.state || capture_client.state || ir_file_client.state || fcm_client.state?0u:20u;}
 void fw_editor_transport_status(unsigned status){editor_transport_status=status;}
+static void ab_note(unsigned before){if(before<FROST_PRESETS && before!=current_preset)ab_preset=before;}
 static void fw_recall_finish(void)
 {
     unsigned i;if(!recall_pending){ctl_sync();return;}if(preset_client.state)return;
     if(preset_client.error){
         for(i=0;i<FROST_SLOT_COUNT;++i){ir_cabs[i]=recall_old_cabs[i];ir_file_client.held_cab[i]=64;}
         current_preset=recall_previous;ir_file_client.next_check=0;
-    }else {changed=0;ctl_mask=recall_ctl_mask;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=editor.types[i];}
+    }else {changed=0;ab_note(recall_previous);ctl_mask=recall_ctl_mask;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=editor.types[i];}
     recall_pending=0;
     ctl_sync();
 }
@@ -1042,7 +1044,7 @@ static int capture_client_store(unsigned preset,const uint32_t *words)
     for(i=0;i<FROST_SLOT_COUNT && b<2;++i)if(words[FROST_PW_TYPES+i]==FROST_IR)store_ir_refs[b++]=ir_cabs[i]?(uint16_t)(ir_cabs[i]-1u):0xffffu;
     ctl_sync();store_ctl_mask=ctl_mask;
     if(!store_save_preset(preset,words,gp5_ms()))return 0;
-    current_preset=preset;
+    {unsigned before=current_preset;current_preset=preset;ab_note(before);}
     if(globals.last_preset!=preset){globals.last_preset=preset;last_preset_dirty=globals_save(gp5_ms())?0u:1u;}
     else last_preset_dirty=0; /* Explicit SAVE only; no duplicate global write. */
     return 1;
@@ -1387,8 +1389,8 @@ static void foot_press(uint32_t now)
     if(tap_mode && tap_slot!=selected){tap_mode=0;++generation;}   /* selection changed */
     if(view==SETLIST_HOME){foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;return;}
     mode=foot_mode();foot_held=0;held=mode && mode!=3u;   /* FREEZE LATCH keeps tap/hold: tap = HOLD, hold = DISPLAY -> HOLD */
-    if(globals.footswitch_ctl && view==CHAIN){   /* CTL mode: the home chain only; STOMP always switches the selected block */
-        ctl_sync();foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;ctl_pending=1;return;
+    if(globals.footswitch_ctl && view==CHAIN){   /* CTL and A/B modes, on release: the home chain only; STOMP always switches the selected block */
+        ctl_sync();foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;ctl_pending=globals.footswitch_ctl;return;
     }
     if(tap_tempo_on() && !mode && (view==CHAIN || view==STOMP) && tap_param(editor.types[selected])>=0){
         foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;tap_pending=1;tap_press_ms=now;return;   /* 32v: tap on release, on/off on hold */
@@ -1403,6 +1405,14 @@ static void foot_press(uint32_t now)
     if(mode==2){if(editor_queue_enable(&editor,selected,1)){foot_held=1+selected;changed=1;++generation;}return;}
     if(mode==4){if(freeze_hold(selected,1)){foot_held=1+selected;changed=1;++generation;}return;}
     if(editor_queue_enable(&editor,selected,!editor.desired_enabled[selected])){changed=1;++generation;}
+}
+/* DISPLAY -> FOOTSWITCH = A/B: a tap goes to the preset loaded before this one, however it was loaded, and the next
+ * tap comes back. With none yet (or erased since), the next stored preset. A tap while a preset waits to load
+ * cancels it: back to the one playing. */
+static unsigned ab_target(void)
+{
+    if(midi_preset<FROST_PRESETS)return current_preset;
+    return ab_preset<FROST_PRESETS && ab_preset!=current_preset && store_preset(ab_preset)?ab_preset:preset_step(current_preset,1);
 }
 /* DISPLAY -> HOLD = BACK: a footswitch hold on any home screen steps back once in the LIST: the previous
  * song part when LIST is SETLIST (or on the song card), else the previous stored preset. The view stays. At the
@@ -1439,6 +1449,7 @@ static void foot_release(void)
     if(foot_down){
         foot_hold_tick(gp5_ms());
         foot_down=0;
+        if(ctl_pending==FOOT_AB){ctl_pending=0;if(!foot_long && view==CHAIN && midi_load(ab_target()))++generation;foot_long=0;return;}
         if(ctl_pending){unsigned i,mask=0,targets=0;ctl_pending=0;
             if(!foot_long && (view==CHAIN || view==STOMP) && editor_editable(&editor)){ctl_sync();
                 for(i=0;i<FROST_SLOT_COUNT;++i)if(editor.types[i]!=FROST_EMPTY){
@@ -1546,7 +1557,7 @@ static void settings_turn(int d)
     case SET_TAP_NOTE:globals.tap_note=(unsigned)(((int)tap_note_now()+d%3+3)%3);midi_tap_note=255u;break;
     case SET_TEMPO_LIGHT:globals.tempo_light=(unsigned)(((int)globals.tempo_light+d%2+2)%2);break;
     case SET_TAP_TEMPO:globals.tap_tempo=(unsigned)(((int)tap_tempo_on()+d%2+2)%2);midi_tap_tempo=255u;if(!globals.tap_tempo)tap_mode=0;break;
-    case SET_FOOTSWITCH:globals.footswitch_ctl=(unsigned)(((int)globals.footswitch_ctl+d%2+2)%2);tap_mode=0;break;
+    case SET_FOOTSWITCH:globals.footswitch_ctl=(unsigned)(((int)globals.footswitch_ctl+d%3+3)%3);tap_mode=0;break;
     case SET_TAP_TARGET:globals.tap_target=(unsigned)(((int)tap_target_now()+d%2+2)%2);midi_tap_target=255u;break;
     case SET_LED_ON:globals.led_on=(unsigned)(((int)globals.led_on+d%FROST_LED_ON_CHOICES+FROST_LED_ON_CHOICES)%FROST_LED_ON_CHOICES);break;
     case SET_LED_OFF:globals.led_off=(unsigned)(((int)globals.led_off+d%FROST_LED_OFF_CHOICES+FROST_LED_OFF_CHOICES)%FROST_LED_OFF_CHOICES);break;

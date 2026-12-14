@@ -24,6 +24,7 @@ enum { LIST_PRESETS, LIST_SETLIST, LISTS };
 /* Setlists share the unused tail of glb-0. No extra storage sector. */
 static uint32_t globals_record(void)
 {uint32_t d=store_group(FROST_GLB_FIRM,"glb-0",FROST_GLOBAL_GROUP_BYTES);return d?d:store_group(FROST_GLB_FIRM,"glb-0",FROST_GLB_BYTES);}
+enum { FOOT_BLOCK, FOOT_CTL, FOOT_AB };   /* DISPLAY -> FOOTSWITCH: what a tap does on the CHAIN home */
 typedef struct {
     int eq_db[3];                    /* output BASS/MIDDLE/TREBLE, -12..12 dB */
     int in_gain_db;                  /* -20..+20 */
@@ -39,7 +40,7 @@ typedef struct {
     unsigned tap_note;               /* 32t: 0 quarter, 1 dotted eighth, 2 eighth */
     unsigned tempo_light;            /* 32t: 1 = footswitch LED flashes the tempo */
     unsigned tap_tempo;              /* 32u: 1 = footswitch hold on a tempo effect taps; 0 (default) = as before */
-    unsigned footswitch_ctl;          /* 0 selected block (default), 1 preset CTL group */
+    unsigned footswitch_ctl;          /* FOOT_BLOCK (default) the selected block, FOOT_CTL the preset's CTL group, FOOT_AB the last two presets */
     unsigned tap_target;             /* 0 (default) = a tap sets the selected effect, 1 = every tempo effect in the chain */
     unsigned direct_monitor;         /* 1 (default) = hear the chain alongside USB playback */
     unsigned usb_rec;                /* USB recording: 0 (default) = the stereo output, 1 = WET+DRY (left effects, right dry guitar) */
@@ -67,8 +68,8 @@ static void globals_defaults(FrostGlobals *g)
 {g->eq_db[0]=g->eq_db[1]=g->eq_db[2]=0;g->in_gain_db=0;g->out_level=100;g->out_mode=0;g->cab_override=0;g->brightness=100;g->home=HOME_CHAIN;g->usb_rec=0;g->last_preset=255;g->tuner_ref=440;g->foot_hold=0;g->factory_state=0;g->tap_note=0;g->tempo_light=1;g->tap_tempo=0;g->tap_target=0;g->footswitch_ctl=0;g->direct_monitor=1;g->bluetooth=1;g->led_on=FROST_LED_ON_EFFECT;g->led_off=FROST_LED_OFF_DARK;g->chain_size=1u;g->list_mode=LIST_PRESETS;}
 static int globals_valid(const FrostGlobals *g)
 {return g->eq_db[0]>=-12 && g->eq_db[0]<=12 && g->eq_db[1]>=-12 && g->eq_db[1]<=12 && g->eq_db[2]>=-12 && g->eq_db[2]<=12 && g->in_gain_db>=-20 && g->in_gain_db<=20 && g->out_level<=100 && g->out_mode<=2 && g->usb_rec<=1u && g->cab_override<=1 &&
-        g->brightness<=100 && g->brightness%10u==0 && g->home<HOMES && g->foot_hold<=1u && (g->last_preset<FROST_PRESETS || g->last_preset==255) && g->tuner_ref>=425u && g->tuner_ref<=450u && g->tap_note<=2u && g->tempo_light<=1u && g->tap_tempo<=1u && g->tap_target<=1u && g->footswitch_ctl<=1u && g->direct_monitor<=1u && g->bluetooth<=1u && g->led_on<FROST_LED_ON_CHOICES && g->led_off<FROST_LED_OFF_CHOICES && g->chain_size<=2u && g->list_mode<LISTS;}
-/* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 | 0... | crc32 @60 */
+        g->brightness<=100 && g->brightness%10u==0 && g->home<HOMES && g->foot_hold<=1u && (g->last_preset<FROST_PRESETS || g->last_preset==255) && g->tuner_ref>=425u && g->tuner_ref<=450u && g->tap_note<=2u && g->tempo_light<=1u && g->tap_tempo<=1u && g->tap_target<=1u && g->footswitch_ctl<=FOOT_AB && g->direct_monitor<=1u && g->bluetooth<=1u && g->led_on<FROST_LED_ON_CHOICES && g->led_off<FROST_LED_OFF_CHOICES && g->chain_size<=2u && g->list_mode<LISTS;}
+/* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 A/B @29 | 0... | crc32 @60 */
 static void globals_load(void)
 {
     char name[8];uint32_t d;FrostGlobals g;
@@ -87,7 +88,7 @@ static void globals_load(void)
     g.tempo_light=FROST_FILE_AT(d)[18]?FROST_FILE_AT(d)[18]-1u:1u;    /* 32t; 0 (older record) = on */
     g.tap_tempo=FROST_FILE_AT(d)[19]?FROST_FILE_AT(d)[19]-1u:0u;      /* 32u; 0 (older record) = off */
     g.tap_target=FROST_FILE_AT(d)[20]?FROST_FILE_AT(d)[20]-1u:0u;     /* 0 (older record) = selected */
-    g.footswitch_ctl=FROST_FILE_AT(d)[21];
+    g.footswitch_ctl=FROST_FILE_AT(d)[29]==1u?FOOT_AB:FROST_FILE_AT(d)[21];   /* A/B has its own byte: an earlier firmware reads BLOCK */
     g.direct_monitor=FROST_FILE_AT(d)[22]?FROST_FILE_AT(d)[22]-1u:1u; /* older record = on */
     g.bluetooth=FROST_FILE_AT(d)[23]?FROST_FILE_AT(d)[23]-1u:1u; /* older record = on */
     g.led_on=FROST_FILE_AT(d)[24]?FROST_FILE_AT(d)[24]-1u:FROST_LED_ON_MINT;      /* older record = mint */
@@ -114,7 +115,7 @@ static int globals_save(uint32_t now)
     store_buf[13]=(uint8_t)globals.factory_state;
     for(i=0;i<3u;++i)store_buf[14u+i]=(uint8_t)(int8_t)globals.eq_db[i];
     store_buf[17]=(uint8_t)(globals.tap_note+1u);store_buf[18]=(uint8_t)(globals.tempo_light+1u);store_buf[19]=(uint8_t)(globals.tap_tempo+1u);store_buf[20]=(uint8_t)(globals.tap_target+1u);
-    store_buf[21]=(uint8_t)globals.footswitch_ctl;
+    store_buf[21]=globals.footswitch_ctl==FOOT_CTL;store_buf[29]=globals.footswitch_ctl==FOOT_AB;
     store_buf[22]=(uint8_t)(globals.direct_monitor+1u);
     store_buf[23]=(uint8_t)(globals.bluetooth+1u);
     store_buf[24]=(uint8_t)(globals.led_on+1u);store_buf[25]=(uint8_t)(globals.led_off+1u);store_buf[26]=(uint8_t)(globals.chain_size+1u);store_buf[27]=(uint8_t)(globals.list_mode+1u);store_buf[28]=(uint8_t)(globals.usb_rec+1u);

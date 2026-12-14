@@ -78,6 +78,34 @@ class CtlTests(unittest.TestCase):
         self.mode(on=0);seen=set()
         for _ in range(12):c.ge_turn(1);seen.add(c.ge_selected())
         self.assertGreater(len(seen),2)                                 # CTL mode off: every block again
+    def test_ab_mode_swaps_the_last_two_presets(self):
+        """2026-12-14: FOOTSWITCH = A/B: a tap loads the preset before the current one; the next tap comes back."""
+        c=self.lib
+        for i in (0,1,2,5):self.assertEqual(c.ge_flash_save(i),1);self.settle()
+        for i in (0,5):self.assertEqual(c.ge_flash_load(i),1);self.settle()
+        self.mode(on=2);self.assertEqual(c.ge_ctl_mode(),2);before=self.states()
+        def tap():c.ge_foot();self.settle();return c.ge_current_preset()
+        self.assertEqual([tap() for _ in range(4)],[0,5,0,5]);self.assertEqual(c.ge_view(),0);self.assertEqual(self.states(),before)
+        self.assertEqual(c.ge_flash_load(2),1);self.settle()           # another preset: the pair is now 5 and 2
+        self.assertEqual([tap() for _ in range(3)],[5,2,5])
+        c.ge_foot_hold();self.settle();self.assertEqual(c.ge_view(),14);self.assertEqual(c.ge_current_preset(),5)   # a hold: the tuner
+        c.ge_foot();self.settle();self.assertEqual((c.ge_view(),c.ge_current_preset()),(0,5))
+        c.ge_reboot();self.settle();c.ge_paint();self.settle()
+        self.assertEqual((c.ge_ctl_mode(),c.ge_current_preset()),(2,5))
+        self.assertEqual([tap() for _ in range(3)],[0,5,0])            # none yet: the next stored one (5 is the last, so 0)
+    def test_ab_mode_without_presets_and_quick_taps(self):
+        c=self.lib;self.mode(on=2);before=self.states();c.ge_foot();self.settle();self.assertEqual(self.states(),before)
+        for i in (0,1):self.assertEqual(c.ge_flash_save(i),1);self.settle()
+        for i in (0,1):self.assertEqual(c.ge_flash_load(i),1);self.settle()
+        for taps in range(2,7):
+            for _ in range(taps):c.ge_foot()
+            self.settle();self.assertIn(c.ge_current_preset(),(0,1));self.assertEqual(c.ge_midi_pending(),255)
+        now=c.ge_current_preset();c.ge_foot();self.settle();self.assertEqual(c.ge_current_preset(),1-now)
+    def test_ab_mode_is_for_the_chain_only(self):
+        c=self.lib
+        for i in (0,1):self.assertEqual(c.ge_flash_save(i),1);self.settle()
+        self.mode(on=2,home=1);self.select(1);before=self.states();preset=c.ge_current_preset();c.ge_foot();self.settle()
+        self.assertEqual(self.states(),[v^(i==1) for i,v in enumerate(before)]);self.assertEqual(c.ge_current_preset(),preset)
     def test_stomp_ignores_ctl_mode(self):
         """2026-12-05: CTL mode is for the home chain; in STOMP the footswitch always switches the selected block."""
         c=self.lib;self.assign(0);self.mode(home=1)

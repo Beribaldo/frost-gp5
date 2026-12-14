@@ -79,7 +79,7 @@ edit. It does not save the override.
 | PARA turn | Select a block, menu row, preset or song, depending on the screen |
 | PARA short press | Open the selection or enter/leave a value edit |
 | PARA hold on a home screen | Open Global settings |
-| Footswitch tap on a home screen | Bypass the selected block (or toggle assigned effects in CTL mode), advance a preset, or advance a setlist part, depending on the home screen. The block switches when you lift your foot |
+| Footswitch tap on a home screen | Bypass the selected block (or toggle assigned effects in CTL mode, or swap two presets in A/B mode), advance a preset, or advance a setlist part, depending on the home screen. The block switches when you lift your foot |
 | Footswitch tap in a menu | Go back one level (same as **BACK**) |
 | Footswitch hold on a home screen | DISPLAY → **HOLD** chooses: **TUNER** (default) opens the tuner; **BACK** goes one step back in the LIST: the previous preset, or the previous song part when LIST is SETLIST. The same on the chain, Stomp and the LIST screen. With TAP TEMPO → TAP TEMPO ON, on a tempo effect (Chain or Stomp view): a tap sets the tempo and a hold switches the effect on/off |
 
@@ -100,8 +100,8 @@ Some effects have their own momentary footswitch behavior on home screens.
 
 ### Control several effects with CTL
 
-In GLOBAL SETTINGS → DISPLAY → **FOOTSW**, choose **BLOCK** (default) or
-**CTL**. BLOCK keeps the usual selected-block footswitch behavior. CTL lets a
+In GLOBAL SETTINGS → DISPLAY → **FOOTSW**, choose **BLOCK** (default),
+**CTL** or **A/B** (next section). BLOCK keeps the usual selected-block footswitch behavior. CTL lets a
 footswitch tap on the chain toggle several effects in the current preset; on
 STOMP the footswitch always switches the selected block.
 
@@ -121,6 +121,16 @@ CTL takes priority over footswitch tap tempo and the selected effect's
 momentary footswitch modes on the chain. A hold opens the tuner (or goes back,
 with HOLD = BACK) without toggling the group. Preset and Setlist screens keep their navigation gestures,
 and the footswitch still goes back in menus. MIDI tempo controls remain available.
+
+### Swap two presets with A/B
+
+With FOOTSW set to **A/B**, a tap on the chain loads the preset you had before
+the current one, and the next tap brings the current one back: for example a
+clean and a lead sound. It does not matter how you loaded them (PARA, MIDI or
+the website): the pair is always the last two. After switching on there is no
+previous preset yet, so the first tap goes to the next stored preset. As with
+any preset change, knob changes you did not save are lost. A hold keeps its
+DISPLAY → HOLD function.
 
 ### Tap tempo with the footswitch
 
@@ -843,7 +853,7 @@ and exits.
 | DISPLAY | **CHAIN** (signal chain size) | SMALL, MEDIUM (default), LARGE | Size of the CHAIN home screen. SMALL: every block in a 3×3 grid. MEDIUM (default): the 2×3 grid; with more than six blocks, turning PARA past the last block shows the next page (dots at the bottom right). LARGE: the selected block large in the centre with its category, its neighbours either side and a dot per block below. PARA and the footswitch work the same in all three |
 | DISPLAY | **BRIGHT** | 0–100% in steps of 10, default 100% | Screen brightness |
 | DISPLAY | **HOLD** | TUNER (default), BACK | What a footswitch hold does on every home screen (chain, Stomp, LIST screen). TUNER: open the tuner. BACK: the previous preset, or the previous song part when LIST is SETLIST; the screen stays |
-| DISPLAY | **FOOTSW** | BLOCK (selected block, default), CTL | BLOCK: the footswitch switches the selected block. CTL: a tap toggles the current preset’s CTL-enabled effects on the chain (Stomp always switches the selected block) |
+| DISPLAY | **FOOTSW** | BLOCK (selected block, default), CTL, A/B | Shown while HOME is CHAIN. BLOCK: the footswitch switches the selected block. CTL: a tap toggles the current preset’s CTL-enabled effects on the chain (Stomp always switches the selected block). A/B: a tap swaps the current preset and the one before it |
 | DISPLAY | **LED ON** | EFFECT (default), MINT, GREEN, BLUE, ICE, PURPLE, PINK, RED, ORANGE, YELLOW, WHITE | Footswitch light while the selected effect is on. EFFECT uses the colour of the selected effect's category. The footswitch shows the colour while you choose it |
 | DISPLAY | **LED OFF** | DARK (default), RED, BLUE, WHITE, EFFECT (all dim) | Footswitch light while the selected effect is off. Both can also be chosen on the website's Controller page |
 | TAP TEMPO | **TAP TEMPO** | OFF (default), ON | OFF: usual footswitch. ON: on a delay or modulation effect, taps set the tempo and a hold switches it on/off; the light flashes on the beat |
