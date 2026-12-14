@@ -442,6 +442,23 @@ brighter voice with more bass; the three modes are loudness-matched.
 It has its own small state (no workspace), so it can sit in the same
 chain as a delay or reverb.
 
+### De-esser and air exciter
+
+**DEESS** (DYNAMICS / EQ) tames harsh "S" sounds, on voice or a bright
+guitar part. **FREQ** sets the ess band (4 to 10 kHz), **THRESH** how
+loud that band has to get before it acts (100 is the most sensitive),
+**DEPTH** how far it cuts, and **MODE** picks the cut: SPLIT cuts only
+the band over half of FREQ, WIDE turns the whole signal down. The attack
+is 1.5 ms and the release 35 ms. With DEPTH at 0 the sound is unchanged.
+
+**EXCITER** (DYNAMICS / EQ) adds harmonics of the band over **TUNE** to
+the dry signal, for air and presence at the top. **DRIVE** sets how hard
+the harmonics are pushed, **MIX** blends the dry guitar against them
+(0 dry, 100 harmonics only) and **MODE** picks the voice: AIR is the
+soft one, CRISP brighter. Both effects have their own small state (they
+share the voice module, no workspace), so they can sit in the same
+chain as a delay or a reverb.
+
 ### Stereo and the ping-pong delay
 
 The GP-5 has a stereo output. With **GLOBAL SETTINGS → AUDIO → OUTPUT MODE**

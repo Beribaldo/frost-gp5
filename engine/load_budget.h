@@ -238,7 +238,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      11900,
      5700,
      /* 88 TIMMY (effects/timmy): no workspace, placeholder, the coordinating session measures it. */
-     25000
+     25000,
+     /* 89 DEESS, 90 EXCITER (effects/voice): no workspace, placeholder, the coordinating session measures it. */
+     15000,
+     15000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

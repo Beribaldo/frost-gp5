@@ -49,6 +49,8 @@
 #include "../effects/suboct/suboct.h"
 #include "../effects/basswah/basswah.h"
 #include "../effects/timmy/timmy.h"
+#include "../effects/voice/deess.h"
+#include "../effects/voice/exciter.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -131,6 +133,8 @@ typedef union {
     FrostSubOct suboct;       /* effects/suboct */
     FrostBassWah basswah;     /* effects/basswah */
     FrostTimmy timmy;         /* effects/timmy (FrostDrive state) */
+    FrostDeess deess;         /* effects/voice */
+    FrostExciter exciter;     /* effects/voice */
 
 } FrostEffectState;
 typedef struct {

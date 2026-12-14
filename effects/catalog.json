@@ -591,6 +591,20 @@
       "folder": "effects/timmy",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "deess",
+      "type_id": 89,
+      "folder": "effects/voice",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "exciter",
+      "type_id": 90,
+      "folder": "effects/voice",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

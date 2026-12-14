@@ -46,7 +46,7 @@ class OverlayPlannerTest(unittest.TestCase):
         self.assertFalse([row for row in rows if row[1] % 8])
         effects = new.symbols["frost_load_cost"]["size"] // 4
         old_rows = layouts[old].rows
-        family = {66, 85, 86, 87}   # 2026-12-14: BASS's module also holds BASSAMP, SUBOCT, BASSWAH (bigger on purpose)
+        family = {66, 85, 86, 87, 89, 90}   # 2026-12-14: BASS's module also holds BASSAMP, SUBOCT, BASSWAH (bigger on purpose); DEESS's module holds EXCITER
         shape = lambda rs: {(row[0], row[2] - row[1], row[3] - row[1]) for row in rs}
         family |= {kind for kind, _size, _entry in shape(rows) ^ shape(old_rows)}   # modules added, gone or rebuilt to another size
         index = bytearray(effects)
@@ -55,6 +55,7 @@ class OverlayPlannerTest(unittest.TestCase):
         if layouts[new].compact:   # types that share a module have its index too
             index[45:52] = [index[45]] * 7
             index[85:88] = [index[66]] * 3
+            index[90] = index[89]   # EXCITER shares DEESS's module (the voice family)
         self.assertEqual(layouts[new].mem(layouts[new].index, effects), bytes(index))
 
         # Infer ARM instance stride from the linked boot defaults, rather than
@@ -232,7 +233,7 @@ class OverlayKeepTest(unittest.TestCase):
         second = 0
 
         def module_set(route):   # frost_ovl_type: amp heads share the DELUXE module
-            kinds = {deluxe if deluxe <= k <= last_amp else 66 if 85 <= k <= 87 else k for k in route if k < effects}   # and the bass family
+            kinds = {deluxe if deluxe <= k <= last_amp else 66 if 85 <= k <= 87 else 89 if k == 90 else k for k in route if k < effects}   # and the bass and voice families
             return {module_of[k] for k in kinds if k in module_of}
 
         def state():
@@ -285,6 +286,12 @@ class OverlayKeepTest(unittest.TestCase):
                 if kind == 66:   # the bass family: each type its own entry in the same copy
                     thumb = entry - sym["frost_bass_sample"]["address"]
                     for other, fn in ((85, "frost_bassamp_sample"), (86, "frost_suboct_sample"), (87, "frost_basswah_sample")):
+                        k = struct.unpack("<I", t.uc.mem_read(kernels + 4 * other, 4))[0]
+                        if k:
+                            self.assertEqual(k, address_of(at[m]) + (sym[fn]["address"] + thumb - start), (step, other))
+                if kind == 89:   # the voice family: each type its own entry in the same copy
+                    thumb = entry - sym["frost_deess_sample"]["address"]
+                    for other, fn in ((90, "frost_exciter_sample"),):
                         k = struct.unpack("<I", t.uc.mem_read(kernels + 4 * other, 4))[0]
                         if k:
                             self.assertEqual(k, address_of(at[m]) + (sym[fn]["address"] + thumb - start), (step, other))
