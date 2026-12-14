@@ -77,5 +77,8 @@ export const ICONS = {
   VERBITY2: `<path d="M6 38 Q6 14 24 14 Q42 14 42 38" fill="none"/><path d="M12 38 Q12 21 24 21 Q36 21 36 38" fill="none"/><path d="M18 38 Q18 28 24 28 Q30 28 30 38" fill="none"/><polyline points="35,4 40,4 40,7 35,10 40,10" fill="none"/>`,
   DUCKVERB: `<path d="M6 40 Q6 22 20 22 Q34 22 34 40" fill="none"/><path d="M13 40 Q13 30 20 30 Q27 30 27 40" fill="none"/><line x1="40" y1="8" x2="40" y2="30" fill="none"/><polyline points="35,25 40,30 45,25" fill="none"/>`,
   CLEARCOAT: `<rect x="8" y="10" width="32" height="28" fill="none"/><polyline points="12,34 20,16 28,34 36,16" fill="none"/><circle cx="12" cy="34" r="1.8" fill="currentColor" stroke="none"/>`,
-  CLIPPER: `<line x1="6" y1="16" x2="42" y2="16" fill="none"/><line x1="6" y1="32" x2="42" y2="32" fill="none"/><polyline points="6,24 10,16 18,16 22,24 26,32 34,32 38,24 42,16" fill="none"/>`
+  CLIPPER: `<line x1="6" y1="16" x2="42" y2="16" fill="none"/><line x1="6" y1="32" x2="42" y2="32" fill="none"/><polyline points="6,24 10,16 18,16 22,24 26,32 34,32 38,24 42,16" fill="none"/>`,
+  BASSAMP: `<rect x="8" y="14" width="32" height="20" rx="3" fill="none"/><line x1="16" y1="19" x2="16" y2="29" fill="none"/><line x1="24" y1="17" x2="24" y2="31" fill="none"/><line x1="32" y1="20" x2="32" y2="28" fill="none"/><circle cx="16" cy="26" r="1.6" fill="currentColor" stroke="none"/><circle cx="24" cy="21" r="1.6" fill="currentColor" stroke="none"/><circle cx="32" cy="25" r="1.6" fill="currentColor" stroke="none"/>`,
+  SUBOCT: `<path d="M6 18 Q11 10 16 18 T26 18 T36 18 T44 18" fill="none"/><path d="M6 32 Q16 24 26 32 T46 32" fill="none"/><polyline points="21,38 26,42 31,38" fill="none"/>`,
+  BASSWAH: `<path d="M10 38 L14 14 Q24 8 34 14 L38 38 Z" fill="none"/><polyline points="24,32 24,21" fill="none"/><polyline points="20,25 24,20 28,25" fill="none"/>`
 };
