@@ -145,6 +145,14 @@ class PresetClientTests(unittest.TestCase):
         self.assertEqual(swap(7,42)-swap(7,17),28200-20100)
         self.assertGreater(swap(3,31),budget)                                             # EQ-9: conservative nine-band estimate
         self.assertLessEqual(swap(8,19,2),budget)                                         # PLATE fits
+    def test_break_dist_is_costed_by_its_mode(self):
+        """BREAK (12) MODE: OD and BOOST cost the table's value, DIST 4,500 cycles more (emulator, 2026-12-14)."""
+        c=self.lib;c.ge_load_estimate_modes.argtypes=[ct.POINTER(ct.c_uint),ct.POINTER(ct.c_uint)]
+        def est(mode):
+            t=[12,3]+[255]*(L.N-2);m=[mode,255]+[255]*(L.N-2)
+            return c.ge_load_estimate_modes((ct.c_uint*L.N)(*t),(ct.c_uint*L.N)(*m))
+        od=est(255)
+        self.assertEqual(est(0),od);self.assertEqual(est(1),od);self.assertEqual(est(2),od+4500)
     def test_space_mode_edit_is_refused_when_the_chain_would_not_fit(self):
         """beta.10: SPACE MODE costs 61-106k cycles (measured while playing). On a
         full chain a costlier MODE is refused with the DSP LIMIT popup and the
