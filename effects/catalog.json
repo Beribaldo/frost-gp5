@@ -619,6 +619,13 @@
       "folder": "effects/autopan",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "pitchdly",
+      "type_id": 93,
+      "folder": "effects/pitchdly",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

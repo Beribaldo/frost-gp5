@@ -50,6 +50,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_EXCITER,   /* effects/voice: harmonic exciter (shares DEESS's overlay module) */
        FROST_FRACTURE,  /* effects/fracture: sine wavefolder (Airwindows Fracture2) */
        FROST_AUTOPAN,   /* effects/autopan: drifting stereo autopanner (Airwindows AutoPan) */
+       FROST_PITCHDLY,  /* effects/pitchdly: echo with pitch-shifted repeats (Airwindows PitchDelay, delay ring) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.
@@ -93,7 +94,7 @@ FROST_META_INLINE unsigned frost_type_workspace(unsigned type)
 {
     switch(type){
     case FROST_IR:return FROST_WORKSPACE_IR;
-    case FROST_DELAY:case FROST_DD3:case FROST_DM2:case FROST_TAPE:case FROST_PINGPONG:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:return FROST_WORKSPACE_DELAY;
+    case FROST_DELAY:case FROST_DD3:case FROST_DM2:case FROST_TAPE:case FROST_PINGPONG:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:case FROST_PITCHDLY:return FROST_WORKSPACE_DELAY;
     case FROST_CHORUS:case FROST_FLANGER:case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_POG:case FROST_FCM:case FROST_DROP:case FROST_DOUBLER:
         return FROST_WORKSPACE_MODULATION;
     case FROST_REVERB:case FROST_RV6:case FROST_SPRING:return FROST_WORKSPACE_REVERB;

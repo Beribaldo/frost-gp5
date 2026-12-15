@@ -53,6 +53,7 @@
 #include "../effects/voice/exciter.h"
 #include "../effects/fracture/fracture.h"
 #include "../effects/autopan/autopan.h"
+#include "../effects/pitchdly/pitchdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -139,6 +140,7 @@ typedef union {
     FrostExciter exciter;     /* effects/voice */
     FrostFracture fracture;   /* effects/fracture */
     FrostAutopan autopan;     /* effects/autopan */
+    FrostPitchdly pitchdly;   /* effects/pitchdly (ring in the delay workspace) */
 
 } FrostEffectState;
 typedef struct {
