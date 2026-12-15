@@ -768,6 +768,21 @@ FROST_LARGE_ONLY FROST_NOINLINE void frost_route_write_large(const uint8_t *p,ui
     else if(status!=FROST_SLOT_REPLAYED)++rejected;
     gp5_reply(reply,sizeof(reply));
 }
+/* Tuner off: it used the delay ring as its own buffer, so what is there now is not audio.
+ * Clear the ring and reset every block that works on it (FREEZE, VERBITY2, SHIMMER, the
+ * delays...): without this they played the tuner's data back as a loud noise (2026-12-15).
+ * Dsp-data flash tail, called far: fw_command (just before audio_poll) keeps its size. */
+void frost_tuner_ring_back(void);
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_ring_back(void)
+{
+    uint32_t *w=(uint32_t *)(void *)frost_delay_workspace.line.pcm;unsigned i;
+    for(i=0;i<(unsigned)(sizeof(frost_delay_workspace.line)/4u);++i)w[i]=0u;
+    frost_delay_reset(&frost_delay_workspace);
+    for(i=0;i<FROST_SLOTS;++i){
+        FrostInstance *s=&frost_chain.slots[i];const FrostEffect *d=frost_effect_find(s->type);
+        if(d && frost_type_is_delay(s->type))d->reset(&s->state);
+    }
+}
 static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 {
     unsigned i,b;
@@ -1024,7 +1039,7 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
                    !frost_tuner_start(&frost_tuner,(void *)frost_delay_workspace.line.pcm,(unsigned)sizeof(frost_delay_workspace.line)))status=FROST_SLOT_BAD_VALUE;
                 if(v[2]==FROST_TUNER_STOP && frost_tuner.active){
                     frost_tuner_stop(&frost_tuner);
-                    frost_delay_reset(&frost_delay_workspace);           /* the borrowed history is gone */
+                    FROST_FAR(frost_tuner_ring_back)();                  /* the borrowed ring is not audio: clear it, reset its blocks */
                     if(frost_chain.transition==FROST_ROUTE_IDLE){frost_chain.fade_position=0;frost_chain.transition=FROST_ROUTE_IN;}  /* fade back in */
                 }
             }

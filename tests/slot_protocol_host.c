@@ -41,3 +41,7 @@ API unsigned protocol_inplace(uint8_t *buffer,unsigned n)
 { frost_slots_command(&slot_protocol,&frost_chain,buffer,n,buffer);return FROST_SLOT_REPLY_BYTES; }
 API unsigned protocol_route(const unsigned *types,const unsigned *order,unsigned pre,uint32_t revision)
 { return frost_slots_request_route(&slot_protocol,&frost_chain,types,order,pre,revision); }
+/* The whole DSP block as the pedal runs it (tuner, chain, output stage) and a slot switch. */
+API void protocol_fw(const int32_t *x,int32_t *l,int32_t *r){fw_process(x,l,r);}
+API int protocol_enable(unsigned slot,unsigned on){return frost_chain_enable(&frost_chain,slot,on);}
+API int protocol_set(unsigned slot,unsigned parameter,float value){return frost_chain_set(&frost_chain,slot,parameter,value);}
