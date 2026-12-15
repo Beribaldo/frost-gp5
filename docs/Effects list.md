@@ -123,6 +123,9 @@ including with TAIL ON.
 | BASSWAH | Bass Envelope Filter: a resonant low-pass that opens with your attack, for funk and slap bass; SENS how far it opens, FREQ where it rests, RES the peak (it never self-oscillates), DECAY the envelope release, BLEND dry to filter | SENS, FREQ, RES, DECAY, BLEND | — |
 | WAH | Classic Wah: a foot-controlled band-pass swept from about 350 Hz (heel) to 2.2 kHz (toe); with EXP ON it follows an expression pedal on MIDI CC 101 | PEDAL, Q, LEVEL, EXP | Dunlop Cry Baby |
 | FOXY | Foxy Foot Phaser | SPEED, DEPTH, REGEN, STAGES, MANUAL, MODE, MIX | Foxx foot phaser |
+| STUTTER | Kill Stutter (momentary, HOLD): a killswitch or rhythmic chopper while held | HOLD, RATE, DUTY, SLEW, MODE (STEADY / RAMP UP / RAMP DN), FOOT (BYPASS / LATCH / MOMENT) | — |
+| TAPESTOP | Tape Stop (momentary, HOLD): tape or turntable brake and spin-up; uses the delay memory | HOLD, STOP, START, TONE, CURVE (VINYL / LINEAR), FOOT (BYPASS / LATCH / MOMENT) | — |
+| GLITCH | Micro Loop Glitch (momentary, HOLD): loops the last 8-90 ms; uses a modulation memory | HOLD, SIZE, PITCH, SLIP, MIX, FOOT (BYPASS / LATCH / MOMENT) | — |
 
 ## Dynamics / EQ
 

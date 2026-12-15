@@ -51,6 +51,9 @@
 #include "../effects/timmy/timmy.h"
 #include "../effects/voice/deess.h"
 #include "../effects/voice/exciter.h"
+#include "../effects/stutter/stutter.h"
+#include "../effects/tapestop/tapestop.h"
+#include "../effects/glitch/glitch.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -135,6 +138,9 @@ typedef union {
     FrostTimmy timmy;         /* effects/timmy (FrostDrive state) */
     FrostDeess deess;         /* effects/voice */
     FrostExciter exciter;     /* effects/voice */
+    FrostStutter stutter;     /* effects/stutter */
+    FrostTapeStop tapestop;   /* effects/tapestop */
+    FrostGlitch glitch;       /* effects/glitch */
 
 } FrostEffectState;
 typedef struct {

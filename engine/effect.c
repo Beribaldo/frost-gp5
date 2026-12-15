@@ -401,6 +401,33 @@ FROST_XCODE float frost_x_exciter_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_exciter_sample(FrostEffectState *s,float x,const float *p){return frost_exciter_sample(&s->exciter,x,p);}
 #endif
+/* effects/stutter: its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_stutter_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_stutter_reset(FrostEffectState *s){frost_stutter_reset(&s->stutter);}
+FROST_XCODE float frost_x_stutter_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_stutter_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->stutter,x,p,FROST_STUTTER);}
+#else
+FROST_XCODE float frost_x_stutter_sample(FrostEffectState *s,float x,const float *p){return frost_stutter_sample(&s->stutter,x,p);}
+#endif
+/* effects/tapestop: its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_tapestop_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_tapestop_reset(FrostEffectState *s){frost_tapestop_reset(&s->tapestop);}
+FROST_XCODE float frost_x_tapestop_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_tapestop_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->tapestop,x,p,FROST_TAPESTOP);}
+#else
+FROST_XCODE float frost_x_tapestop_sample(FrostEffectState *s,float x,const float *p){return frost_tapestop_sample(&s->tapestop,x,p);}
+#endif
+/* effects/glitch: its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_glitch_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_glitch_reset(FrostEffectState *s){frost_glitch_reset(&s->glitch);}
+FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->glitch,x,p,FROST_GLITCH);}
+#else
+FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p){return frost_glitch_sample(&s->glitch,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -681,6 +708,9 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_TIMMY,"CLEARDRV",0,FROST_LIB_TIMMY,0,frost_x_timmy,sizeof(FrostTimmy),0),
     FROST_LIB_ENTRY(FROST_DEESS,"DEESS",0,FROST_LIB_DEESS,0,frost_x_deess,sizeof(FrostDeess),0),
     FROST_LIB_ENTRY(FROST_EXCITER,"EXCITER",0,FROST_LIB_EXCITER,0,frost_x_exciter,sizeof(FrostExciter),0),
+    FROST_LIB_ENTRY(FROST_STUTTER,"STUTTER",0,FROST_LIB_STUTTER,0,frost_x_stutter,sizeof(FrostStutter),0),
+    FROST_LIB_ENTRY(FROST_TAPESTOP,"TAPESTOP",0,FROST_LIB_TAPESTOP,0,frost_x_tapestop,sizeof(FrostTapeStop),sizeof(FrostDelay)),
+    FROST_LIB_ENTRY(FROST_GLITCH,"GLITCH",0,FROST_LIB_GLITCH,0,frost_x_glitch,sizeof(FrostGlitch),sizeof(FrostModulation)),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }
@@ -700,7 +730,7 @@ FROST_COLD void frost_instance_init_workspace(FrostInstance *s,unsigned type,voi
     else if(d && (type==FROST_CHORUS || type==FROST_FLANGER)){s->state.modulation=(FrostModulation *)workspace;d->reset(&s->state);}
     else if(d && type==FROST_REVERB){s->state.reverb=(FrostReverbWorkspace *)workspace;d->reset(&s->state);}
     else if(d && (type==FROST_DD3)){s->state.dd3.ring=(FrostDelay *)workspace;d->reset(&s->state);}
-    else if(d && (type==FROST_TAPE || type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_VERBITY2 || type==FROST_DUCKVERB || type==FROST_CLEARCOAT || type==FROST_DUALECHO)){s->state.tape.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* SHIMMER, FREEZE: ring at the same offset */
+    else if(d && (type==FROST_TAPE || type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_VERBITY2 || type==FROST_DUCKVERB || type==FROST_CLEARCOAT || type==FROST_DUALECHO || type==FROST_TAPESTOP)){s->state.tape.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* SHIMMER, FREEZE: ring at the same offset */
     else if(d && type==FROST_PINGPONG){s->state.pingpong.ring=(FrostDelay *)workspace;d->reset(&s->state);}
     else if(d && (type==FROST_DM2)){s->state.dm2.ring=(FrostDelay *)workspace;d->reset(&s->state);}
     else if(d && (type==FROST_RV6 || type==FROST_SPRING)){s->state.reverb_model.ws=(FrostReverbWorkspace *)workspace;d->reset(&s->state);}
@@ -717,13 +747,13 @@ const void *frost_instance_workspace(const FrostInstance *s)
     case FROST_DELAY:return s->state.delay;
     case FROST_DD3:return s->state.dd3.ring;
     case FROST_DM2:return s->state.dm2.ring;
-    case FROST_TAPE:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:return s->state.tape.ring;
+    case FROST_TAPE:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:case FROST_TAPESTOP:return s->state.tape.ring;
     case FROST_PINGPONG:return s->state.pingpong.ring;
     case FROST_CHORUS:case FROST_FLANGER:return s->state.modulation;
     case FROST_POG:return s->state.octave.ring;
     case FROST_DROP:return s->state.drop.ring;
     case FROST_FCM:return s->state.fcm.ring;
-    case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_DOUBLER:return s->state.mod.ring;
+    case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_DOUBLER:case FROST_GLITCH:return s->state.mod.ring;
     case FROST_REVERB:return s->state.reverb;
     case FROST_RV6:case FROST_SPRING:return s->state.reverb_model.ws;
     default:return 0;

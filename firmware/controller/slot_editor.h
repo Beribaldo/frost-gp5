@@ -178,18 +178,20 @@ static unsigned picker_type(unsigned category,unsigned index)
  * block: DD-3 FOOT=HOLD (momentary HOLD) and VB-2 MODE=UNLATCH (enabled only
  * while held). FREEZE FOOT=LATCH (3): a tap toggles its HOLD and a hold still
  * opens the tuner; FOOT=MOMENT (4): HOLD is on while the footswitch is down.
+ * STUTTER, TAPESTOP and GLITCH take the same HOLD (first) and FOOT (sixth) as FREEZE, so they work the same way.
  * Every other block keeps the selected-only bypass toggle. */
 static int foot_parameter(unsigned slot,unsigned type,unsigned p)
 {return frost_control_from_dsp(type,p,editor_float(editor.desired[slot][p]));}
+static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_GLITCH);}
 static unsigned foot_mode(void)
 {
     unsigned type=editor.types[selected];
     if(type==FROST_DD3 && foot_parameter(selected,type,4)==1)return 1;
     if(type==FROST_VB2 && foot_parameter(selected,type,3)==1)return 2;
-    if(type==FROST_FREEZE){int f=foot_parameter(selected,type,5);if(f==1)return 3;if(f==2)return 4;}
+    if(hold_foot(type)){int f=foot_parameter(selected,type,5);if(f==1)return 3;if(f==2)return 4;}
     return 0;
 }
-/* FREEZE HOLD from the footswitch. Freezing a bypassed FREEZE switches it on too, so the pad is heard. */
+/* HOLD from the footswitch (FREEZE and the momentary effects). HOLD on a bypassed block switches it on too, so it is heard. */
 static int freeze_hold(unsigned slot,int on)
 {
     int ok=editor_queue_parameter(&editor,slot,0,on);
@@ -994,7 +996,7 @@ unsigned fw_active(void)
     if(loop_state){now=gp5_ms();if((uint32_t)(now-loop_state_ms)<FROST_LOOP_KEEP_MS)return loop_light(now);loop_state=0;}
     if(editor.types[selected]==FROST_EMPTY && !tap_mode && view!=SETTINGS_VALUE && !(globals.footswitch_ctl==FOOT_CTL && view==CHAIN))
         return GP5_LED(0,0,0);                                          /* an empty block: no light */
-    if(foot_mode()>=3u)on=on && foot_parameter(selected,FROST_FREEZE,0)==1;   /* FREEZE LATCH/MOMENT: lit while frozen */
+    if(foot_mode()>=3u)on=on && foot_parameter(selected,editor.types[selected],0)==1;   /* HOLD LATCH/MOMENT: lit while held */
     if(globals.footswitch_ctl==FOOT_CTL && view==CHAIN){unsigned i;on=0;   /* STOMP always switches the selected block */
         for(i=0;i<FROST_SLOT_COUNT;++i)if((ctl_mask&(1u<<i)) && editor.types[i]!=FROST_EMPTY && editor.desired_enabled[i])on=1;return led_colour(on);}
     if(!tap_tempo_on())return led_colour(on);                          /* 32u: TAP TEMPO OFF = the usual light */
@@ -1468,8 +1470,8 @@ static void foot_release(void)
         if(tap_pending){tap_pending=0;if(!foot_long)tap_press(tap_press_ms);foot_long=0;return;}   /* 32v: a short press is a tap */
         if(foot_pending){slot=foot_pending-1u;foot_pending=0;
             if(!foot_long && (view==CHAIN || view==STOMP)){
-                if(editor.types[slot]==FROST_FREEZE && foot_parameter(slot,FROST_FREEZE,5)==1){   /* FREEZE LATCH: a tap toggles HOLD */
-                    if(freeze_hold(slot,foot_parameter(slot,FROST_FREEZE,0)!=1)){changed=1;++generation;}}
+                if(hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1){   /* HOLD LATCH: a tap toggles HOLD */
+                    if(freeze_hold(slot,foot_parameter(slot,editor.types[slot],0)!=1)){changed=1;++generation;}}
                 else if(editor_queue_enable(&editor,slot,!editor.desired_enabled[slot])){changed=1;++generation;}}}
         if(!foot_long && view==SETLIST_HOME)setlist_step(1,0);
         if(!foot_long && view==PRESET_HOME){unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;unsigned next=preset_step(from,1);if(next!=255u && midi_load(next))++generation;}
@@ -1479,7 +1481,7 @@ static void foot_release(void)
     slot=foot_held-1u;foot_held=0;
     if(editor.types[slot]==FROST_DD3)(void)editor_queue_parameter(&editor,slot,3,0);
     else if(editor.types[slot]==FROST_VB2)(void)editor_queue_enable(&editor,slot,0);
-    else if(editor.types[slot]==FROST_FREEZE)(void)freeze_hold(slot,0);
+    else if(hold_foot(editor.types[slot]))(void)freeze_hold(slot,0);
     changed=1;++generation;
 }
 /* Footswitch debounce. The platform reports every raw level change of the

@@ -605,6 +605,27 @@
       "folder": "effects/voice",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "stutter",
+      "type_id": 91,
+      "folder": "effects/stutter",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "tapestop",
+      "type_id": 92,
+      "folder": "effects/tapestop",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "glitch",
+      "type_id": 93,
+      "folder": "effects/glitch",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

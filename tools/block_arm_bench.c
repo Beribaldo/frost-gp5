@@ -26,6 +26,13 @@
 #include "effects/voice/exciter.c"
 #define BENCH_VOICE 1
 #endif
+#if __has_include("effects/glitch/glitch.c")
+#include "effects/stutter/stutter.c"
+#include "effects/tapestop/tapestop.c"
+#include "effects/glitch/glitch.c"
+#define BENCH_MOMENTARY 1
+static FrostModulation bench_mod;
+#endif
 static FrostDelay bench_ring;
 static FrostReverb16 bench_rev;
 static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;FrostHlpf hlpf;FrostGainBoost gainboost;FrostDrive drive;float voice[32];} st;
@@ -46,6 +53,13 @@ void bench_reset(unsigned k)
     else if(k==7)frost_hlpf_reset(&st.hlpf);
     else if(k==8)frost_gainboost_reset(&st.gainboost);
     else if(k>=9 && k<=11)frost_drive_reset(&st.drive);
+    else if(k>=14 && k<=16){   /* the momentary effects, already armed: HOLD is bench_p[0] */
+#ifdef BENCH_MOMENTARY
+        if(k==14){FrostStutter *s=(FrostStutter *)&st;frost_stutter_reset(s);s->armed=1u;}
+        else if(k==15){FrostTapeStop *s=(FrostTapeStop *)&st;s->ring=&bench_ring;frost_tapestop_reset(s);s->armed=1u;}
+        else{FrostGlitch *s=(FrostGlitch *)&st;s->ring=&bench_mod;frost_glitch_reset(s);s->armed=1u;}
+#endif
+    }
 #ifdef BENCH_VOICE
     else if(k==12)frost_deess_reset((FrostDeess *)&st);
     else if(k==13)frost_exciter_reset((FrostExciter *)&st);
@@ -95,6 +109,10 @@ void bench_block(unsigned k)
     else if(k==11){
 #ifdef BENCH_TIMMY
         by_block(frost_timmy_block,1.0f);
+#endif
+    }else if(k>=14 && k<=16){
+#ifdef BENCH_MOMENTARY
+        by_block(k==14?frost_stutter_block:k==15?frost_tapestop_block:frost_glitch_block,1.0f);
 #endif
     }else if(k==12 || k==13){
 #ifdef BENCH_VOICE

@@ -568,6 +568,9 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | BASSWAH | **1 SENS** (0–100); **2 FREQ** (80–600 hz); **3 RES** (0–100); **4 DECAY** (40–600 ms); **5 BLEND** (0–100) |
 | WAH | **1 PEDAL** (0–100, heel to toe); **2 Q** (0–100); **3 LEVEL** (0–100); **4 EXP** (OFF, ON) |
 | FOXY | **1 SPEED** (0.05–8 hz); **2 DEPTH** (0–100); **3 REGEN** (0–100); **4 STAGES** (6 STAGE / 10 STAGE); **5 MANUAL** (0–100); **6 MODE** (AUTO / MANUAL); **7 MIX** (0–100) |
+| STUTTER | **1 HOLD** (OFF / ON); **2 RATE** (0-100); **3 DUTY** (0-100); **4 SLEW** (0-100); **5 MODE** (STEADY / RAMP UP / RAMP DN); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| TAPESTOP | **1 HOLD** (OFF / ON); **2 STOP** (40-1200 ms); **3 START** (0-1000 ms); **4 TONE** (0-100); **5 CURVE** (VINYL / LINEAR); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| GLITCH | **1 HOLD** (OFF / ON); **2 SIZE** (8-90 ms); **3 PITCH** (0-100); **4 SLIP** (0-100); **5 MIX** (0-100); **6 FOOT** (BYPASS / LATCH / MOMENT) |
 
 ### Dynamics / Eq
 
