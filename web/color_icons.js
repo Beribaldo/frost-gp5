@@ -87,5 +87,6 @@ export const ICONS = {
   EXCITER: `<line x1="8" y1="38" x2="40" y2="38" fill="none"/><rect x="10" y="30" width="4" height="8" rx="1" fill="none"/><rect x="17" y="26" width="4" height="12" rx="1" fill="none"/><rect x="24" y="21" width="4" height="17" rx="1" fill="none"/><rect x="31" y="16" width="4" height="22" rx="1" fill="none"/><path d="M39 8 L40 12 L44 13 L40 14 L39 18 L38 14 L34 13 L38 12 Z" fill="currentColor" stroke="none"/>`,
   FRACTURE: `<polyline points="6,24 12,12 16,20 20,8 24,24 28,40 32,28 36,36 42,24" fill="none"/><line x1="6" y1="10" x2="42" y2="10" fill="none" stroke-dasharray="2 3"/>`,
   AUTOPAN: `<circle cx="10" cy="24" r="4" fill="none"/><circle cx="38" cy="24" r="4" fill="none"/><path d="M16 24 Q24 12 32 24 Q24 36 16 24" fill="none"/><circle cx="24" cy="18" r="1.8" fill="currentColor" stroke="none"/>`,
-  PITCHDLY: `<circle cx="10" cy="30" r="3" fill="none"/><circle cx="22" cy="24" r="3" fill="none"/><circle cx="34" cy="18" r="3" fill="none"/><path d="M6 38 L42 10" fill="none"/>`
+  PITCHDLY: `<circle cx="10" cy="30" r="3" fill="none"/><circle cx="22" cy="24" r="3" fill="none"/><circle cx="34" cy="18" r="3" fill="none"/><path d="M6 38 L42 10" fill="none"/>`,
+  BASSDRV: `<rect x="8" y="30" width="6" height="10" rx="1" fill="none"/><rect x="17" y="24" width="6" height="16" rx="1" fill="none"/><rect x="26" y="18" width="6" height="22" rx="1" fill="none"/><rect x="35" y="12" width="6" height="28" rx="1" fill="none"/><path d="M6 10 Q16 4 24 10 Q32 16 42 8" fill="none"/>`
 };
