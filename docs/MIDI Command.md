@@ -574,6 +574,9 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | STUTTER | **1 HOLD** (OFF / ON); **2 RATE** (0-100); **3 DUTY** (0-100); **4 SLEW** (0-100); **5 MODE** (STEADY / RAMP UP / RAMP DN); **6 FOOT** (BYPASS / LATCH / MOMENT) |
 | TAPESTOP | **1 HOLD** (OFF / ON); **2 STOP** (40-1200 ms); **3 START** (0-1000 ms); **4 TONE** (0-100); **5 CURVE** (VINYL / LINEAR); **6 FOOT** (BYPASS / LATCH / MOMENT) |
 | GLITCH | **1 HOLD** (OFF / ON); **2 SIZE** (8-90 ms); **3 PITCH** (0-100); **4 SLIP** (0-100); **5 MIX** (0-100); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| RICOCHET | **1 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **2 RISE** (20-1500 ms); **3 FALL** (20-1500 ms); **4 MIX** (0-100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| FILTRAMP | **1 SWEEP** (0-100); **2 RES** (0-100); **3 SPEED** (25-1200 ms); **4 MODE** (WAH / LOWPASS / HIGHPASS); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| HAVOC | **1 TIME** (20-90 ms); **2 CHAOS** (0-100); **3 TONE** (0-100); **4 TAIL** (0-100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
 
 ### Dynamics / Eq
 

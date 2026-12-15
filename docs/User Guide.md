@@ -178,7 +178,7 @@ turns the flashing off. On any other effect the footswitch works as usual (a
 press switches it, a hold opens the tuner or goes back, as DISPLAY → HOLD sets);
 select a non-tempo block first to use the hold.
 DIGI with FOOT=HOLD, WARBLE with MODE=UNLATCH and FREEZE with FOOT=LATCH or
-MOMENT (and STUTTER, TAPE STOP and GLITCH) keep their own footswitch behavior.
+MOMENT (and the momentary effects) keep their own footswitch behavior.
 
 ### Choose a home screen
 
@@ -357,6 +357,21 @@ loop (8 to 90 ms), **PITCH** its speed (50 = as played, 0 an octave down, 100
 an octave up), **SLIP** makes the loop wander through the last tenth of a
 second, and **MIX** at 100 replaces the guitar with the loop. It uses one of
 the modulation memories, so it can sit in the same chain as a delay.
+
+**PITCH DIVE** (RICOCHET) bends what you play to **PITCH** (two octaves or one
+octave down, a fifth down, one or two octaves up) in **RISE** ms while held and
+back in **FALL** ms when you let go; **MIX** blends it with the guitar. It uses
+a modulation memory.
+
+**FILTER RAMP** (FILTRAMP) is a wah you hold instead of rocking: the filter
+travels to **SWEEP** in **SPEED** ms, with **RES** setting how sharp it is and
+**MODE** WAH, LOWPASS (sweeps down) or HIGHPASS.
+
+**HAVOC** feeds what you play back into itself until it runs away, a noise wash
+that keeps growing while held. **TIME** is the loop length (20 to 90 ms),
+**CHAOS** how wild it gets, **TONE** its brightness and **TAIL** how long it
+rings out after you let go. It uses the delay memory, so it cannot share a
+chain with a delay, TAPE STOP or another effect that uses it.
 
 ### Reverse
 

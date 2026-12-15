@@ -129,6 +129,9 @@ including with TAIL ON.
 | STUTTER | Kill Stutter (momentary, HOLD): a killswitch or rhythmic chopper while held | HOLD, RATE, DUTY, SLEW, MODE (STEADY / RAMP UP / RAMP DN), FOOT (BYPASS / LATCH / MOMENT) | — |
 | TAPESTOP | Tape Stop (momentary, HOLD): tape or turntable brake and spin-up; uses the delay memory | HOLD, STOP, START, TONE, CURVE (VINYL / LINEAR), FOOT (BYPASS / LATCH / MOMENT) | — |
 | GLITCH | Micro Loop Glitch (momentary, HOLD): loops the last 8-90 ms; uses a modulation memory | HOLD, SIZE, PITCH, SLIP, MIX, FOOT (BYPASS / LATCH / MOMENT) | — |
+| RICOCHET | Pitch Dive (momentary, HOLD): glides the pitch away and back; uses a modulation memory | PITCH (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT), RISE, FALL, MIX, HOLD, FOOT | DigiTech Ricochet |
+| FILTRAMP | Filter Ramp (momentary, HOLD): a filter sweep you hold | SWEEP, RES, SPEED, MODE (WAH / LOWPASS / HIGHPASS), HOLD, FOOT | — |
+| HAVOC | Feedback Havoc (momentary, HOLD): runaway-feedback noise wash; uses the delay memory | TIME, CHAOS, TONE, TAIL, HOLD, FOOT | — |
 
 ## Dynamics / EQ
 

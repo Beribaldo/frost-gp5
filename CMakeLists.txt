@@ -56,6 +56,9 @@ add_library(frost_dsp STATIC
   effects/fracture/fracture.c
   effects/autopan/autopan.c
   effects/pitchdly/pitchdly.c
+  effects/ricochet/ricochet.c
+  effects/filtramp/filtramp.c
+  effects/havoc/havoc.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

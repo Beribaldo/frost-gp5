@@ -33,6 +33,12 @@
 #include "effects/fracture/fracture.c"
 #include "effects/autopan/autopan.c"
 #define BENCH_AIRWINDOWS 1
+#if __has_include("effects/havoc/havoc.c")
+#include "effects/ricochet/ricochet.c"
+#include "effects/filtramp/filtramp.c"
+#include "effects/havoc/havoc.c"
+#define BENCH_MOMENTARY2 1
+#endif
 #define BENCH_MOMENTARY 1
 static FrostModulation bench_mod;
 #endif
@@ -73,6 +79,13 @@ void bench_reset(unsigned k)
 #else
     else if(k==12 || k==13)return;
 #endif
+    else if(k>=19 && k<=21){
+#ifdef BENCH_MOMENTARY2
+        if(k==19){FrostRicochet *s=(FrostRicochet *)&st;s->buf=bench_mod.line.pcm;frost_ricochet_reset(s);s->armed=1;}
+        else if(k==20){FrostFiltramp *s=(FrostFiltramp *)&st;frost_filtramp_reset(s);s->armed=1;}
+        else{FrostHavoc *s=(FrostHavoc *)&st;s->buf=bench_ring.line.pcm;frost_havoc_reset(s);s->armed=1;}
+#endif
+    }
     else{st.spring.ws=&bench_rev;frost_16_spring_reset(&st.spring);}
 }
 void bench_fill(unsigned kind)   /* 0: silence, 2: chord plus a pick-like burst every 0.4 s */
@@ -125,6 +138,10 @@ void bench_block(unsigned k)
 #ifdef BENCH_AIRWINDOWS
         if(k==18)frost_side_pos=0u;
         by_block(k==17?frost_fracture_block:frost_autopan_block,1.0f);
+#endif
+    }else if(k>=19 && k<=21){
+#ifdef BENCH_MOMENTARY2
+        by_block(k==19?frost_ricochet_block:k==20?frost_filtramp_block:frost_havoc_block,1.0f);
 #endif
     }else if(k==12 || k==13){
 #ifdef BENCH_VOICE

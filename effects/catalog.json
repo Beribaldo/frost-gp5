@@ -661,6 +661,27 @@
       "folder": "effects/pitchdly",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "ricochet",
+      "type_id": 97,
+      "folder": "effects/ricochet",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "filtramp",
+      "type_id": 98,
+      "folder": "effects/filtramp",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "havoc",
+      "type_id": 99,
+      "folder": "effects/havoc",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

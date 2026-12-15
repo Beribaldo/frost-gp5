@@ -248,10 +248,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      11800,
      26300,
      /* 91 STUTTER, 92 TAPESTOP, 93 GLITCH: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst
-      * block with HOLD on (off: 1,750 / 3,027 / 2,360): 4,100, 6,962 and 6,068 instructions, at RAT's 36,789 measured
+      * block with HOLD on (off: 1,750 / 3,115 / 2,360): 4,100, 7,281 and 6,068 instructions, at RAT's 36,789 measured
       * cycles for 10,289, rounded up. */
      14700,
-     24900,
+     26100,
      21700,
      /* 94 FRACTURE, 95 AUTOPAN: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst block:
       * FRACTURE 11,397 instructions plus 13 cycles a VDIV = 12,879 (FRACTURE 2, DRIVE 70), AUTOPAN 5,313 (10 Hz,
@@ -260,7 +260,12 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      19000,
      /* 96 PITCHDLY: NOT measured either. Half-rate step: up to 21 interpolated ring writes (TIME 0),
       * two reads, two biquads, a polynomial cosine and sine; TAPE-like, rounded up. */
-     30000
+     30000,
+     /* 97 RICOCHET, 98 FILTRAMP, 99 HAVOC: NOT pedal-measured, same bench and ratio. Worst block: 9,682 (HOLD on; off 7,345), 3,473
+      * (off 3,151) and 8,976 (off; on 8,970) instructions, rounded up. */
+     34700,
+     12500,
+     32100
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

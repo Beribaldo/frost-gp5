@@ -57,11 +57,11 @@ FROST_HOT FROST_NOINLINE FROST_OVL(tapestop) void frost_tapestop_block(void *sta
         prev=at?at-1:(int)TS_LEN-1;
         a=frost_unpcm16(b[at]);c=frost_unpcm16(b[prev]);a+=f*(c-a);
         z+=(1.0f-dark*(1.0f-r*r))*(a-z);
+        if(!(w&63u) && z<1e-20f && z>-1e-20f)z=0.0f;   /* by the ring index, never by the block */
         gain=r*(1.0f/0.15f);if(gain>1.0f)gain=1.0f;
         y[i]=xi+g*(z*gain-xi);
         lag+=1.0f-r;if(lag>TS_LAG_MAX)lag=TS_LAG_MAX;
     }
-    if(z<1e-20f && z>-1e-20f)z=0.0f;
     s->x1=x1;s->lag=lag;s->u=u;s->g=g;s->z=z;s->w=w;s->ph=ph;s->count=count;s->armed=armed;
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(tapestop) float frost_tapestop_sample(FrostTapeStop *s,float x,const float *p)

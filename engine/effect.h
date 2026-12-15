@@ -57,6 +57,9 @@
 #include "../effects/fracture/fracture.h"
 #include "../effects/autopan/autopan.h"
 #include "../effects/pitchdly/pitchdly.h"
+#include "../effects/ricochet/ricochet.h"
+#include "../effects/filtramp/filtramp.h"
+#include "../effects/havoc/havoc.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -147,6 +150,9 @@ typedef union {
     FrostFracture fracture;   /* effects/fracture */
     FrostAutopan autopan;     /* effects/autopan */
     FrostPitchdly pitchdly;   /* effects/pitchdly (ring in the delay workspace) */
+    FrostRicochet ricochet;
+    FrostFiltramp filtramp;
+    FrostHavoc havoc;
 
 } FrostEffectState;
 typedef struct {
