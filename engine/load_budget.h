@@ -265,7 +265,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * (off 3,151) and 8,976 (off; on 8,970) instructions, rounded up. */
      34700,
      12500,
-     32100
+     32100,
+     /* 100 BASSDRV: NOT measured. Per sample four bands of three second-order sections (one bank),
+      * five polynomial sine clips; about TAPESAT's work, rounded up. */
+     16000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

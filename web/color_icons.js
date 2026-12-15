@@ -101,5 +101,6 @@ export const ICONS = {
   PITCHDLY: `<circle cx="10" cy="30" r="3" fill="none"/><circle cx="22" cy="24" r="3" fill="none"/><circle cx="34" cy="18" r="3" fill="none"/><path d="M6 38 L42 10" fill="none"/>`,
   RICOCHET: `<path d="M6 12 Q20 14 24 36 Q28 18 42 14" fill="none"/><polyline points="19,31 24,36 29,31" fill="none"/>`,
   FILTRAMP: `<path d="M6 38 Q20 38 28 28 Q34 8 38 22 L42 34" fill="none"/><line x1="6" y1="42" x2="42" y2="42" fill="none"/>`,
-  HAVOC: `<path d="M24 24 q4 -2 4 2 q-1 6 -8 4 q-8 -4 -3 -12 q8 -9 17 -2 q9 10 -1 20 q-13 10 -24 -3" fill="none"/>`
+  HAVOC: `<path d="M24 24 q4 -2 4 2 q-1 6 -8 4 q-8 -4 -3 -12 q8 -9 17 -2 q9 10 -1 20 q-13 10 -24 -3" fill="none"/>`,
+  BASSDRV: `<rect x="8" y="30" width="6" height="10" rx="1" fill="none"/><rect x="17" y="24" width="6" height="16" rx="1" fill="none"/><rect x="26" y="18" width="6" height="22" rx="1" fill="none"/><rect x="35" y="12" width="6" height="28" rx="1" fill="none"/><path d="M6 10 Q16 4 24 10 Q32 16 42 8" fill="none"/>`
 };

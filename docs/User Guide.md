@@ -485,6 +485,15 @@ brighter voice with more bass; the three modes are loudness-matched.
 It has its own small state (no workspace), so it can sit in the same
 chain as a delay or reverb.
 
+**BASSDRV** (OVERDRIVE) is adapted from Airwindows BassDrive: a bass
+overdrive that splits the signal into four bands, drives each on its own
+and sums them into one last soft clip, a little like a SansAmp-style bass
+preamp. **PRESENCE** drives the very top and comes in hard past about 80,
+**HIGH**, **MID** and **LOW** drive their own bands (0 leaves a band out),
+**DRIVE** pushes the sum into the last clip and **LEVEL** is the output
+(50 = the original's level, 100 = +6 dB). It works on guitar too, as a
+thick, mid-heavy drive. It has its own small state (no workspace).
+
 ### Fracture folder
 
 **FRACTURE** (DISTORTION) is a wavefolder adapted from Airwindows

@@ -668,6 +668,13 @@
       "folder": "effects/havoc",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "bassdrv",
+      "type_id": 100,
+      "folder": "effects/bassdrv",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

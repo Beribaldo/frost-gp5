@@ -60,6 +60,7 @@
 #include "../effects/ricochet/ricochet.h"
 #include "../effects/filtramp/filtramp.h"
 #include "../effects/havoc/havoc.h"
+#include "../effects/bassdrv/bassdrv.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -153,6 +154,7 @@ typedef union {
     FrostRicochet ricochet;
     FrostFiltramp filtramp;
     FrostHavoc havoc;
+    FrostBassdrv bassdrv;     /* effects/bassdrv */
 
 } FrostEffectState;
 typedef struct {
