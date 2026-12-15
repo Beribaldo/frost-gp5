@@ -850,10 +850,10 @@ static void render(void)
             /* the preset's name in the title, or (yellow) what the chosen answer does; the answers as big rows */
             unsigned stored=store_preset(preset_choice)!=0;const char *q;
             preset_label(preset_choice,label);
-            q=message?message:preset_action==2?(stored?"OVERWRITE THIS PRESET?":"SAVE THE SOUND HERE?"):preset_action==1?(stored?"REPLACE ALL EDITS?":"EMPTY PRESET"):label;
+            q=message?message:preset_action==2?(stored?"OVERWRITE THIS PRESET?":"SAVE THE SOUND HERE?"):preset_action==1?(stored?"REPLACE ALL EDITS?":"LOAD EMPTY CHAIN?"):label;
             {uint16_t c=message || preset_action?LIST_ALERT:INK;if((int)length(q)*7<=150)text_bold(5,3,q,c);else text(5,3,q,c);line(4,12,155,12,WIRE);}
             list_row(0,"CANCEL",INK,preset_action==0,0);
-            list_row(1,"LOAD",stored?INK:WIRE,preset_action==1,0);
+            list_row(1,"LOAD",INK,preset_action==1,0);
             list_row(2,"SAVE",INK,preset_action==2,0);
         }
     }else{
@@ -1062,12 +1062,20 @@ static int fw_flash_save(unsigned preset)
     preset_client.error=0;return 1;
 }
 static uint32_t load_words[FROST_PRESET_COMPACT_WORDS];
+/* An empty preset slot loads as a stored all-empty preset: every block EMPTY,
+ * identity order, pre count 0, no CTL group. */
+static void empty_record(uint8_t *rec)
+{
+    unsigned i;for(i=0;i<FROST_PST_BYTES;++i)rec[i]=0;
+    rec[2]=FROST_PST_VERSION;rec[3]=FROST_PST_VERSION>=2u?FROST_SLOT_COUNT:0;
+    for(i=0;i<FROST_SLOT_COUNT;++i){rec[21+i]=(uint8_t)i;rec[32+store_rec_stride(rec)*i]=FROST_EMPTY;}
+}
 static int fw_flash_load(unsigned preset)
 {
     uint8_t rec[FROST_PST_BYTES];uint32_t r=store_preset(preset);unsigned k,retain_ir=0,reuse_ir=0,custom_ir=0,b=0;
     fw_recall_finish();
-    if(!r || ir_file_client.state || capture_client.state || preset_client.state)return 0;
-    for(k=0;k<FROST_PST_BYTES;++k)rec[k]=FROST_FILE_AT(r)[k];
+    if(preset>=FROST_PRESETS || ir_file_client.state || capture_client.state || preset_client.state)return 0;
+    if(!r)empty_record(rec);else for(k=0;k<FROST_PST_BYTES;++k)rec[k]=FROST_FILE_AT(r)[k];
     if(!store_record_to_words(rec,load_words))return 0;
     for(k=0;k<FROST_SLOT_COUNT;++k)if(load_words[FROST_PW_TYPES+k]==FROST_IR && b<2u){
         unsigned ref=rec[store_rec_refs(rec)+2*b]|rec[store_rec_refs(rec)+1+2*b]<<8;++b;

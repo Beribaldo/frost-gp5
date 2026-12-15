@@ -15,6 +15,7 @@ import frost_layout as L
 PST0=L.PRESET_PREFIX+'0'
 PRESETS,CONFIRM,CHAIN,PARAMS=3,4,0,1
 SAVE_ROW=61
+EMPTY=255
 class FlashPresetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -93,14 +94,26 @@ class FlashPresetTests(unittest.TestCase):
         self.open_presets();self.assertEqual(c.ge_preset_choice(),4)                          # opens on the remembered 05
         c.ge_press();c.ge_turn(1);c.ge_press();self.settle()   # LOAD 05
         self.assertEqual(self.chain(),saved)
-    def test_confirm_defaults_to_cancel_load_empty_does_nothing_and_foot_is_selected_only(self):
+    def test_confirm_defaults_to_cancel_and_foot_is_selected_only(self):
         c=self.lib;rev=c.ge_actual_revision();self.open_presets();c.ge_press();self.assertEqual(c.ge_view(),CONFIRM)
         c.ge_foot();self.settle();self.assertEqual(c.ge_view(),PRESETS)       # footswitch is BACK in menus
         self.assertEqual(c.ge_actual_enabled(1),1);self.assertEqual(c.ge_actual_enabled(0),1)   # no bypass
         c.ge_press();self.assertEqual(c.ge_view(),CONFIRM)
         c.ge_press();self.assertEqual(c.ge_view(),PRESETS)                  # CANCEL is the default
-        c.ge_press();c.ge_turn(1);c.ge_press();self.settle()                  # LOAD an empty preset: nothing happens
         self.assertEqual(c.ge_store_preset(0),0);self.assertEqual(c.ge_actual_revision(),rev)   # no edit at all
+    def test_load_on_an_empty_slot_gives_an_empty_chain_and_save_writes_there(self):
+        c=self.lib;c.ge_queue_raw(1,0,1750);self.settle();self.assertEqual(c.ge_flash_save(0),1);self.settle()
+        old=self.record(0);self.assertNotEqual(self.chain()[0],[EMPTY]*L.N)
+        self.open_presets();self.assertEqual(c.ge_preset_choice(),0);c.ge_turn(4);c.ge_press();c.ge_turn(1)
+        self.assertEqual(c.ge_paint(),0);self.settle();c.ge_press();self.settle();c.ge_pump(5)   # LOAD the empty preset 05
+        self.assertNotIn(c.ge_view(),(PRESETS,CONFIRM));self.assertEqual(c.ge_preset_error(),0)
+        types,order,enabled,_=self.chain()
+        self.assertEqual((types,order,enabled),([EMPTY]*L.N,list(range(L.N)),[0]*L.N))
+        self.assertEqual((c.ge_actual_pre(),c.ge_ctl_mask(),c.ge_changed(),c.ge_current_preset()),(0,0,0,4))
+        self.assertEqual(c.ge_store_preset(4),0)                              # LOAD writes nothing
+        self.open_presets();self.assertEqual(c.ge_preset_choice(),4);c.ge_turn(-5);self.assertEqual(c.ge_preset_choice(),SAVE_ROW)
+        c.ge_press();self.settle();self.assertEqual(c.ge_capture_error(),0)
+        self.assertEqual(c.ge_store_preset(4),1);self.assertEqual(self.record(0),old)
     def test_overwrite_keeps_name_and_other_presets_and_survives_many_writes(self):
         c=self.lib
         for i in (0,1,14,15,59):self.assertEqual(c.ge_flash_save(i),1);self.settle()
