@@ -3,4 +3,5 @@
 typedef struct { float env,z[4],phase,g[2],damping; unsigned n; } FrostAutowah;
 void frost_autowah_reset(FrostAutowah *s);
 float frost_autowah_sample(FrostAutowah *s,float x,const float *p);
+void frost_autowah_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start);   /* settled block entry */
 #endif

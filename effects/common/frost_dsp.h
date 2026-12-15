@@ -15,6 +15,13 @@ static inline float frost_gain_to_db(float g){return 6.02059991f*frost_log2(g);}
 static inline float frost_db_to_gain(float db){return frost_exp2(db*0.16609640f);}
 /* sin(2*pi*phase), phase in [0,1); max error about 1e-4. */
 float frost_sin01(float phase);
+/* The same polynomial as frost_sin01 (frost_dsp.c), inlined: for block loops in overlay modules, where
+ * frost_sin01 is a far pointer call each sample. Same expression, same result. */
+static inline __attribute__((always_inline)) float frost_sin01_inl(float phase)
+{
+    float t=phase<0.25f?4.0f*phase:phase<0.75f?2.0f-4.0f*phase:4.0f*phase-4.0f,t2=t*t;
+    return t*(1.57079633f+t2*(-0.64596409f+t2*(0.07969262f+t2*(-0.00468175f+t2*0.00015957f))));
+}
 static inline float frost_triangle01(float phase)
 {return phase<0.5f?4.0f*phase-1.0f:3.0f-4.0f*phase;}
 static inline float frost_phase_advance(float phase,float hz)

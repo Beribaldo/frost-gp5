@@ -8,6 +8,7 @@
 #include "../firmware/protocol/preset_transfer.c"
 #include "../firmware/protocol/preset_read.c"
 #include <string.h>
+#include "block_reference.h"
 #if defined(_WIN32)
 #define API __declspec(dllexport)
 #else
@@ -99,6 +100,7 @@ API int lib_block_matches(unsigned type,unsigned total,unsigned seed)
 /* 9-slot round 2: the block entries of overlay types against the type's per-sample
  * entry through the effect table (random chunks, random in-range knobs from the
  * descriptor, changed between chunks). -1 = every sample and the state match. */
+static int blk_mod_type(unsigned type){return type==FROST_MISTRESS||type==FROST_M117||type==FROST_VB2;}
 static FrostBlockFn blk_entry(unsigned type)
 {
     switch(type){
@@ -110,6 +112,12 @@ static FrostBlockFn blk_entry(unsigned type)
     case FROST_FZ2:return frost_fz2_block;case FROST_TAPE:return frost_tape_block;case FROST_DM2:return frost_dm2_block;
     case FROST_ACOUSTIC:return frost_acoustic_block;case FROST_VINTAGE_FUZZ:return frost_vintage_fuzz_block;
     case FROST_UNIVIBE:return frost_univibe_block;case FROST_MUFF:return frost_muff_block;
+    case FROST_PHASE90:return frost_phase90_block;case FROST_TR2:return frost_tr2_block;
+    case FROST_MISTRESS:return frost_mistress_block;case FROST_M117:return frost_m117_block;case FROST_VB2:return frost_vb2_block;
+    case FROST_NS1X:return frost_ns1x_block;case FROST_MULTIBAND:return frost_multiband_block;
+    case FROST_AUTOWAH:return frost_autowah_block;case FROST_FOXX:return frost_foxx_block;
+    case FROST_ROTARY:return frost_rotary_block;case FROST_RINGMOD:return frost_ringmod_block;
+    case FROST_HARMTREM:return frost_harmtrem_block;case FROST_SWELL:return frost_swell_block;
     default:return 0;
     }
 }
@@ -119,7 +127,9 @@ API int lib_block_entry_matches(unsigned type,unsigned total,unsigned seed)
     unsigned i=0,k,n,j;uint32_t r=seed*2654435761u+1u;float in[64],ya[64],yb[64],p[FROST_PARAMETERS+1]={0};
     if(!d || !blk)return -2;
     memset(&a,0,sizeof a);memset(&b,0,sizeof b);memset(&blk_da,0,sizeof blk_da);memset(&blk_db,0,sizeof blk_db);
+    memset(&blk_ma,0,sizeof blk_ma);memset(&blk_mb,0,sizeof blk_mb);
     if(frost_type_is_delay(type)){a.delay=&blk_da;b.delay=&blk_db;}
+    if(blk_mod_type(type)){a.mod.ring=&blk_ma;b.mod.ring=&blk_mb;}
     d->reset(&a);d->reset(&b);
     for(j=0;j<d->parameter_count;++j)p[j]=d->parameters[j].initial;
     while(i<total){
@@ -136,8 +146,62 @@ API int lib_block_entry_matches(unsigned type,unsigned total,unsigned seed)
         for(k=0;k<n;++k)if(memcmp(&ya[k],&yb[k],sizeof(float)))return (int)(i+k);
         i+=n;
     }
+    if(blk_mod_type(type)){if(memcmp(&blk_ma,&blk_mb,sizeof blk_ma))return 2000000002;b.mod.ring=a.mod.ring;}
     if(memcmp(&a,&b,sizeof a) && !frost_type_is_delay(type))return 2000000000;
     if(frost_type_is_delay(type) && memcmp(&blk_da,&blk_db,sizeof blk_da))return 2000000001;
+    return -1;
+}
+/* fx/dsp-efficiency: the new block entries against verbatim copies of the
+ * per-sample kernels they replaced (tests/block_reference.h, taken from
+ * 858ec28). Random chunks, random in-range knobs and a toggling ENGAGE input;
+ * -1 = every output sample and the final state (rings included) match. */
+static int blk_has_ref(unsigned type)
+{
+    switch(type){
+    case FROST_PHASE90:case FROST_TR2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_NS1X:case FROST_MULTIBAND:
+    case FROST_AUTOWAH:case FROST_FOXX:case FROST_ROTARY:case FROST_RINGMOD:case FROST_HARMTREM:case FROST_SWELL:return 1;
+    default:return 0;
+    }
+}
+static float blk_ref(unsigned type,FrostEffectState *s,float x,const float *p)
+{
+    switch(type){
+    case FROST_PHASE90:return ref_phase90_sample((FrostPhase90 *)s,x,p);case FROST_TR2:return ref_tr2_sample((FrostTR2 *)s,x,p);
+    case FROST_MISTRESS:return ref_mistress_sample((FrostModState *)s,x,p);case FROST_M117:return ref_m117_sample((FrostModState *)s,x,p);
+    case FROST_VB2:return ref_vb2_sample((FrostModState *)s,x,p);
+    case FROST_NS1X:return ref_ns1x_sample((FrostNS1X *)s,x,p);case FROST_MULTIBAND:return ref_multiband_sample((FrostMultiband *)s,x,p);
+    case FROST_AUTOWAH:return ref_autowah_sample((FrostAutowah *)s,x,p);case FROST_FOXX:return ref_foxx_sample((FrostFoxx *)s,x,p);
+    case FROST_ROTARY:return ref_rotary_sample((FrostRotary *)s,x,p);case FROST_RINGMOD:return ref_ringmod_sample((FrostRingMod *)s,x,p);
+    case FROST_HARMTREM:return ref_harmtrem_sample((FrostHarmTrem *)s,x,p);default:return ref_swell_sample((FrostSwell *)s,x,p);
+    }
+}
+API int lib_block_reference_matches(unsigned type,unsigned total,unsigned seed)
+{
+    const FrostEffect *d=frost_effect_find(type);FrostBlockFn blk=blk_entry(type);FrostEffectState a,b;
+    unsigned i=0,k,n,j;uint32_t r=seed*2654435761u+1u;float in[64],ya[64],yb[64],p[FROST_PARAMETERS+1]={0};
+    if(!d || !blk || !blk_has_ref(type))return -2;
+    memset(&a,0,sizeof a);memset(&b,0,sizeof b);memset(&blk_ma,0,sizeof blk_ma);memset(&blk_mb,0,sizeof blk_mb);
+    if(blk_mod_type(type)){a.mod.ring=&blk_ma;b.mod.ring=&blk_mb;}
+    d->reset(&a);d->reset(&b);
+    for(j=0;j<d->parameter_count;++j)p[j]=d->parameters[j].initial;
+    p[FROST_PARAMETERS]=1.0f;
+    while(i<total){
+        r=r*1664525u+1013904223u;n=1u+(r>>26)%64u;if(n>total-i)n=total-i;
+        if(((r>>9)&7u)==0)for(j=0;j<d->parameter_count;++j){
+            const FrostParameter *q=&d->parameters[j];r=r*1664525u+1013904223u;
+            p[j]=q->minimum+(q->maximum-q->minimum)*(float)(r>>8)*(1.0f/16777216.0f);
+            if(q->flags&FROST_PARAM_STEPPED)p[j]=(float)(int)(p[j]+0.5f);
+            if(p[j]>q->maximum)p[j]=q->maximum;
+        }
+        if(((r>>11)&15u)==0)p[FROST_PARAMETERS]=p[FROST_PARAMETERS]>0.5f?0.0f:1.0f;
+        for(k=0;k<n;++k)in[k]=(i+k)%4000u<3?0.9f:0.3f*(float)((int)((i+k)*7919u%2001u)-1000)/1000.0f;
+        for(k=0;k<n;++k)ya[k]=blk_ref(type,&a,in[k],p);
+        blk(&b,in,yb,n,p,0);
+        for(k=0;k<n;++k)if(memcmp(&ya[k],&yb[k],sizeof(float)))return (int)(i+k);
+        i+=n;
+    }
+    if(blk_mod_type(type)){if(memcmp(&blk_ma,&blk_mb,sizeof blk_ma))return 2000000002;b.mod.ring=a.mod.ring;}
+    if(memcmp(&a,&b,sizeof a))return 2000000000;
     return -1;
 }
 /* A slot's union survives model replacement. Matching knob values must not
