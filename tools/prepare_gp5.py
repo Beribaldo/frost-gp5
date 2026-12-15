@@ -139,13 +139,16 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     if quick_link.count('*(.rodata*)')!=1:raise ValueError('Pinned DSP cold-tail linker anchor mismatch')
     link.write_text(quick_link.replace('*(.rodata*)','*(.frost_quick_cold) *(.rodata*)',1))
     if large_code:
+        # .lcode ends at 0x10007ED0 at least (2026-12-15): when its code shrinks (block entries took
+        # ring_read/ring_write out) the gap stays, so frost_ovl_pool and all LARGE after it keep their
+        # addresses (a moved pool made route adds late on the pedal).
         # 31c: steady audio code (.lcode) executes from LARGE (0x10000000, Code
         # region, as stock runs its effect modules). Load image follows .data in
         # flash; c_start copies it after zeroing .large, before the existing
         # dsb/isb. .lcode precedes .large in LARGE. Pinned anchors.
         link=destination/'platform/dsp/link.ld';text=link.read_text();needle='  .large (NOLOAD) :'
         if text.count(needle)!=1:raise ValueError('Pinned DSP linker .large layout mismatch')
-        link.write_text(text.replace(needle,'  .lcode : { __lcode_start = .; *(.lcode*) . = ALIGN(4); __lcode_end = .; } > LARGE AT > FLASH\n'
+        link.write_text(text.replace(needle,'  .lcode : { __lcode_start = .; *(.lcode*) . = ALIGN(4); . = MAX(., 0x10007ED0); __lcode_end = .; } > LARGE AT > FLASH\n'
                                      '  __lcode_load = LOADADDR(.lcode);\n'+needle))
         resp=destination/'platform/dsp/responder.c';text=resp.read_text();needle='    for (d = __large_start; d < __large_end; ) *d++ = 0;\n'
         if text.count(needle)!=1:raise ValueError('Pinned DSP LARGE zeroing mismatch')
