@@ -614,9 +614,9 @@ static void render_stage2b(const char *message)
          * Flat Lite paper (#ECE6D6) with its black ink (#0E0E0E), no longer the first effect's colour. */
         char num[4]="--",name[17];unsigned n;const uint16_t card=COLOR(0xEC,0xE6,0xD6),ink=COLOR(0x0E,0x0E,0x0E);
         round_fill(0,0,160,80,6,card);
-        if(current_preset<FROST_PRESETS && store_preset(current_preset)){
-            num[0]=(char)('0'+(current_preset+1)/10);num[1]=(char)('0'+(current_preset+1)%10);store_preset_name(current_preset,name);
-        }else {const char *u="UNSAVED";for(n=0;u[n];++n)name[n]=u[n];name[n]=0;}
+        if(current_preset<FROST_PRESETS){num[0]=(char)('0'+(current_preset+1)/10);num[1]=(char)('0'+(current_preset+1)%10);}   /* an empty slot too: SAVE writes there */
+        if(current_preset<FROST_PRESETS && store_preset(current_preset))store_preset_name(current_preset,name);
+        else {const char *u="UNSAVED";for(n=0;u[n];++n)name[n]=u[n];name[n]=0;}
         for(n=0;name[n];++n){unsigned c=(unsigned char)name[n];if(c>='a' && c<='z')c-=32;name[n]=(char)(c>=32 && c<=90?c:'*');}
         if(changed){num[2]='*';num[3]=0;}   /* edited since loaded */
         text_bold(5,3,num,ink);
