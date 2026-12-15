@@ -451,6 +451,16 @@ preamp. **PRESENCE** drives the very top and comes in hard past about 80,
 (50 = the original's level, 100 = +6 dB). It works on guitar too, as a
 thick, mid-heavy drive. It has its own small state (no workspace).
 
+**FREQOUT** (PITCH) is controlled amp feedback in the spirit of the
+DigiTech FreqOut. Hold a note and, after **ONSET** (40 ms to 1.8 s), a
+harmonic of it swells in and sings as long as the string rings. **TYPE**
+picks the harmonic: **SUB** an octave down, **1ST** the note itself, **2ND**
+an octave up, **3RD** an octave and a fifth, **5TH** two octaves and a
+major third; **NAT LO** and **NAT HI** choose by the note (NAT HI climbs to
+higher harmonics as the note sustains). **GAIN** is the harmonic's level and
+drive (0 = off). **DRY OFF** mutes the guitar and leaves only the swell, like
+an EBow. A new pick restarts the swell. Mono, no workspace.
+
 ### Fracture folder
 
 **FRACTURE** (DISTORTION) is a wavefolder adapted from Airwindows

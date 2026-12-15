@@ -96,5 +96,6 @@ export const ICONS = {
   FRACTURE: `<polyline points="6,24 12,12 16,20 20,8 24,24 28,40 32,28 36,36 42,24" fill="none"/><line x1="6" y1="10" x2="42" y2="10" fill="none" stroke-dasharray="2 3"/>`,
   AUTOPAN: `<circle cx="10" cy="24" r="4" fill="none"/><circle cx="38" cy="24" r="4" fill="none"/><path d="M16 24 Q24 12 32 24 Q24 36 16 24" fill="none"/><circle cx="24" cy="18" r="1.8" fill="currentColor" stroke="none"/>`,
   PITCHDLY: `<circle cx="10" cy="30" r="3" fill="none"/><circle cx="22" cy="24" r="3" fill="none"/><circle cx="34" cy="18" r="3" fill="none"/><path d="M6 38 L42 10" fill="none"/>`,
-  BASSDRV: `<rect x="8" y="30" width="6" height="10" rx="1" fill="none"/><rect x="17" y="24" width="6" height="16" rx="1" fill="none"/><rect x="26" y="18" width="6" height="22" rx="1" fill="none"/><rect x="35" y="12" width="6" height="28" rx="1" fill="none"/><path d="M6 10 Q16 4 24 10 Q32 16 42 8" fill="none"/>`
+  BASSDRV: `<rect x="8" y="30" width="6" height="10" rx="1" fill="none"/><rect x="17" y="24" width="6" height="16" rx="1" fill="none"/><rect x="26" y="18" width="6" height="22" rx="1" fill="none"/><rect x="35" y="12" width="6" height="28" rx="1" fill="none"/><path d="M6 10 Q16 4 24 10 Q32 16 42 8" fill="none"/>`,
+  FREQOUT: `<path d="M6 34 Q12 34 14 24 Q16 14 18 24 Q20 34 22 24 Q24 14 26 24" fill="none"/><path d="M30 20 Q36 14 42 20" fill="none"/><path d="M30 26 Q38 18 44 26" fill="none"/><circle cx="8" cy="12" r="3" fill="none"/>`
 };

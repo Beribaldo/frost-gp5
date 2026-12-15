@@ -54,6 +54,7 @@ add_library(frost_dsp STATIC
   effects/autopan/autopan.c
   effects/pitchdly/pitchdly.c
   effects/bassdrv/bassdrv.c
+  effects/freqout/freqout.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

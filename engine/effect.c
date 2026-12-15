@@ -427,6 +427,15 @@ FROST_XCODE float frost_x_pitchdly_sample(FrostEffectState *s,float x,const floa
 #else
 FROST_XCODE float frost_x_pitchdly_sample(FrostEffectState *s,float x,const float *p){return frost_pitchdly_sample(&s->pitchdly,x,p);}
 #endif
+/* effects/freqout: its own overlay module, the same wrapper pattern (no workspace). */
+FROST_XCODE void frost_x_freqout_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_freqout_reset(FrostEffectState *s){frost_freqout_reset(&s->freqout);}
+FROST_XCODE float frost_x_freqout_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_freqout_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->freqout,x,p,FROST_FREQOUT);}
+#else
+FROST_XCODE float frost_x_freqout_sample(FrostEffectState *s,float x,const float *p){return frost_freqout_sample(&s->freqout,x,p);}
+#endif
 /* effects/bassdrv (Airwindows BassDrive port): its own overlay module, the same wrapper pattern. */
 FROST_XCODE void frost_x_bassdrv_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_bassdrv_reset(FrostEffectState *s){frost_bassdrv_reset(&s->bassdrv);}
@@ -720,6 +729,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_AUTOPAN,"AUTOPAN",0,FROST_LIB_AUTOPAN,0,frost_x_autopan,sizeof(FrostAutopan),0),
     FROST_LIB_ENTRY(FROST_PITCHDLY,"PITCHDLY",0,FROST_LIB_PITCHDLY,0,frost_x_pitchdly,sizeof(FrostPitchdly),sizeof(FrostDelay)),
     FROST_LIB_ENTRY(FROST_BASSDRV,"BASSDRV",0,FROST_LIB_BASSDRV,0,frost_x_bassdrv,sizeof(FrostBassdrv),0),
+    FROST_LIB_ENTRY(FROST_FREQOUT,"FREQOUT",0,FROST_LIB_FREQOUT,0,frost_x_freqout,sizeof(FrostFreqout),0),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }

@@ -258,7 +258,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      30000,
      /* 94 BASSDRV: NOT measured. Per sample four bands of three second-order sections (one bank),
       * five polynomial sine clips; about TAPESAT's work, rounded up. */
-     16000
+     16000,
+     /* 95 FREQOUT: NOT measured on the pedal or the emulator. Host x86 timing, same input: 0.74 x FRACTURE
+      * (46,100 in the emulator) and 2.1 x AUTOPAN (19,000); the larger of the two, rounded up. */
+     40000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
