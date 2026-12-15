@@ -6,8 +6,8 @@ const cat = JSON.parse(await fs.readFile(new URL('../../web/effects.json', impor
 const f = Math.fround;
 
 // Every effect type 0..83 is covered and agrees with the catalog exported from the firmware.
-assert.equal(STORED_TABLE.length, 91);
-assert.equal(Object.keys(cat.effects).length, 91);
+assert.equal(STORED_TABLE.length, 94);
+assert.equal(Object.keys(cat.effects).length, 94);
 for (let t = 0; t < 91; t++) {
   const ps = cat.effects[t].params;
   assert.equal(STORED_TABLE[t].length, ps.length, `type ${t} parameter count`);

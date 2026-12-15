@@ -178,7 +178,7 @@ turns the flashing off. On any other effect the footswitch works as usual (a
 press switches it, a hold opens the tuner or goes back, as DISPLAY → HOLD sets);
 select a non-tempo block first to use the hold.
 DIGI with FOOT=HOLD, WARBLE with MODE=UNLATCH and FREEZE with FOOT=LATCH or
-MOMENT keep their own footswitch behavior.
+MOMENT (and STUTTER, TAPE STOP and GLITCH) keep their own footswitch behavior.
 
 ### Choose a home screen
 
@@ -329,6 +329,34 @@ on, and the footswitch light is on while the pad is held. CTL mode (GLOBAL
 SETTINGS → DISPLAY → FOOTSWITCH = CTL) takes priority on the CHAIN screen.
 FREEZE uses the delay memory, so it cannot share a chain with a delay or
 SHIMMER.
+
+### Momentary effects: stutter, tape stop and glitch
+
+**STUTTER**, **TAPE STOP** and **GLITCH** (MODULATION) act while **HOLD** is
+ON and leave the guitar untouched while it is OFF. **FOOT** works as on
+FREEZE, with **MOMENT** as the default: select the block and keep the
+footswitch down to hear the effect, let go to come back. LATCH makes one tap
+start it and the next one stop it; BYPASS is the usual on/off tap. A preset
+saved with HOLD ON loads idle until HOLD goes OFF and ON again.
+
+**STUTTER** cuts the signal in a rhythm. **RATE** goes from 2 to 32 cuts a
+second, **DUTY** is the open part of each cut (0 = a killswitch: silence while
+you hold it), **SLEW** softens the edges (0.5 to 15 ms) and **MODE** keeps the
+rate steady or moves it during the first 1.2 seconds (RAMP UP from half to two
+and a half times RATE, RAMP DN from twice to about a third).
+
+**TAPE STOP** brakes what you play like a tape or a turntable losing power.
+**STOP** is the time to a full stop (40 to 1200 ms), **START** the time to
+spin back up when you let go (under 40 ms = straight back to the guitar),
+**TONE** how dark it gets as it slows, and **CURVE** VINYL (a platter) or
+LINEAR. It uses the delay memory, so it cannot share a chain with a delay,
+SHIMMER, FREEZE or another effect that uses it.
+
+**GLITCH** repeats the last bit you played. **SIZE** is the length of the
+loop (8 to 90 ms), **PITCH** its speed (50 = as played, 0 an octave down, 100
+an octave up), **SLIP** makes the loop wander through the last tenth of a
+second, and **MIX** at 100 replaces the guitar with the loop. It uses one of
+the modulation memories, so it can sit in the same chain as a delay.
 
 ### Reverse
 

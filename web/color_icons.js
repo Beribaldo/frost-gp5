@@ -84,5 +84,8 @@ export const ICONS = {
   BASSWAH: `<path d="M10 38 L14 14 Q24 8 34 14 L38 38 Z" fill="none"/><polyline points="24,32 24,21" fill="none"/><polyline points="20,25 24,20 28,25" fill="none"/>`,
   CLEARDRV: `<circle cx="24" cy="24" r="13" fill="none"/><path d="M14 24 Q19 18 24 24 T34 24" fill="none"/><circle cx="24" cy="24" r="2" fill="currentColor" stroke="none"/>`,
   DEESS: `<path d="M8 28 Q8 18 24 18 Q40 18 40 28 Q40 38 24 38 Q8 38 8 28 Z" fill="none"/><line x1="32" y1="18" x2="32" y2="38" fill="none"/><polyline points="11,28 16,21 21,28 26,28" fill="none"/>`,
-  EXCITER: `<line x1="8" y1="38" x2="40" y2="38" fill="none"/><rect x="10" y="30" width="4" height="8" rx="1" fill="none"/><rect x="17" y="26" width="4" height="12" rx="1" fill="none"/><rect x="24" y="21" width="4" height="17" rx="1" fill="none"/><rect x="31" y="16" width="4" height="22" rx="1" fill="none"/><path d="M39 8 L40 12 L44 13 L40 14 L39 18 L38 14 L34 13 L38 12 Z" fill="currentColor" stroke="none"/>`
+  EXCITER: `<line x1="8" y1="38" x2="40" y2="38" fill="none"/><rect x="10" y="30" width="4" height="8" rx="1" fill="none"/><rect x="17" y="26" width="4" height="12" rx="1" fill="none"/><rect x="24" y="21" width="4" height="17" rx="1" fill="none"/><rect x="31" y="16" width="4" height="22" rx="1" fill="none"/><path d="M39 8 L40 12 L44 13 L40 14 L39 18 L38 14 L34 13 L38 12 Z" fill="currentColor" stroke="none"/>`,
+  STUTTER: `<path d="M6 32 V16 H12 V32 H20 V16 H26 V32 H34 V16 H40 V32" fill="none"/>`,
+  TAPESTOP: `<circle cx="18" cy="24" r="11" fill="none"/><circle cx="18" cy="24" r="2" fill="currentColor" stroke="none"/><path d="M31 16 Q40 18 42 36" fill="none"/><polyline points="37,32 42,37 45,30" fill="none"/>`,
+  GLITCH: `<rect x="8" y="14" width="14" height="8" fill="none"/><rect x="26" y="14" width="14" height="8" fill="none"/><rect x="14" y="27" width="14" height="8" fill="none"/><rect x="32" y="27" width="8" height="8" fill="none"/>`
 };
