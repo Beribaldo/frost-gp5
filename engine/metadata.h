@@ -48,6 +48,8 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_TIMMY,     /* effects/timmy: transparent overdrive */
        FROST_DEESS,     /* effects/voice: de-esser */
        FROST_EXCITER,   /* effects/voice: harmonic exciter (shares DEESS's overlay module) */
+       FROST_FRACTURE,  /* effects/fracture: sine wavefolder (Airwindows Fracture2) */
+       FROST_AUTOPAN,   /* effects/autopan: drifting stereo autopanner (Airwindows AutoPan) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.

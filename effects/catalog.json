@@ -605,6 +605,20 @@
       "folder": "effects/voice",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "fracture",
+      "type_id": 91,
+      "folder": "effects/fracture",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "autopan",
+      "type_id": 92,
+      "folder": "effects/autopan",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

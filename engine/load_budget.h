@@ -246,7 +246,12 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * (TAPE's ratio gives 15 % less). Rounded up. */
      26800,
      11800,
-     26300
+     26300,
+     /* 91 FRACTURE, 92 AUTOPAN: NOT pedal-measured and not emulated, a placeholder from the kernel's
+      * work per sample (FRACTURE: two folds with their antiderivatives, up to four stages, one divide;
+      * AUTOPAN: two polynomial sines and the side write). The coordinating session measures them. */
+     30000,
+     14000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

@@ -519,6 +519,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | BLAST | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (BOOST / I / II) |
 | CLIPPER | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 TYPE** (TANH / CLIP / HEAVY) |
 | OCTAVIA | **1 DRIVE** (0–100); **2 OCTAVE** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100) |
+| FRACTURE | **1 DRIVE** (0–100); **2 FRACTURE** (OFF / 1 / 2 / 3 / 4); **3 THRESH** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 LEVEL** (0–100) |
 | CRUSH | **1 BITS** (2–16); **2 RATE** (1–44.1 khz); **3 MIX** (0–100) |
 
 ### Delay
@@ -554,6 +555,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | WARM | **1 RATE** (0.1–8 hz); **2 DEPTH** (0–100); **3 MIX** (0–100, 50 = the classic blend) |
 | DOUBLER | **1 TIGHT** (0–100); **2 DETUNE** (0–100); **3 MIX** (0–100); **4 WIDTH** (0–100) |
 | SLICER | **1 PATTERN** (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER); **2 RATE** (0.5–5 hz); **3 DEPTH** (0–100); **4 SHAPE** (0–100); **5 WIDTH** (0–100) |
+| AUTOPAN | **1 RATE** (0.05–10 Hz); **2 DEPTH** (0–100); **3 PHASE** (0–100); **4 DRIFT** (0–100) |
 | LADY | **1 RATE** (0.02–2 hz); **2 RANGE** (0–100); **3 COLOR** (0–100); **4 MATRIX** (OFF / ON) |
 | JET | **1 MANUAL** (0–100); **2 WIDTH** (0–100); **3 SPEED** (0.05–5 hz); **4 REGEN** (0–100) |
 | VIBE | **1 SPEED** (0.3–10 hz); **2 INTENS** (0–100); **3 MODE** (CHORUS / VIBRATO); **4 VOLUME** (0–100) |
