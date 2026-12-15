@@ -60,6 +60,7 @@ add_library(frost_dsp STATIC
   effects/filtramp/filtramp.c
   effects/havoc/havoc.c
   effects/bassdrv/bassdrv.c
+  effects/freqout/freqout.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

@@ -58,6 +58,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_FILTRAMP,  /* effects/filtramp: momentary filter sweep */
        FROST_HAVOC,     /* effects/havoc: momentary runaway-feedback wash (delay ring) */
        FROST_BASSDRV,   /* effects/bassdrv: four-band bass overdrive (Airwindows BassDrive) */
+       FROST_FREQOUT,   /* effects/freqout: controlled harmonic feedback with a swell (FreqOut-style) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.

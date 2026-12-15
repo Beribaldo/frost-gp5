@@ -675,6 +675,13 @@
       "folder": "effects/bassdrv",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "freqout",
+      "type_id": 101,
+      "folder": "effects/freqout",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

@@ -61,6 +61,7 @@
 #include "../effects/filtramp/filtramp.h"
 #include "../effects/havoc/havoc.h"
 #include "../effects/bassdrv/bassdrv.h"
+#include "../effects/freqout/freqout.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -155,6 +156,7 @@ typedef union {
     FrostFiltramp filtramp;
     FrostHavoc havoc;
     FrostBassdrv bassdrv;     /* effects/bassdrv */
+    FrostFreqout freqout;     /* effects/freqout */
 
 } FrostEffectState;
 typedef struct {

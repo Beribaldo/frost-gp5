@@ -505,6 +505,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | TAPESAT | **1 DRIVE** (0–100); **2 BIAS** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 | CLEARDRV | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (CLEAR / ASYM / RAY) |
 | BASSDRV | **1 PRESENCE** (0–100); **2 HIGH** (0–100); **3 MID** (0–100); **4 LOW** (0–100); **5 DRIVE** (0–100); **6 LEVEL** (0–100) |
+| FREQOUT | **1 GAIN** (0–100); **2 ONSET** (0–100); **3 TYPE** (0 SUB, 1 1ST, 2 2ND, 3 3RD, 4 5TH, 5 NAT LO, 6 NAT HI); **4 DRY** (0 ON, 1 OFF) |
 
 ### Distortion
 

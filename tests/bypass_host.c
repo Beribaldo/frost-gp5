@@ -65,6 +65,7 @@
 #include "../effects/filtramp/filtramp.c"
 #include "../effects/havoc/havoc.c"
 #include "../effects/bassdrv/bassdrv.c"
+#include "../effects/freqout/freqout.c"
 #include "../effects/lofi/lofi.c"
 #include "../effects/verbity2/verbity2.c"
 #include "../effects/duckverb/duckverb.c"
