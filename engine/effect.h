@@ -56,6 +56,7 @@
 #include "../effects/glitch/glitch.h"
 #include "../effects/fracture/fracture.h"
 #include "../effects/autopan/autopan.h"
+#include "../effects/pitchdly/pitchdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -145,6 +146,7 @@ typedef union {
     FrostGlitch glitch;       /* effects/glitch */
     FrostFracture fracture;   /* effects/fracture */
     FrostAutopan autopan;     /* effects/autopan */
+    FrostPitchdly pitchdly;   /* effects/pitchdly (ring in the delay workspace) */
 
 } FrostEffectState;
 typedef struct {

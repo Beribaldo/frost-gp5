@@ -97,5 +97,6 @@ export const ICONS = {
   TAPESTOP: `<circle cx="18" cy="24" r="11" fill="none"/><circle cx="18" cy="24" r="2" fill="currentColor" stroke="none"/><path d="M31 16 Q40 18 42 36" fill="none"/><polyline points="37,32 42,37 45,30" fill="none"/>`,
   GLITCH: `<rect x="8" y="14" width="14" height="8" fill="none"/><rect x="26" y="14" width="14" height="8" fill="none"/><rect x="14" y="27" width="14" height="8" fill="none"/><rect x="32" y="27" width="8" height="8" fill="none"/>`,
   FRACTURE: `<polyline points="6,24 12,12 16,20 20,8 24,24 28,40 32,28 36,36 42,24" fill="none"/><line x1="6" y1="10" x2="42" y2="10" fill="none" stroke-dasharray="2 3"/>`,
-  AUTOPAN: `<circle cx="10" cy="24" r="4" fill="none"/><circle cx="38" cy="24" r="4" fill="none"/><path d="M16 24 Q24 12 32 24 Q24 36 16 24" fill="none"/><circle cx="24" cy="18" r="1.8" fill="currentColor" stroke="none"/>`
+  AUTOPAN: `<circle cx="10" cy="24" r="4" fill="none"/><circle cx="38" cy="24" r="4" fill="none"/><path d="M16 24 Q24 12 32 24 Q24 36 16 24" fill="none"/><circle cx="24" cy="18" r="1.8" fill="currentColor" stroke="none"/>`,
+  PITCHDLY: `<circle cx="10" cy="30" r="3" fill="none"/><circle cx="22" cy="24" r="3" fill="none"/><circle cx="34" cy="18" r="3" fill="none"/><path d="M6 38 L42 10" fill="none"/>`
 };

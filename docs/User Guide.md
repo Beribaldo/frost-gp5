@@ -541,6 +541,17 @@ slower than the last, so it never sounds mechanical; at 0 it keeps exact
 time. **PHASE** 0 is a plain pan, 50 makes the sound circle around you
 and 100 turns it into a tremolo.
 
+**PITCHDLY** (DELAY) is adapted from Airwindows PitchDelay: an echo whose
+repeats come back at another pitch, each repeat shifted again, so with REGEN
+up they climb (or fall) in steps. PITCH 50 keeps the note, about 86 is an
+octave up, about 24 an octave down, about 14 holds the repeats still and
+below that they play backwards (a reverse echo). TIME runs from 35 ms to
+743 ms. REGEN past about 70 makes the repeats grow and growl but they stay
+bounded. FREQ and RESO set a band-pass in the repeats (RESO 0 is wide, 100 is
+a narrow, vocal peak; FREQ swept by an expression pedal gives a filter-sweep
+echo). MIX 50 is the full dry signal plus the full echo. It uses the delay
+memory, so it takes the chain's one delay place.
+
 - It needs OUTPUT MODE **STEREO**; in mono only the level moves (PHASE 100
   is the one setting that still sounds like a tremolo there).
 - As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.

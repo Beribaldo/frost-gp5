@@ -257,7 +257,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * FRACTURE 11,397 instructions plus 13 cycles a VDIV = 12,879 (FRACTURE 2, DRIVE 70), AUTOPAN 5,313 (10 Hz,
       * stereo side on), at RAT's 36,789 measured cycles for 10,289, rounded up. */
      46100,
-     19000
+     19000,
+     /* 96 PITCHDLY: NOT measured either. Half-rate step: up to 21 interpolated ring writes (TIME 0),
+      * two reads, two biquads, a polynomial cosine and sine; TAPE-like, rounded up. */
+     30000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
