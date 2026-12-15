@@ -95,5 +95,7 @@ export const ICONS = {
   SPLIT: `<line x1="4" y1="24" x2="14" y2="24" fill="none"/><line x1="14" y1="24" x2="22" y2="14" fill="none"/><line x1="14" y1="24" x2="22" y2="34" fill="none"/><rect x="22" y="8" width="18" height="12" rx="2" fill="none"/><rect x="22" y="28" width="18" height="12" rx="2" fill="none"/>`,
   STUTTER: `<path d="M6 32 V16 H12 V32 H20 V16 H26 V32 H34 V16 H40 V32" fill="none"/>`,
   TAPESTOP: `<circle cx="18" cy="24" r="11" fill="none"/><circle cx="18" cy="24" r="2" fill="currentColor" stroke="none"/><path d="M31 16 Q40 18 42 36" fill="none"/><polyline points="37,32 42,37 45,30" fill="none"/>`,
-  GLITCH: `<rect x="8" y="14" width="14" height="8" fill="none"/><rect x="26" y="14" width="14" height="8" fill="none"/><rect x="14" y="27" width="14" height="8" fill="none"/><rect x="32" y="27" width="8" height="8" fill="none"/>`
+  GLITCH: `<rect x="8" y="14" width="14" height="8" fill="none"/><rect x="26" y="14" width="14" height="8" fill="none"/><rect x="14" y="27" width="14" height="8" fill="none"/><rect x="32" y="27" width="8" height="8" fill="none"/>`,
+  FRACTURE: `<polyline points="6,24 12,12 16,20 20,8 24,24 28,40 32,28 36,36 42,24" fill="none"/><line x1="6" y1="10" x2="42" y2="10" fill="none" stroke-dasharray="2 3"/>`,
+  AUTOPAN: `<circle cx="10" cy="24" r="4" fill="none"/><circle cx="38" cy="24" r="4" fill="none"/><path d="M16 24 Q24 12 32 24 Q24 36 16 24" fill="none"/><circle cx="24" cy="18" r="1.8" fill="currentColor" stroke="none"/>`
 };

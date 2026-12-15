@@ -54,6 +54,8 @@
 #include "../effects/stutter/stutter.h"
 #include "../effects/tapestop/tapestop.h"
 #include "../effects/glitch/glitch.h"
+#include "../effects/fracture/fracture.h"
+#include "../effects/autopan/autopan.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -141,6 +143,8 @@ typedef union {
     FrostStutter stutter;     /* effects/stutter */
     FrostTapeStop tapestop;   /* effects/tapestop */
     FrostGlitch glitch;       /* effects/glitch */
+    FrostFracture fracture;   /* effects/fracture */
+    FrostAutopan autopan;     /* effects/autopan */
 
 } FrostEffectState;
 typedef struct {

@@ -427,6 +427,22 @@ FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float 
 FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->glitch,x,p,FROST_GLITCH);}
 #else
 FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p){return frost_glitch_sample(&s->glitch,x,p);}
+/* effects/fracture and effects/autopan (Airwindows ports): each its own overlay module, the same wrapper pattern (no workspace). */
+FROST_XCODE void frost_x_fracture_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_fracture_reset(FrostEffectState *s){frost_fracture_reset(&s->fracture);}
+FROST_XCODE float frost_x_fracture_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_fracture_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->fracture,x,p,FROST_FRACTURE);}
+#else
+FROST_XCODE float frost_x_fracture_sample(FrostEffectState *s,float x,const float *p){return frost_fracture_sample(&s->fracture,x,p);}
+#endif
+FROST_XCODE void frost_x_autopan_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_autopan_reset(FrostEffectState *s){frost_autopan_reset(&s->autopan);}
+FROST_XCODE float frost_x_autopan_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_autopan_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->autopan,x,p,FROST_AUTOPAN);}
+#else
+FROST_XCODE float frost_x_autopan_sample(FrostEffectState *s,float x,const float *p){return frost_autopan_sample(&s->autopan,x,p);}
 #endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
@@ -711,6 +727,8 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_STUTTER,"STUTTER",0,FROST_LIB_STUTTER,0,frost_x_stutter,sizeof(FrostStutter),0),
     FROST_LIB_ENTRY(FROST_TAPESTOP,"TAPESTOP",0,FROST_LIB_TAPESTOP,0,frost_x_tapestop,sizeof(FrostTapeStop),sizeof(FrostDelay)),
     FROST_LIB_ENTRY(FROST_GLITCH,"GLITCH",0,FROST_LIB_GLITCH,0,frost_x_glitch,sizeof(FrostGlitch),sizeof(FrostModulation)),
+    FROST_LIB_ENTRY(FROST_FRACTURE,"FRACTURE",0,FROST_LIB_FRACTURE,0,frost_x_fracture,sizeof(FrostFracture),0),
+    FROST_LIB_ENTRY(FROST_AUTOPAN,"AUTOPAN",0,FROST_LIB_AUTOPAN,0,frost_x_autopan,sizeof(FrostAutopan),0),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }

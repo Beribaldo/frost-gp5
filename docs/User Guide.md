@@ -470,6 +470,21 @@ brighter voice with more bass; the three modes are loudness-matched.
 It has its own small state (no workspace), so it can sit in the same
 chain as a delay or reverb.
 
+### Fracture folder
+
+**FRACTURE** (DISTORTION) is a wavefolder adapted from Airwindows
+Fracture2. Past **THRESH** the wave folds back on itself instead of
+being clipped, so turning up **DRIVE** adds new overtones that move as
+you play, not just more compression. **FRACTURE** adds up to four extra
+stages that fold harder and sound harsher, **TONE** is an output
+low-pass (higher is brighter), **MIX** blends the clean guitar back in
+and **LEVEL** is the output (50 = unity). It has its own small state (no
+workspace), so it can sit in the same chain as a delay or reverb.
+
+- Low DRIVE with FRACTURE OFF is a gritty, synth-like edge; DRIVE past 70
+  with FRACTURE 3 or 4 is a sputtering, metallic fuzz.
+- Single notes fold more clearly than chords.
+
 ### De-esser and air exciter
 
 **DEESS** (DYNAMICS / EQ) tames harsh "S" sounds, on voice or a bright
@@ -515,6 +530,20 @@ block after it, or it plays mono); in mono you hear both, each at half level.
 - **QUALITY** STD (the default) is darker and reaches 1,000 ms; HQ is brighter
   and stops at 500 ms (longer TIME settings play as 500 ms). Switching it
   empties both echoes.
+
+### Auto panner
+
+**AUTOPAN** (MODULATION) is adapted from Airwindows AutoPan: the guitar
+swings between the speakers at **RATE**, which
+[tap tempo](#tap-tempo-with-the-footswitch) also sets. **DEPTH** is how
+far it swings. With **DRIFT** up, each swing comes a little faster or
+slower than the last, so it never sounds mechanical; at 0 it keeps exact
+time. **PHASE** 0 is a plain pan, 50 makes the sound circle around you
+and 100 turns it into a tremolo.
+
+- It needs OUTPUT MODE **STEREO**; in mono only the level moves (PHASE 100
+  is the one setting that still sounds like a tremolo there).
+- As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
 
 ### Slicer
 

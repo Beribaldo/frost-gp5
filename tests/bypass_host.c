@@ -58,6 +58,8 @@
 #include "../effects/stutter/stutter.c"
 #include "../effects/tapestop/tapestop.c"
 #include "../effects/glitch/glitch.c"
+#include "../effects/fracture/fracture.c"
+#include "../effects/autopan/autopan.c"
 #include "../effects/lofi/lofi.c"
 #include "../effects/verbity2/verbity2.c"
 #include "../effects/duckverb/duckverb.c"
