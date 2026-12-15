@@ -6,7 +6,7 @@ enum {BLE_OFF,BLE_ADVERTISING,BLE_CONNECTED};
 static uint32_t regs[64];
 #define R32(a) regs[(a)/4u]
 #define BIT_SET(a,mask,v) (R32(a)=(R32(a)&~(mask))|(v))
-static struct {unsigned state,disconnects,last_reason,midi_notify;} ble;
+static struct {unsigned state,disconnects,last_reason,midi_notify,connects,interval;} ble;
 static struct {unsigned pending,armed;} ev;
 static struct {unsigned rxi;} cn;
 static unsigned frost_ble_ready,irq_on,core_calls,adv_calls,schedules,tx_calls;
@@ -20,6 +20,11 @@ static void core_setup(void){++core_calls;R32(BLE+0x0C)=0x33A;}
 static void adv_setup(void){++adv_calls;}
 static unsigned slot_now(void){return 42;}
 static void adv_schedule(unsigned slot){(void)slot;++schedules;ev.pending=1;}
+/* L2CAP stand-in: records what frost_ble_ask_interval sends on the signaling channel. */
+static unsigned l2cap_calls,l2cap_cid,l2cap_len;
+static uint8_t l2cap_last[16];
+static void l2cap_send(unsigned cid,const uint8_t *p,unsigned n)
+{unsigned i;++l2cap_calls;l2cap_cid=cid;l2cap_len=n;for(i=0;i<n && i<sizeof l2cap_last;++i)l2cap_last[i]=p[i];}
 #include "firmware/controller/media_bluetooth.inc"
 #ifdef _WIN32
 #define API __declspec(dllexport)
@@ -36,6 +41,13 @@ API void init(unsigned ready,unsigned state,unsigned irq)
     R32(BLE)=1u<<8;R32(BLE+0x0C)=0x33A;R32(BT+0x0C)=0x200;
 }
 API void enable(int on){gp5_bt_set_enabled(on);}
+/* Connection-interval request: a connection (count, and interval in 625 us slots as ble.c keeps it) and one main-loop call at now ms. */
+API void conn(unsigned state,unsigned connects,unsigned interval){ble.state=state;ble.connects=connects;ble.interval=interval;}
+API void ask(unsigned now){frost_ble_ask_interval(now);}
+API void l2cap_reset(void){unsigned i;l2cap_calls=l2cap_cid=l2cap_len=0;for(i=0;i<sizeof l2cap_last;++i)l2cap_last[i]=0;}
+API unsigned l2cap(unsigned i)
+{return i==0?l2cap_calls:i==1?l2cap_cid:i==2?l2cap_len:i-3u<sizeof l2cap_last?l2cap_last[i-3u]:0u;}
+API unsigned asked(void){return frost_ble_upd_asked;}
 API unsigned get(unsigned i)
 {
     unsigned v[]={ble.state,ble.disconnects,ble.last_reason,irq_on,core_calls,adv_calls,schedules,tx_calls,
