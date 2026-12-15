@@ -44,6 +44,10 @@
 #include "effects/bassdrv/bassdrv.c"
 #define BENCH_AIRWINDOWS2 1
 #endif
+#if __has_include("effects/freqout/freqout.c")
+#include "effects/freqout/freqout.c"
+#define BENCH_FREQOUT 1
+#endif
 #define BENCH_MOMENTARY 1
 static FrostModulation bench_mod;
 #endif
@@ -70,6 +74,9 @@ void bench_reset(unsigned k)
 #ifdef BENCH_AIRWINDOWS
     else if(k==17)frost_fracture_reset((FrostFracture *)&st);
     else if(k==18){static float side[256];frost_side=side;frost_stereo_output=1u;frost_side_route_ok=1u;frost_autopan_reset((FrostAutopan *)&st);}
+#endif
+#ifdef BENCH_FREQOUT
+    else if(k==24)frost_freqout_reset((FrostFreqout *)&st);
 #endif
 #ifdef BENCH_AIRWINDOWS2
     else if(k==22){FrostPitchdly *s=(FrostPitchdly *)&st;s->ring=&bench_ring;frost_pitchdly_reset(s);}
@@ -151,6 +158,10 @@ void bench_block(unsigned k)
     }else if(k>=19 && k<=21){
 #ifdef BENCH_MOMENTARY2
         by_block(k==19?frost_ricochet_block:k==20?frost_filtramp_block:frost_havoc_block,1.0f);
+#endif
+    }else if(k==24){
+#ifdef BENCH_FREQOUT
+        by_block(frost_freqout_block,1.0f);
 #endif
     }else if(k==22 || k==23){
 #ifdef BENCH_AIRWINDOWS2

@@ -270,8 +270,9 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * 3-tap FIR sections, degree-7 clip): worst block 17,805 (all knobs 50; all 100: 17,790; the first kernel 29,886),
       * at RAT's 36,789 measured cycles for 10,289, rounded up. */
      63700,
-     /* 101 FREQOUT: placeholder until measured. */
-     40000
+     /* 101 FREQOUT: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst block 9,303
+      * (GAIN 100, TYPE SUB; 2ND: 9,241), at RAT's 36,789 measured cycles for 10,289, rounded up (estimate was 40,000). */
+     33300
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
