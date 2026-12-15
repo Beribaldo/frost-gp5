@@ -24,12 +24,15 @@
  * mirror of those bands above 11 kHz goes. The sine soft clip is a polynomial; LEVEL (output, 50 = the original's level,
  * 100 = +6 dB) is added.
  * Parameters (library human units): PRESENCE, HIGH, MID, LOW, DRIVE, LEVEL 0..100.
- * No libm, no divide in the sample loop. Filter states under 1e-15 are zeroed each step, so
- * silence settles to exact zero. State: 36 floats and the bank flag. */
+ * No libm, no divide in the sample loop. Cost: the four pole-free sections are plain
+ * three-tap FIRs, sections with k = 1 or b1 = 0 drop those products, the soft clip is an
+ * odd degree-7 polynomial, and filter states under 1e-15 are zeroed every 64 samples (by
+ * the sample count, so silence settles to exact zero and every block size gives the same
+ * output) instead of after each section. State: 36 floats and the sample count. */
 typedef struct {
     float pres[2][3][2],high[2][3][2];   /* two banks x three sections x two states */
     float mid[3][2],low[3][2];           /* full rate, one bank */
-    unsigned flip;                       /* which bank of PRESENCE and HIGH runs this sample */
+    unsigned count;                      /* samples so far: bit 0 picks the bank of PRESENCE and HIGH; every 64th clears tiny states */
 } FrostBassdrv;
 void frost_bassdrv_reset(FrostBassdrv *s);
 float frost_bassdrv_sample(FrostBassdrv *s,float x,const float *p);
