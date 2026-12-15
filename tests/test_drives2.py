@@ -48,7 +48,7 @@ class Drives2Tests(unittest.TestCase):
         od,dist=d['picker'][0],d['picker'][1]
         self.assertEqual(od.count(SD1),1);self.assertEqual(od.index(SD1),od.index(OCD)+1)
         self.assertEqual(dist[dist.index(DISTPLUS)+1:dist.index(DISTPLUS)+3],[MT2,HM2])
-        self.assertEqual(dist.index(FZ2),dist.index(MUFF)+1);self.assertEqual(dist[-3:],[CRUSH,76,81])   # CLIPPER and OCTAVIA follow BIT CRUSHER
+        self.assertEqual(dist.index(FZ2),dist.index(MUFF)+1);self.assertEqual(dist[-4:],[CRUSH,76,81,91])   # CLIPPER, OCTAVIA and FRACTURE follow BIT CRUSHER
     def test_defaults_stay_near_the_other_drives_and_inside_the_rail(self):
         for t in (SD1,MT2,HM2,FZ2):
             db=self.gain_db(t);self.assertGreater(db,6.,t);self.assertLess(db,24.,t)
