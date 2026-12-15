@@ -39,12 +39,17 @@
 #include "effects/havoc/havoc.c"
 #define BENCH_MOMENTARY2 1
 #endif
+#if __has_include("effects/bassdrv/bassdrv.c")
+#include "effects/pitchdly/pitchdly.c"
+#include "effects/bassdrv/bassdrv.c"
+#define BENCH_AIRWINDOWS2 1
+#endif
 #define BENCH_MOMENTARY 1
 static FrostModulation bench_mod;
 #endif
 static FrostDelay bench_ring;
 static FrostReverb16 bench_rev;
-static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;FrostHlpf hlpf;FrostGainBoost gainboost;FrostDrive drive;float voice[32];} st;
+static union {FrostTape tape;FrostAcoustic acoustic;FrostVintageFuzz fuzz;FrostUniVibe vibe;FrostMuff muff;FrostDM2 dm2;FrostReverbModel16 spring;FrostHlpf hlpf;FrostGainBoost gainboost;FrostDrive drive;float voice[32];float pad[64];} st;   /* pad: room for any 160-byte slot state */
 float bench_x[64],bench_y[64],bench_p[12];
 uint32_t bench_rng=1u;unsigned bench_t;
 float *frost_side,frost_side_buf[64];unsigned frost_side_pos,frost_side_used,frost_stereo_output,frost_side_route_ok;
@@ -65,6 +70,10 @@ void bench_reset(unsigned k)
 #ifdef BENCH_AIRWINDOWS
     else if(k==17)frost_fracture_reset((FrostFracture *)&st);
     else if(k==18){static float side[256];frost_side=side;frost_stereo_output=1u;frost_side_route_ok=1u;frost_autopan_reset((FrostAutopan *)&st);}
+#endif
+#ifdef BENCH_AIRWINDOWS2
+    else if(k==22){FrostPitchdly *s=(FrostPitchdly *)&st;s->ring=&bench_ring;frost_pitchdly_reset(s);}
+    else if(k==23)frost_bassdrv_reset((FrostBassdrv *)&st);
 #endif
     else if(k>=14 && k<=16){   /* the momentary effects, already armed: HOLD is bench_p[0] */
 #ifdef BENCH_MOMENTARY
@@ -142,6 +151,10 @@ void bench_block(unsigned k)
     }else if(k>=19 && k<=21){
 #ifdef BENCH_MOMENTARY2
         by_block(k==19?frost_ricochet_block:k==20?frost_filtramp_block:frost_havoc_block,1.0f);
+#endif
+    }else if(k==22 || k==23){
+#ifdef BENCH_AIRWINDOWS2
+        by_block(k==22?frost_pitchdly_block:frost_bassdrv_block,1.0f);
 #endif
     }else if(k==12 || k==13){
 #ifdef BENCH_VOICE

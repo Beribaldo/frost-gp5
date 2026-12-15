@@ -258,17 +258,17 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * stereo side on), at RAT's 36,789 measured cycles for 10,289, rounded up. */
      46100,
      19000,
-     /* 96 PITCHDLY: NOT measured either. Half-rate step: up to 21 interpolated ring writes (TIME 0),
-      * two reads, two biquads, a polynomial cosine and sine; TAPE-like, rounded up. */
-     30000,
+     /* 96 PITCHDLY: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst block 16,534 (TIME 0,
+      * REGEN 90, PITCH reverse; TIME 100: 9,773), at RAT's 36,789 measured cycles for 10,289, rounded up. */
+     59200,
      /* 97 RICOCHET, 98 FILTRAMP, 99 HAVOC: NOT pedal-measured, same bench and ratio. Worst block: 9,682 (HOLD on; off 7,345), 3,473
       * (off 3,151) and 8,976 (off; on 8,970) instructions, rounded up. */
      34700,
      12500,
      32100,
-     /* 100 BASSDRV: NOT measured. Per sample four bands of three second-order sections (one bank),
-      * five polynomial sine clips; about TAPESAT's work, rounded up. */
-     16000
+     /* 100 BASSDRV: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst block 29,886
+      * (all knobs 50; all 100: 29,772): four bands of three sections and five sine clips a sample, at RAT's ratio, rounded up. */
+     106900
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
