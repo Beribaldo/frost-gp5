@@ -253,11 +253,11 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      14700,
      24900,
      21700,
-     /* 94 FRACTURE, 95 AUTOPAN: NOT pedal-measured and not emulated, a placeholder from the kernel's
-      * work per sample (FRACTURE: two folds with their antiderivatives, up to four stages, one divide;
-      * AUTOPAN: two polynomial sines and the side write). The coordinating session measures them. */
-     30000,
-     14000
+     /* 94 FRACTURE, 95 AUTOPAN: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst block:
+      * FRACTURE 11,397 instructions plus 13 cycles a VDIV = 12,879 (FRACTURE 2, DRIVE 70), AUTOPAN 5,313 (10 Hz,
+      * stereo side on), at RAT's 36,789 measured cycles for 10,289, rounded up. */
+     46100,
+     19000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

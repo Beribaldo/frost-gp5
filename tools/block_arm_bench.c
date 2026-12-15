@@ -30,6 +30,9 @@
 #include "effects/stutter/stutter.c"
 #include "effects/tapestop/tapestop.c"
 #include "effects/glitch/glitch.c"
+#include "effects/fracture/fracture.c"
+#include "effects/autopan/autopan.c"
+#define BENCH_AIRWINDOWS 1
 #define BENCH_MOMENTARY 1
 static FrostModulation bench_mod;
 #endif
@@ -53,6 +56,10 @@ void bench_reset(unsigned k)
     else if(k==7)frost_hlpf_reset(&st.hlpf);
     else if(k==8)frost_gainboost_reset(&st.gainboost);
     else if(k>=9 && k<=11)frost_drive_reset(&st.drive);
+#ifdef BENCH_AIRWINDOWS
+    else if(k==17)frost_fracture_reset((FrostFracture *)&st);
+    else if(k==18){static float side[256];frost_side=side;frost_stereo_output=1u;frost_side_route_ok=1u;frost_autopan_reset((FrostAutopan *)&st);}
+#endif
     else if(k>=14 && k<=16){   /* the momentary effects, already armed: HOLD is bench_p[0] */
 #ifdef BENCH_MOMENTARY
         if(k==14){FrostStutter *s=(FrostStutter *)&st;frost_stutter_reset(s);s->armed=1u;}
@@ -113,6 +120,11 @@ void bench_block(unsigned k)
     }else if(k>=14 && k<=16){
 #ifdef BENCH_MOMENTARY
         by_block(k==14?frost_stutter_block:k==15?frost_tapestop_block:frost_glitch_block,1.0f);
+#endif
+    }else if(k==17 || k==18){
+#ifdef BENCH_AIRWINDOWS
+        if(k==18)frost_side_pos=0u;
+        by_block(k==17?frost_fracture_block:frost_autopan_block,1.0f);
 #endif
     }else if(k==12 || k==13){
 #ifdef BENCH_VOICE

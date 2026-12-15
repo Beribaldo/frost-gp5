@@ -27,7 +27,9 @@ SETTINGS=[('TAPE',0,(350.,40.,30.,35.,40.,30.,0.,0.)),
   ('EXCITE '+m,13,(55.,d,100.,float(i))) for d in (40.,100.) for i,m in enumerate(('AIR %d'%d,'CRISP %d'%d))]+[
   ('STUTTER off',14,(0.,55.,50.,15.,0.,2.)),('STUTTER on',14,(1.,100.,50.,0.,1.,2.)),
   ('TAPESTOP off',15,(0.,1200.,300.,60.,0.,2.)),('TAPESTOP vinyl',15,(1.,1200.,300.,100.,0.,2.)),('TAPESTOP linear',15,(1.,1200.,300.,100.,1.,2.)),
-  ('GLITCH off',16,(0.,45.,50.,0.,100.,2.)),('GLITCH on',16,(1.,45.,50.,0.,100.,2.)),('GLITCH 2x slip',16,(1.,8.,100.,100.,100.,2.))]
+  ('GLITCH off',16,(0.,45.,50.,0.,100.,2.)),('GLITCH on',16,(1.,45.,50.,0.,100.,2.)),('GLITCH 2x slip',16,(1.,8.,100.,100.,100.,2.)),
+  ('FRACTURE off',17,(40.,0.,50.,60.,100.,50.)),('FRACTURE 4',17,(100.,4.,20.,100.,100.,50.)),('FRACTURE 2',17,(70.,2.,50.,60.,100.,50.)),
+  ('AUTOPAN',18,(0.5,100.,0.,100.)),('AUTOPAN fast',18,(10.,100.,50.,100.))]
 class Emu(pab.Emu):
     """Also counts VDIV.F32 / VSQRT.F32."""
     def __init__(s,path):
@@ -75,5 +77,5 @@ def main():
     for n,_,_ in SETTINGS:
         b,w=r['base'][0][n],r['work'][0][n]
         print('%-15s instr max %6d -> %6d   est. cycles mean %6d -> %6d  max %6d -> %6d (%+.0f%%)'%(n,b[1],w[1],b[2],w[2],b[3],w[3],100.*(w[3]/b[3]-1) if b[3] else 0.))
-    for m in ('acoustic','vintage_fuzz','univibe','muff','dm2','rat','bb','timmy','voice','stutter','tapestop','glitch'):print('overlay %-13s %5d -> %5d bytes'%(m,r['base'][1].get(m,0),r['work'][1].get(m,0)))
+    for m in ('acoustic','vintage_fuzz','univibe','muff','dm2','rat','bb','timmy','voice','stutter','tapestop','glitch','fracture','autopan'):print('overlay %-13s %5d -> %5d bytes'%(m,r['base'][1].get(m,0),r['work'][1].get(m,0)))
 if __name__=='__main__':main()
