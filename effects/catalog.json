@@ -642,22 +642,8 @@
       "physical": "not qualified"
     },
     {
-      "id": "fracture",
-      "type_id": 94,
-      "folder": "effects/fracture",
-      "status": "implemented",
-      "physical": "not qualified"
-    },
-    {
-      "id": "autopan",
-      "type_id": 95,
-      "folder": "effects/autopan",
-      "status": "implemented",
-      "physical": "not qualified"
-    },
-    {
       "id": "pitchdly",
-      "type_id": 93,
+      "type_id": 96,
       "folder": "effects/pitchdly",
       "status": "implemented",
       "physical": "not qualified"
