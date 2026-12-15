@@ -38,6 +38,9 @@ def corr(a,b):
     num=sum(x*y for x,y in zip(a,b));den=math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))
     return num/den if den else 1.
 
+# PHASE90 TR2 MISTRESS M117 VB2 NS1X MULTIBAND AUTOWAH FOXX ROTARY RINGMOD HARMTREM SWELL
+BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58)
+
 class LibraryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -273,9 +276,14 @@ class LibraryTests(unittest.TestCase):
     def test_overlay_block_entries_equal_the_sample_entries_bitwise(self):
         """Block entries against per-sample calls, with random chunks and knobs."""
         self.c.lib_block_entry_matches.restype=ct.c_int
-        for t in (9,10,11,12,15,16,17,31,13,63,64,65,42,18,VIBE,43,44,56):
+        for t in (9,10,11,12,15,16,17,31,13,63,64,65,42,18,VIBE,43,44,56,*BLOCK_REF_TYPES):
             total=180000 if t in (17,42,18) else 50000
             for seed in (3,11,4093):self.assertEqual(self.c.lib_block_entry_matches(t,total,seed),-1,(t,seed))
+    def test_new_block_entries_equal_the_replaced_kernels_bitwise(self):
+        """fx/dsp-efficiency block entries against copies of the 858ec28 per-sample kernels."""
+        self.c.lib_block_reference_matches.restype=ct.c_int
+        for t in BLOCK_REF_TYPES:
+            for seed in (3,11,4093,77):self.assertEqual(self.c.lib_block_reference_matches(t,120000,seed),-1,(t,seed))
     def test_drive_model_replacement_invalidates_cached_coefficients(self):
         self.c.lib_drive_reset_reuse.restype=ct.c_int
         for old in (10,11,12,13,14,15,16):
