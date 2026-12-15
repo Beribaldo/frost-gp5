@@ -53,7 +53,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(glitch) void frost_glitch_block(void *state,c
             if(off>room)off=room;
             j=(int)pos;f=pos-(float)j;
             next=j+1<(int)len?j+1:0;
-            at=(int)end-(int)len-off;if(at<0)at+=(int)GL_LEN;if(at<0)at+=(int)GL_LEN;
+            at=(int)end-(int)len-off;if(at<0)at+=(int)GL_LEN;   /* off + len <= fill <= GL_LEN */
             j+=at;if(j>=(int)GL_LEN)j-=(int)GL_LEN;
             next+=at;if(next>=(int)GL_LEN)next-=(int)GL_LEN;
             a=frost_unpcm16(b[j]);c=frost_unpcm16(b[next]);a+=f*(c-a);

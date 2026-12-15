@@ -246,7 +246,13 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * (TAPE's ratio gives 15 % less). Rounded up. */
      26800,
      11800,
-     26300
+     26300,
+     /* 91 STUTTER, 92 TAPESTOP, 93 GLITCH: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-15), worst
+      * block with HOLD on (off: 1,750 / 3,027 / 2,360): 4,100, 6,962 and 6,068 instructions, at RAT's 36,789 measured
+      * cycles for 10,289, rounded up. */
+     14700,
+     24900,
+     21700
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
