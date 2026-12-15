@@ -148,7 +148,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         # dsb/isb. .lcode precedes .large in LARGE. Pinned anchors.
         link=destination/'platform/dsp/link.ld';text=link.read_text();needle='  .large (NOLOAD) :'
         if text.count(needle)!=1:raise ValueError('Pinned DSP linker .large layout mismatch')
-        link.write_text(text.replace(needle,'  .lcode : { __lcode_start = .; *(.lcode*) . = ALIGN(4); . = MAX(., 0x10007ED0); __lcode_end = .; } > LARGE AT > FLASH\n'
+        link.write_text(text.replace(needle,'  .lcode : { __lcode_start = .; *(.lcode*) . = ALIGN(4); . = MAX(., __lcode_start + 0x7ED0); __lcode_end = .; } > LARGE AT > FLASH\n'
                                      '  __lcode_load = LOADADDR(.lcode);\n'+needle))
         resp=destination/'platform/dsp/responder.c';text=resp.read_text();needle='    for (d = __large_start; d < __large_end; ) *d++ = 0;\n'
         if text.count(needle)!=1:raise ValueError('Pinned DSP LARGE zeroing mismatch')
