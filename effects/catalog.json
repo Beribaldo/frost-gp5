@@ -626,6 +626,13 @@
       "folder": "effects/pitchdly",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "bassdrv",
+      "type_id": 94,
+      "folder": "effects/bassdrv",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }
