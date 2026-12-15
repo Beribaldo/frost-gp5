@@ -12,39 +12,62 @@
  * rotors glide to the new speed with inertia (horn ~0.6 s, drum ~2.5 s).
  * BALANCE 50 = equal drum and horn; LEVEL 50 = unity. */
 void frost_rotary_reset(FrostRotary *s){memset(s,0,sizeof(*s));s->horn_rate=0.8f;s->drum_rate=0.67f;s->drum_phase=0.25f;}
-FROST_HOT FROST_NOINLINE FROST_OVL(rotary) float frost_rotary_sample(FrostRotary *s,float x,const float *p)
+/* One call a block (2026-12-15): knob values once, rotors and filters in locals, the two sines
+ * inlined (they were two far calls a sample). The per-sample entry is a one-sample block
+ * (bit-identical). */
+FROST_HOT FROST_NOINLINE FROST_OVL(rotary) void frost_rotary_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start)
 {
-    float fast=p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f;
-    float lo,hi,sh,sd,d,f,a,b,wh,wd;unsigned i,j,k;
-    s->horn_rate+=(0.8f+6.0f*fast-s->horn_rate)*0.0000378f;
-    s->drum_rate+=(0.67f+5.23f*fast-s->drum_rate)*0.0000091f;
-    s->horn_phase=frost_phase_advance(s->horn_phase,s->horn_rate);
-    s->drum_phase=frost_phase_advance(s->drum_phase,s->drum_rate);
-    sh=frost_sin01(s->horn_phase);sd=frost_sin01(s->drum_phase);
-    lo=frost_lp(&s->split,x,0.10231837f);                  /* frost_onepole(800) */
-    hi=x-lo;
-    s->line[s->pos]=hi;
-    d=6.0f+5.0f*depth*sh;                                   /* 1..11 samples (~0.25 ms swing) */
-    i=(unsigned)d;f=d-(float)i;
-    j=(s->pos+FROST_ROTARY_LINE-i)&(FROST_ROTARY_LINE-1u);k=(j+FROST_ROTARY_LINE-1u)&(FROST_ROTARY_LINE-1u);
-    a=s->line[j];b=s->line[k];
-    s->pos=(s->pos+1u)&(FROST_ROTARY_LINE-1u);
-    hi=(a+f*(b-a))*(1.0f-0.45f*depth*(0.5f+0.5f*sh));
-    hi=frost_lp(&s->tone,hi,0.46087434f);                  /* frost_onepole(6000): horn top roll-off */
-    lo*=1.0f-0.30f*depth*(0.5f+0.5f*sd);
-    wh=bal*2.0f;if(wh>1.0f)wh=1.0f;wd=(1.0f-bal)*2.0f;if(wd>1.0f)wd=1.0f;
-    return (wd*lo+wh*hi)*frost_level(p[3]);
+    FrostRotary *s=(FrostRotary *)state;unsigned m,pos=s->pos;
+    const float fast=p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f,level=frost_level(p[3]);
+    const float horn_to=0.8f+6.0f*fast,drum_to=0.67f+5.23f*fast,swing=5.0f*depth,horn_am=0.45f*depth,drum_am=0.30f*depth;
+    float horn_rate=s->horn_rate,drum_rate=s->drum_rate,horn_phase=s->horn_phase,drum_phase=s->drum_phase,split=s->split,tone=s->tone;
+    float wh=bal*2.0f,wd=(1.0f-bal)*2.0f;
+    if(wh>1.0f)wh=1.0f;if(wd>1.0f)wd=1.0f;
+    (void)p_start;
+    for(m=0;m<n;++m){
+        const float xm=x[m];float lo,hi,sh,sd,d,f,a,b;unsigned i,j,k;
+        horn_rate+=(horn_to-horn_rate)*0.0000378f;
+        drum_rate+=(drum_to-drum_rate)*0.0000091f;
+        horn_phase=frost_phase_advance(horn_phase,horn_rate);
+        drum_phase=frost_phase_advance(drum_phase,drum_rate);
+        sh=frost_sin01_inl(horn_phase);sd=frost_sin01_inl(drum_phase);
+        lo=frost_lp(&split,xm,0.10231837f);                    /* frost_onepole(800) */
+        hi=xm-lo;
+        s->line[pos]=hi;
+        d=6.0f+swing*sh;                                        /* 1..11 samples (~0.25 ms swing) */
+        i=(unsigned)d;f=d-(float)i;
+        j=(pos+FROST_ROTARY_LINE-i)&(FROST_ROTARY_LINE-1u);k=(j+FROST_ROTARY_LINE-1u)&(FROST_ROTARY_LINE-1u);
+        a=s->line[j];b=s->line[k];
+        pos=(pos+1u)&(FROST_ROTARY_LINE-1u);
+        hi=(a+f*(b-a))*(1.0f-horn_am*(0.5f+0.5f*sh));
+        hi=frost_lp(&tone,hi,0.46087434f);                     /* frost_onepole(6000): horn top roll-off */
+        lo*=1.0f-drum_am*(0.5f+0.5f*sd);
+        out[m]=(wd*lo+wh*hi)*level;
+    }
+    s->horn_rate=horn_rate;s->drum_rate=drum_rate;s->horn_phase=horn_phase;s->drum_phase=drum_phase;
+    s->split=split;s->tone=tone;s->pos=pos;
 }
+FROST_HOT FROST_NOINLINE FROST_OVL(rotary) float frost_rotary_sample(FrostRotary *s,float x,const float *p)
+{float y;frost_rotary_block(s,&x,&y,1u,p,0);return y;}
 
 /* RING: classic ring modulator, the input times a sine carrier of FREQ Hz,
  * blended with the dry signal by MIX. */
 void frost_ringmod_reset(FrostRingMod *s){s->phase=0.0f;}
-FROST_HOT FROST_NOINLINE FROST_OVL(ringmod) float frost_ringmod_sample(FrostRingMod *s,float x,const float *p)
+/* One call a block (2026-12-15), the sine inlined; the per-sample entry is a one-sample block. */
+FROST_HOT FROST_NOINLINE FROST_OVL(ringmod) void frost_ringmod_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start)
 {
-    float c=frost_sin01(s->phase),m=p[1]*0.01f;
-    s->phase=frost_phase_advance(s->phase,p[0]);
-    return x+m*(x*c-x);
+    FrostRingMod *s=(FrostRingMod *)state;unsigned i;
+    const float m=p[1]*0.01f,rate=p[0];float phase=s->phase;
+    (void)p_start;
+    for(i=0;i<n;++i){
+        const float xi=x[i],c=frost_sin01_inl(phase);
+        phase=frost_phase_advance(phase,rate);
+        out[i]=xi+m*(xi*c-xi);
+    }
+    s->phase=phase;
 }
+FROST_HOT FROST_NOINLINE FROST_OVL(ringmod) float frost_ringmod_sample(FrostRingMod *s,float x,const float *p)
+{float y;frost_ringmod_block(s,&x,&y,1u,p,0);return y;}
 
 /* CRUSH: bit crusher. BITS sets the amplitude resolution (2..16 bits over
  * the +-1 range), RATE the sample-and-hold rate in kHz, MIX the wet share. */
@@ -64,16 +87,26 @@ FROST_HOT FROST_NOINLINE FROST_OVL(crusher) float frost_crusher_sample(FrostCrus
  * amplitude-modulated in opposite phase, giving the phasey "brownface" pulse.
  * DEPTH 100 swings each band fully; gains are smoothed (~0.7 ms). */
 void frost_harmtrem_reset(FrostHarmTrem *s){memset(s,0,sizeof(*s));s->gl=s->gh=1.0f;}
-FROST_HOT FROST_NOINLINE FROST_OVL(harmtrem) float frost_harmtrem_sample(FrostHarmTrem *s,float x,const float *p)
+/* One call a block (2026-12-15), the sine inlined; the per-sample entry is a one-sample block. */
+FROST_HOT FROST_NOINLINE FROST_OVL(harmtrem) void frost_harmtrem_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start)
 {
-    float lfo=frost_sin01(s->phase),dep=p[1]*0.01f,lo,hi;
-    s->phase=frost_phase_advance(s->phase,p[0]);
-    s->gl+=(1.0f-dep*(0.5f+0.5f*lfo)-s->gl)*0.032f;
-    s->gh+=(1.0f-dep*(0.5f-0.5f*lfo)-s->gh)*0.032f;
-    lo=frost_lp(&s->lo2,frost_lp(&s->lo1,x,0.08475976f),0.08475976f);   /* frost_onepole(650) twice */
-    hi=x-lo;
-    return (lo*s->gl+hi*s->gh)*1.25f*frost_level(p[2]);
+    FrostHarmTrem *s=(FrostHarmTrem *)state;unsigned i;
+    const float dep=p[1]*0.01f,rate=p[0],level=frost_level(p[2]);
+    float phase=s->phase,gl=s->gl,gh=s->gh,lo1=s->lo1,lo2=s->lo2;
+    (void)p_start;
+    for(i=0;i<n;++i){
+        const float xi=x[i],lfo=frost_sin01_inl(phase);float lo,hi;
+        phase=frost_phase_advance(phase,rate);
+        gl+=(1.0f-dep*(0.5f+0.5f*lfo)-gl)*0.032f;
+        gh+=(1.0f-dep*(0.5f-0.5f*lfo)-gh)*0.032f;
+        lo=frost_lp(&lo2,frost_lp(&lo1,xi,0.08475976f),0.08475976f);   /* frost_onepole(650) twice */
+        hi=xi-lo;
+        out[i]=(lo*gl+hi*gh)*1.25f*level;
+    }
+    s->phase=phase;s->gl=gl;s->gh=gh;s->lo1=lo1;s->lo2=lo2;
 }
+FROST_HOT FROST_NOINLINE FROST_OVL(harmtrem) float frost_harmtrem_sample(FrostHarmTrem *s,float x,const float *p)
+{float y;frost_harmtrem_block(s,&x,&y,1u,p,0);return y;}
 
 /* BIG PI (internal id MUFF): two cascaded clipping stages (anti-aliased soft clip) and a passive
  * tone stack: TONE blends a ~450 Hz low-pass with a ~1.2 kHz high-pass, so the
@@ -110,12 +143,23 @@ FROST_HOT FROST_NOINLINE FROST_OVL(muff) float frost_muff_sample(FrostMuff *s,fl
  * then fades in over ATTACK ms (squared ramp). SENS 0..100 lowers the
  * threshold from -30 to -60 dBFS. LEVEL 50 = unity. */
 void frost_swell_reset(FrostSwell *s){s->env=0.0f;s->gain=0.0f;}
-FROST_HOT FROST_NOINLINE FROST_OVL(swell) float frost_swell_sample(FrostSwell *s,float x,const float *p)
+/* One call a block (2026-12-15): the threshold (a far exp2 call), the ramp step (a divide) and LEVEL
+ * once a block instead of once a sample. The per-sample entry is a one-sample block (bit-identical). */
+FROST_HOT FROST_NOINLINE FROST_OVL(swell) void frost_swell_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start)
 {
-    float a=frost_absf(x),th=frost_db_to_gain(-30.0f-0.3f*p[1]);
-    s->env+=(a-s->env)*(a>s->env?0.0222f:0.00038f);          /* ~1 ms attack, ~60 ms release */
-    if(s->env<0.5f*th)s->gain=0.0f;
-    else if(s->gain<1.0f){s->gain+=1000.0f/(FROST_FS*p[0]);if(s->gain>1.0f)s->gain=1.0f;}
-    return x*s->gain*s->gain*frost_level(p[2]);
+    FrostSwell *s=(FrostSwell *)state;unsigned i;
+    const float th=frost_db_to_gain(-30.0f-0.3f*p[1]),half=0.5f*th,step=1000.0f/(FROST_FS*p[0]),level=frost_level(p[2]);
+    float env=s->env,gain=s->gain;
+    (void)p_start;
+    for(i=0;i<n;++i){
+        const float xi=x[i],a=frost_absf(xi);
+        env+=(a-env)*(a>env?0.0222f:0.00038f);               /* ~1 ms attack, ~60 ms release */
+        if(env<half)gain=0.0f;
+        else if(gain<1.0f){gain+=step;if(gain>1.0f)gain=1.0f;}
+        out[i]=xi*gain*gain*level;
+    }
+    s->env=env;s->gain=gain;
 }
+FROST_HOT FROST_NOINLINE FROST_OVL(swell) float frost_swell_sample(FrostSwell *s,float x,const float *p)
+{float y;frost_swell_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"
