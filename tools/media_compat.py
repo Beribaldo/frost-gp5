@@ -1,4 +1,4 @@
-"""Backport the locked OpenGP5 1.0 USB/BLE drivers onto Frost's base platform.
+"""Backport the locked OpenGP5 1.2.0 USB/BLE drivers onto Frost's base platform.
 
 The two source pins stay independent: Frost keeps its UART/storage/recovery
 adaptations and its single SPI/IR IRQ. No device access or generated source

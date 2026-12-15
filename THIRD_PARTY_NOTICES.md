@@ -10,8 +10,9 @@ The default hardware diagnostic uses a locally generated synthetic FIR, not a ca
 
 ## Optional USB audio and BLE MIDI drivers
 
-The `OpenGP5Media` pin in `dependencies.lock.json` identifies the OpenGP5 1.0
-sources used by `tools/media_compat.py`: USB composite descriptors, USB
+The `OpenGP5Media` pin in `dependencies.lock.json` identifies the OpenGP5 1.2.0
+sources used by `tools/media_compat.py` (the 1.0 drivers; 1.2.0 changed only
+the playback resampler, which takes about half the time): USB composite descriptors, USB
 isochronous hardware driver, clock-following resampler, radio/BLE MIDI stack,
 protocol framing, log and formatting helpers. These MIT-licensed sources are
 copied only into an external build stage. Frost adapts their names, ordinary

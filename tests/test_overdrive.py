@@ -67,7 +67,7 @@ class OverdriveTests(unittest.TestCase):
         c=self.lib
         self.assertEqual([c.fx_type(0,i) for i in range(L.N)],list(L.slots(0,1,2,3)))
         self.assertEqual(c.fx_state_bytes(4),12);self.assertEqual(c.fx_workspace_bytes(4),0)
-        self.assertEqual(c.fx_instance_bytes(),232);self.assertEqual(c.fx_bytes(),{6:14072,9:14912}[L.N])   # SHIMMER (2026-12-08): +24 B a slot; # includes recall-token field and native pointer alignment
+        self.assertEqual(c.fx_instance_bytes(),264);self.assertEqual(c.fx_bytes(),{6:14312,9:15272}[L.N])   # SHIMMER (denser tail, 2026-12-12): +16 B a slot; ten parameters (PR 39): +16 B an instance, +24 B a slot; # includes recall-token field and native pointer alignment
         self.configure(0,[4]);self.assertEqual(c.fx_enabled(0,0),0)
         for p,initial in enumerate((4.,.5,.5)):
             self.assertEqual(c.fx_target(0,0,p),initial)

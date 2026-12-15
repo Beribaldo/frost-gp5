@@ -1,4 +1,4 @@
-/* OpenGP5 1.0 USB audio and BLE-MIDI backport. Only compiled by --media-platform.
+/* OpenGP5 1.2.0 USB audio and BLE-MIDI backport. Only compiled by --media-platform.
  * The IR IRQ owns the shared audio exchange; no second SPI driver is started. */
 #ifdef FROST_USB_AUDIO
 #include <stdint.h>

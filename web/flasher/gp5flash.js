@@ -268,13 +268,15 @@ export async function flash(ports, sections, say, progress) {
       try {
         await sendReliably(link, body[0][1], Timing.begin, `the erase of the ${NAMES[t]} section`);
       } catch (e) {
-        // Frost: a refusal (non-zero status) and silence have different likely causes.
+        // Frost: a refusal (non-zero status) and silence have different likely causes. As in OpenGP5 cd4fda1 (MIT): the
+        // factory loader answers 01 to a message that reached it damaged (it takes each USB packet as a whole message,
+        // and Windows 11 may split one: microsoft/MIDI#944). A stalled DSP updater gives no answer at all.
         if (!started && e instanceof Problem)
           throw Object.assign(new Problem(e.message + "\nNothing was written: unplug the pedal and plug it back in, and it " +
             "runs its current firmware. " + (e.status != null
-              ? "The pedal refused the erase. If this happens every time, Valeton's own updater included, the pedal most " +
-                "likely has the known GP-5 DSP updater fault. It can be fixed with a USB debug adapter: see \"DSP updater " +
-                "fault\" in the Installation Guide."
+              ? "The erase request reached the pedal damaged; this is not the DSP updater fault. On Windows 11, switch the " +
+                "pedal's MIDI driver to \"USB Audio Device\" in Device Manager and try again. On any system, connect " +
+                "without a hub, or try another cable, port or computer. See \"Error code 01\" in the Installation Guide."
               : "The pedal did not answer the erase. Check the USB cable, connect without a hub, close other MIDI " +
                 "applications and try again. If this happens every time, see \"DSP updater fault\" in the Installation " +
                 "Guide.")), { status: e.status });
