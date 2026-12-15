@@ -5,6 +5,7 @@
 #include "../common/frost_dsp.h"
 #include "../../engine/hot_code.h"
 #include "../reverb/voicing.h"
+#include "../delay/delay.h"   /* FROST_DR_POLE */
 /* ---------------- RV-6-style family --------------------------------------
  * Four-line feedback delay network with a Householder (orthogonal) mixing
  * matrix, per-line damping and per-line gains set from a target RT60

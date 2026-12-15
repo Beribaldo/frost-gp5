@@ -38,7 +38,7 @@ class Drives2Tests(unittest.TestCase):
         self.assertEqual([c.lib_category(t) for t in (SD1,MT2,HM2,FZ2)],[0,1,1,1])
         self.assertEqual([c.lib_workspace(t) for t in (SD1,MT2,HM2,FZ2)],[0]*4)
         self.assertEqual([c.lib_parameter_count(t) for t in (SD1,MT2,HM2,FZ2)],[3,6,4,5])
-        self.assertEqual(c.lib_state_bytes(),144)              # SHIMMER (2026-12-08) sets the size; nothing else grew
+        self.assertEqual(c.lib_state_bytes(),160)              # SHIMMER sets the size (denser tail, 2026-12-12); nothing else grew
         self.assertEqual([c.lib_bound(MT2,3,i) for i in range(3)],[200.,5000.,1000.])
         for p in (1,2,4):self.assertEqual([c.lib_bound(MT2,p,i) for i in range(3)],[-15.,15.,0.])
         self.assertEqual([c.lib_bound(FZ2,4,i) for i in range(4)],[0.,2.,1.,1.])   # MODE stepped, I by default
@@ -48,7 +48,7 @@ class Drives2Tests(unittest.TestCase):
         od,dist=d['picker'][0],d['picker'][1]
         self.assertEqual(od.count(SD1),1);self.assertEqual(od.index(SD1),od.index(OCD)+1)
         self.assertEqual(dist[dist.index(DISTPLUS)+1:dist.index(DISTPLUS)+3],[MT2,HM2])
-        self.assertEqual(dist.index(FZ2),dist.index(MUFF)+1);self.assertEqual(dist[-1],CRUSH)
+        self.assertEqual(dist.index(FZ2),dist.index(MUFF)+1);self.assertEqual(dist[-3:],[CRUSH,76,81])   # CLIPPER and OCTAVIA follow BIT CRUSHER
     def test_defaults_stay_near_the_other_drives_and_inside_the_rail(self):
         for t in (SD1,MT2,HM2,FZ2):
             db=self.gain_db(t);self.assertGreater(db,6.,t);self.assertLess(db,24.,t)

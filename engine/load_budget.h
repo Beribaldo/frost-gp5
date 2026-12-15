@@ -78,8 +78,9 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * (unchanged) came out at 40.4k against its 42,200: the method agrees. */
      /* 12 BREAK and 15 RAT with their MODE / CLIP switch (2026-12-14): NOT pedal-measured. ARM emulator, instructions
       * a block at most: BREAK 8,611 -> 8,698 in OD, its 27,300 scaled and rounded up; RAT 10,289 ->
-      * 10,122, unchanged. BREAK in DIST takes 10,109 (about 32,100 cycles): the 4,500 more are NOT counted, so
-      * that a chain that played with the old BREAK still loads; they come out of the 12k the budget keeps free. */
+      * 10,122, unchanged. BREAK in DIST takes 10,109 (about 32,100 cycles): frost_load_mode_cost adds the 4,500 more
+      * by MODE (FROST_LOAD_BREAK_DIST_EXTRA), so OD and BOOST cost what the old BREAK did and a chain that played
+      * with it still loads. */
      27600, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
      /* 22 WARM: 24,000 -> 29,000 (2026-12-01): in the nine-block IR sweep, WARM in place of TREM
       * (18,300) raised the quiet block total by 10.5k, not 5.7k. */
@@ -333,10 +334,15 @@ static const uint32_t frost_load_lofi_quality[2] FROST_XDATA={27600,30300};
  * HQ 76,101, rounded up. NOT pedal-measured. */
 static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={45000,76200};
 #define FROST_LOAD_MODE_UNKNOWN 255u
+/* BREAK (12) MODE 2 = DIST: 4,500 cycles over the table's OD value (ARM emulator 2026-12-14, see the table). No table
+ * of its own: OD and BOOST keep the table value, so no RAM copy and no boot code are needed. NOT pedal-measured. */
+#define FROST_LOAD_BREAK_DIST_EXTRA 4500u
+/* Modes a type is costed by (frost_slots_mode_fits): SPACE 4, BREAK 3, the QUALITY switches 2. */
+#define FROST_LOAD_MODES(type) ((type)==FROST_RV6?4u:(type)==FROST_BLUESBREAKER?3u:2u)
 /* The parameter whose value changes a block's cost: SPACE MODE (3), NAM
- * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7). */
+ * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7), BREAK MODE (3). */
 FROST_LARGE_ONLY static inline unsigned frost_load_mode_param(unsigned type)
-{ return type==FROST_RV6||type==FROST_REVERB?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO?7u:FROST_LOAD_MODE_UNKNOWN; }
+{ return type==FROST_RV6||type==FROST_REVERB||type==FROST_BLUESBREAKER?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO?7u:FROST_LOAD_MODE_UNKNOWN; }
 /* The estimate adds in hundreds of cycles, each cost rounded up (2026-12-14), so a cost fits in 16 bits. */
 #define FROST_LOAD_HUNDREDS(cycles) (((cycles)+99u)/100u)
 /* The overlay firmware fills these once in fw_init. Keep the original flash
@@ -360,9 +366,9 @@ static uint32_t frost_load_dualecho_ram[2] FROST_RAM_TAIL;
 FROST_LARGE_ONLY static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
 {
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
-    return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type];
+    return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type]+(type==FROST_BLUESBREAKER && mode==2u?FROST_LOAD_HUNDREDS(FROST_LOAD_BREAK_DIST_EXTRA):0u);
 #else
-    return FROST_LOAD_HUNDREDS(type==FROST_RV6 && mode<4u?frost_load_rv6_mode[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_quality[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_quality[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_quality[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_quality[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_quality[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_quality[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_quality[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_quality[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_quality[mode]:frost_load_cost[type]);
+    return FROST_LOAD_HUNDREDS(type==FROST_RV6 && mode<4u?frost_load_rv6_mode[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_quality[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_quality[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_quality[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_quality[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_quality[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_quality[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_quality[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_quality[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_quality[mode]:frost_load_cost[type]+(type==FROST_BLUESBREAKER && mode==2u?FROST_LOAD_BREAK_DIST_EXTRA:0u));
 #endif
 }
 /* modes[i]: SPACE MODE / NAM or SHIMMER QUALITY of slot i (FROST_LOAD_MODE_UNKNOWN = the default cost); may be NULL. */
