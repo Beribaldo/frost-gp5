@@ -15,6 +15,7 @@ import frost_layout as L
 PST0=L.PRESET_PREFIX+'0'
 PRESETS,CONFIRM,CHAIN,PARAMS=3,4,0,1
 SAVE_ROW=61
+CARD=12
 EMPTY=255
 class FlashPresetTests(unittest.TestCase):
     @classmethod
@@ -114,6 +115,19 @@ class FlashPresetTests(unittest.TestCase):
         self.open_presets();self.assertEqual(c.ge_preset_choice(),4);c.ge_turn(-5);self.assertEqual(c.ge_preset_choice(),SAVE_ROW)
         c.ge_press();self.settle();self.assertEqual(c.ge_capture_error(),0)
         self.assertEqual(c.ge_store_preset(4),1);self.assertEqual(self.record(0),old)
+    def test_the_preset_card_numbers_an_empty_current_slot(self):
+        c=self.lib
+        def number():   # the card's top left corner: "--" or the current preset's number
+            for _ in range(L.N+1):
+                if c.ge_view()!=CARD:c.ge_turn(-1)
+            self.assertEqual(c.ge_view(),CARD);self.assertEqual(c.ge_paint(),0)
+            return [c.ge_pixel(y*160+x) for y in range(12) for x in range(40)]
+        seen=[number()]                                                     # no current preset yet
+        for slot in (4,5):
+            c.ge_press();c.ge_turn(slot-c.ge_preset_choice());c.ge_press();c.ge_turn(1);c.ge_press();self.settle();c.ge_pump(5)
+            self.assertEqual((c.ge_current_preset(),c.ge_store_preset(slot)),(slot,0))
+            seen.append(number())
+        self.assertEqual(len({tuple(x) for x in seen}),3)
     def test_overwrite_keeps_name_and_other_presets_and_survives_many_writes(self):
         c=self.lib
         for i in (0,1,14,15,59):self.assertEqual(c.ge_flash_save(i),1);self.settle()
