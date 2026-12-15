@@ -427,6 +427,7 @@ FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float 
 FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->glitch,x,p,FROST_GLITCH);}
 #else
 FROST_XCODE float frost_x_glitch_sample(FrostEffectState *s,float x,const float *p){return frost_glitch_sample(&s->glitch,x,p);}
+#endif
 /* effects/fracture and effects/autopan (Airwindows ports): each its own overlay module, the same wrapper pattern (no workspace). */
 FROST_XCODE void frost_x_fracture_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_fracture_reset(FrostEffectState *s){frost_fracture_reset(&s->fracture);}
