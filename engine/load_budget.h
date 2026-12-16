@@ -56,8 +56,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* 0 GAIN (merged with BOOST) and 37 HLPF (merged HPF + LPF): NOT pedal-measured. ARM emulator
       * (tools/block_arm_bench.py, 2026-12-14), instructions a block against TAPE's 9,277 = 28,200 cycles in the
       * same run: GAIN with BRIGHT 1,937 = 5,888 cycles; HLPF with both filters at 12 dB 6,061 = 18,424 (one at
-      * 6 dB 2,787). Rounded up. The old blocks measured 3,700 + 7,900 and 12,800 + 12,100 on the pedal. */
-      5900,  8200,  6200, 23900, 10800, 23100,   /*  0.. 5 */
+      * 6 dB 2,787). Rounded up. The old blocks measured 3,700 + 7,900 and 12,800 + 12,100 on the pedal.
+      * GAIN on the pedal (2026-12-16, beta.13, slot-load meter, alone in slot 1, silent): 20,044, BRIGHT on
+      * 20,625, so 21,100 (silent max +2%); the emulator's 5,900 was 3.6x low. */
+     21100,  8200,  6200, 23900, 10800, 23100,   /*  0.. 5 */
      /* 6 CHORUS, 9 TS, 17 DIGI: block entries (B4, 2026-12-01). Pedal, no-limit test image, quiet
       * block total with the block removed from GATE BOOST TS EQ IR CHORUS DIGI SPACE (base 183.5k,
       * two runs): TS 22,200 (was 33,300), CHORUS 17,000 (22,600), DIGI 20,000 (35,400); +100. */
@@ -79,8 +81,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* 12 BREAK and 15 RAT with their MODE / CLIP switch (2026-12-14): NOT pedal-measured. ARM emulator, instructions
       * a block at most: BREAK 8,611 -> 8,698 in OD, its 27,300 scaled and rounded up; RAT 10,289 ->
       * 10,122, unchanged. BREAK in DIST takes 10,109 (about 32,100 cycles): the 4,500 more are NOT counted, so
-      * that a chain that played with the old BREAK still loads; they come out of the 12k the budget keeps free. */
-     27600, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
+      * that a chain that played with the old BREAK still loads; they come out of the 12k the budget keeps free.
+      * BREAK on the pedal (2026-12-16, beta.13, slot-load meter, alone in slot 1, silent): OD 22,159, BOOST
+      * 22,160, DIST 29,027; one value for all MODEs, so DIST's 29,700 (silent max +2%). */
+     29700, 38800, 42200, 37200, 35600, 20100,   /* 12..17 */
      /* 22 WARM: 24,000 -> 29,000 (2026-12-01): in the nine-block IR sweep, WARM in place of TREM
       * (18,300) raised the quiet block total by 10.5k, not 5.7k. */
      /* 18 BBD, 20 SPRING, 25 VIBE, 43 FACE, 44 ACOUST, 56 BIG PI (2026-12-12): block entries with the knob
@@ -225,22 +229,26 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* 81 OCTAVIA, 82 SLICER, 83 OPTO: no workspace, NOT pedal-measured. ARM emulator (tools/shimmer_arm_bench.py,
       * 2026-12-12), block maximum against TAPE's 8,323 = 28,200 cycles in the same run, rounded up:
       * OCTAVIA 4,266 = 14,454; SLICER STEREO 1,668 (mono 1,278) = 5,652; OPTO with WARMTH 3,761 (without
-      * 2,357) = 12,743. */
+      * 2,357) = 12,743. SLICER on the pedal (2026-12-16, beta.13, slot-load meter, alone in slot 1, silent,
+      * defaults): 6,610, so 6,800 (silent max +2%). */
      14500,
-     5700,
+     6800,
      12800,
      /* 84 SPLIT (effects/split): NOT pedal-measured. The linked firmware in the ARM emulator (2026-12-12), everything
       * moving, the output stage's join with a stereo side included: 3,584 instructions a block against TAPE's 8,323:
-      * 28,200 x 3,584 / 8,323 = 12,144, rounded up. With a RAINSEL as the join the pair runs less than both entries. */
-     12200,
+      * 28,200 x 3,584 / 8,323 = 12,144, rounded up. With a RAINSEL as the join the pair runs less than both entries.
+      * On the pedal (2026-12-16, beta.13, slot-load meter, alone in slot 1, silent, defaults): 18,130, so 18,500
+      * (silent max +2%). */
+     18500,
      /* 85 BASSAMP, 86 SUBOCT, 87 BASSWAH: no workspace, NOT pedal-measured. ARM emulator (tools/shimmer_arm_bench.py,
       * 2026-12-14), block maximum against TAPE's 8,323 = 28,200 cycles in the same run, rounded up:
       * BASSAMP with the EQ on and a tone knob turning 11,143 (EQ flat 9,230; the maximum is the clipper's
       * log2 path on the attack bursts, the mean 6,700..8,800) = 37,755; SUBOCT 3,508 = 11,886;
-      * BASSWAH 1,674 = 5,672. */
+      * BASSWAH 1,674 = 5,672. BASSWAH on the pedal (2026-12-16, beta.13, slot-load meter, alone in slot 1,
+      * silent, defaults): 6,541, so 6,700 (silent max +2%). */
      37800,
      11900,
-     5700,
+     6700,
      /* 88 CLEARDRV, 89 DEESS, 90 EXCITER: NOT pedal-measured. ARM emulator (tools/block_arm_bench.py, 2026-12-14),
       * instructions a block at most: 7,484 (RAY), 3,291 and 7,338, at RAT's 36,789 measured cycles for 10,289
       * (TAPE's ratio gives 15 % less). Rounded up. */
