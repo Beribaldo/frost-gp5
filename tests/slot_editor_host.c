@@ -303,6 +303,11 @@ API void ge_tick_draw(void){(void)fw_draw(0,0);}
 /* Stage 2c tuner */
 API int ge_tuner(unsigned field)
 {int v[]={(int)tuner_client.have,tuner_client.note,(int)(tuner_client.cents*100.0f),(int)frost_tuner.active,(int)globals.tuner_ref,(int)(tuner_client.freq*100.0f),(int)tuner_client.dsp_active};return field<7?v[field]:0;}
+/* Tuner exit (test_tuner_exit.py): nonzero words left in the delay ring the tuner borrows, and whether a block
+ * without a workspace (its whole state in the slot) is exactly as its reset leaves it. */
+API unsigned ge_ring_words(void){const uint32_t *w=(const uint32_t *)(const void *)frost_delay_workspace.line.pcm;unsigned i,n=0;for(i=0;i<(unsigned)(sizeof(frost_delay_workspace.line)/4u);++i)n+=w[i]!=0u;return n;}
+API int ge_state_fresh(unsigned slot)
+{FrostInstance copy=frost_chain.slots[slot];if(frost_type_workspace(copy.type)!=FROST_WORKSPACE_NONE)return -1;frost_instance_reset_history(&copy);return memcmp(&copy.state,&frost_chain.slots[slot].state,sizeof copy.state)==0;}
 API unsigned ge_out_peak(unsigned blocks){int32_t x[64]={0},l[64],r[64];unsigned k,pk=0;while(blocks--){fw_process(x,l,r);for(k=0;k<64;++k){unsigned a=(unsigned)(l[k]<0?-l[k]:l[k]);if(a>pk)pk=a;}}return pk;}
 
 API unsigned ge_set_order(void){return set_order;}

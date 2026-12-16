@@ -771,17 +771,20 @@ FROST_LARGE_ONLY FROST_NOINLINE void frost_route_write_large(const uint8_t *p,ui
 /* Tuner off: it used the delay ring as its own buffer, so what is there now is not audio.
  * Clear the ring and reset every block that works on it (FREEZE, VERBITY2, SHIMMER, the
  * delays...): without this they played the tuner's data back as a loud noise (2026-12-15).
- * Dsp-data flash tail, called far: fw_command (just before audio_poll) keeps its size. */
+ * 2026-12-16: every other block starts again from silence too, as after a fault or a preset
+ * load. The chain stood still while tuning, so a reverb tail, a gate held open or a compressor's
+ * gain were frozen where the tuner found them and came back at once after its 3 ms fade.
+ * And the input level goes straight back to the volume pedal's: the tuner listens at full
+ * level, and the glide down from there let the first ~20 ms through at full volume with the
+ * pedal at heel. Dsp-data flash tail, called far: fw_command (just before audio_poll) keeps its size. */
 void frost_tuner_ring_back(void);
 FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_ring_back(void)
 {
-    uint32_t *w=(uint32_t *)(void *)frost_delay_workspace.line.pcm;unsigned i;
+    uint32_t *w=(uint32_t *)(void *)frost_delay_workspace.line.pcm;unsigned i;float r=frost_expr_volume.ramp;
     for(i=0;i<(unsigned)(sizeof(frost_delay_workspace.line)/4u);++i)w[i]=0u;
     frost_delay_reset(&frost_delay_workspace);
-    for(i=0;i<FROST_SLOTS;++i){
-        FrostInstance *s=&frost_chain.slots[i];const FrostEffect *d=frost_effect_find(s->type);
-        if(d && frost_type_is_delay(s->type))d->reset(&s->state);
-    }
+    for(i=0;i<FROST_SLOTS;++i)frost_instance_reset_history(&frost_chain.slots[i]);   /* delay blocks first need theirs: the ring is new */
+    frost_in_gain=frost_in_gain_target*r*r;   /* = fw_process's target without the tuner */
 }
 static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 {
