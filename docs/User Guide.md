@@ -141,8 +141,8 @@ Turn it on in GLOBAL SETTINGS → TAP TEMPO → **TAP TEMPO**. That menu also ho
 TAP NOTE, TAP TARGET and TEMPO LIGHT (see [section 8](#8-global-settings-and-tuner)).
 
 Tempo effects are the delays (DIGI, BBD, DELAY, TAPE, PING, DUALECHO: a tap sets its TIME A only) and the modulation
-effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE, SLICER). With
-one of them selected on the Chain or Stomp screen:
+effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE, SLICER), and
+the REVERSE reverb (a tap sets its TIME). With one of them selected on the Chain or Stomp screen:
 
 - **Tap** the footswitch on the beat. The first tap opens the full-screen
   **TAP TEMPO** display with the effect's current tempo in BPM and time in ms; from the second
@@ -396,7 +396,10 @@ end, a true reverse sound; at 0 it stays at one level and then cuts off (a
 gated reverb). **MIX** is the balance between the guitar and the wash (100 =
 wash only) and **TONE** how bright the wash is. Turning TIME while you play
 bends the wash rather than clicking. It has no feedback, so it never rings on
-past TIME. **QUALITY** STD (the default) is a little darker and costs about
+past TIME. TIME follows tap tempo like a delay (footswitch, MIDI tap or MIDI Clock, the
+website's tempo): it takes one TAP NOTE, and a beat too slow for 700 ms is halved
+(at 60 BPM a quarter of 1,000 ms becomes an eighth, 500 ms), so the wash stays on the beat.
+Saved presets keep their TIME until you tap. **QUALITY** STD (the default) is a little darker and costs about
 60% of TAPE's DSP; HQ is denser and brighter and costs about 1.15 TAPE.
 Switching QUALITY clears the wash (23 ms of dry guitar). It uses the delay
 memory, so it cannot share a chain with a delay, SHIMMER or FREEZE. It starts

@@ -21,8 +21,9 @@ export const knobLabel = p => String(p.name).toLowerCase().replace(/(^|[\s.-])([
 
 // ---- what goes where ----------------------------------------------------------------------------------------------
 // The control a tap tempo sets (firmware slot_editor.h tap_param): a delay's first ms control, a modulation's first Hz control,
-// not the ring modulator's pitch. Every pedal with one shows it on a screen.
+// not the ring modulator's pitch; REVERSE's TIME. Every pedal with one shows it on a screen.
 const displayParam = eff => {
+  if (eff?.short === 'REVERSE') return 0;
   if (!eff || (eff.category !== 2 && eff.category !== 4) || eff.short === 'RING') return -1;
   const unit = eff.category === 2 ? /^MS/i : /^HZ/i;
   return (eff.params || []).findIndex(p => !p.labels && unit.test(p.unit || ''));
