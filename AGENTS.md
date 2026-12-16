@@ -4,6 +4,10 @@ Valeton GP-5 "Frost" open firmware: C for the DSP (Cortex-M4) and the controller
 Python test suite on the host, and the web app in `web/` (plain ES modules). The user
 writes in Spanish: answer in Spanish. Read this before you edit anything.
 
+The `C:\`, `E:\` and WSL paths below are the user's Windows PC. On another machine
+(a cloud session, CI) use the same commands with your own paths; `tools/build.py release`
+builds the whole image anywhere (docs/Build Firmware.md).
+
 ## Where things are
 
 | Path | What |
@@ -21,8 +25,9 @@ writes in Spanish: answer in Spanish. Read this before you edit anything.
 | `tools/` | `export_effects.py` (writes `web/effects.json`), ARM benches (`shimmer_arm_bench.py`) |
 | `web/` | the web app; `effects.json` and `stored_units.js` must match the firmware |
 
-The pedal runs branch `effect/reverse`. The web the user opens is `web/poster`
-(skins Flat Lite / Flat Noir only; other skins are retired).
+On 2026-12-16 the pedal runs image a7f94235 from branch `integrate/pedal-a7f94235`
+(release `frost-screen-20261215`). Check the newest handoff (below) before trusting this line.
+The web the user opens is `web/poster` (skins Flat Lite / Flat Noir only; other skins are retired).
 
 ## Rules
 
@@ -83,9 +88,12 @@ For the web pedal also add a pictogram to `web/color_icons.js` on `web/poster`.
   `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -u root -- bash -c "cd /mnt/<your worktree> && /root/frost-work/emu-venv/bin/python tools/shimmer_arm_bench.py --toolchain /root/frost-work/toolchains/arm/bin"`.
   Cost = 28,200 x (STEREO block max) / (TAPE's max in the same run), rounded up to
   hundreds, with a comment "NOT pedal-measured".
-- Known failures that are not yours: `test_new_effects` and `test_amp_heads`
-  (state bytes 160 != 144); JS `converter_check`, `files_proxy`, `flasher_frost`,
-  `identify_release`, `ir_convert`, `ir_wav`, `preset_convert`, `store_proxy`.
+- Known failures that are not yours (2026-12-16, `integrate/pedal-a7f94235`): `test_headroom`
+  on the user's PC, and `test_pages` when the repository sits in a folder it does not expect.
+  A cloud run of the whole suite on that branch was clean (1,336 tests, 19 skipped).
+- These JS files need arguments and are run by Python tests, so they fail when run alone:
+  `converter_check`, `files_proxy`, `flasher_frost`, `identify_release`, `ir_convert`,
+  `ir_wav`, `preset_convert`, `store_proxy`.
 
 ## Web conventions
 
@@ -101,35 +109,13 @@ For the web pedal also add a pictogram to `web/color_icons.js` on `web/poster`.
 Report: the files you changed, what you verified (tests run and their results, what you
 looked at in a browser) and anything you could not check.
 
-## Handoff, 2026-12-11 (read this first if you are taking over)
+## Handoff (read this first if you are taking over)
 
-State at the handoff:
-- **Pedal:** flashed with `effect/reverse` at 1948356 (image sha256 205b52a2…): VERBITY2 fixed,
-  WARM MIX, LOFI TAPE QUALITY, DUCKVERB 74, CLEARCOAT 75 (QUALITY), CLIPPER 76 (per-TYPE
-  loudness), DOUBLER 77, OUTPUT MODE BALANCED. Local only, nothing pushed after the
-  frost-screen-20261210 release.
-- **Web** (`web/poster`, worktree `E:\Guitarra\gp5-frost\frost-poster`): pedals for every
-  effect up to 77, standalone Tuner and Metronome pages, site version 1.14.1.
+The newest handoff is the newest `HANDOFF-YYYYMMDD.md` on the user's PC, outside the
+repository (on 2026-12-16: `HANDOFF-20261215.md`). It says what the pedal runs, which
+branches are merged and what is still to measure on the pedal. The 2026-12-11 handoff
+that was here is out of date; `git log -p AGENTS.md` still has it.
 
-**First task: check what the OpenCode drum-loop agent left.** It was started on the
-worktree `E:\Guitarra\gp5-frost\frost-webdrums` (branch `web/metronome-drums`, cut from
-`web/poster` at 52098ca) with the brief `E:\Guitarra\frost-tmp\briefs\drums.txt`, log
-`E:\Guitarra\frost-tmp\briefs\drums.log`:
-  - part A: drum loops on the Metronome page (load WAV/MP3 by picker or drag and drop,
-    stored in IndexedDB, BPM from the file name or estimated, "follow the loop" /
-    "follow the BPM" playback scheduled on the Web Audio clock, click on/off, loop volume);
-  - part B: one global tempo shared by Metronome, Looper and a new control on the Editor,
-    with an optional "Send to pedal" that sends two MIDI CC 85 taps 60000/BPM ms apart.
-At the handoff its folder had **no changes yet** and its log was empty: it may still be
-running, may have stopped, or may be stuck. Check `git status` / `git diff` there and the
-log; if it did nothing, run it again (or do the work) from the brief. Then review the
-code, run the JS tests (`metronome`, `looper`, `tuner`, `web_modules`, plus any new ones),
-open the page in a browser, merge `web/metronome-drums` into `web/poster`, and bump the
-site version (1.14.1 -> 1.14.2) everywhere at once.
-The user's own drum loops: two Neo Soul loops (80 and 110 BPM) in `E:\Guitarra\BackingTracks`;
-the NUX Loop Core backup (`C:\Users\Nacho\Documents\NUX-LoopCoreStereo-Backup-2026-11-30`)
-holds only the user's recordings, not drum samples: ask the user where those are.
-
-Still open from the community list: metronome on the pedal, USB recording with a dry/wet
-split, harmonizer, LineSel / RainSel / L-R splitter. Things to confirm on the pedal:
+Still open from the community list (check the handoff for what changed): metronome on
+the pedal, harmonizer, LineSel / RainSel / L-R splitter. To confirm on the pedal:
 BALANCED (the TRS ring must be the right channel) and the emulator-based DSP costs.
