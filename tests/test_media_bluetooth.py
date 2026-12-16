@@ -61,4 +61,15 @@ class ConnectionIntervalTests(unittest.TestCase):
         self.assertEqual(c.l2cap(4),0x01)                          # the first request again, 7.5..15 ms
     def test_not_connected_sends_nothing(self):
         c=self.lib;c.conn(1,1,72);c.ask(0);c.ask(5000);self.assertEqual(self.sent(),0)
+class NewConnectionTests(unittest.TestCase):
+    """frost_ble_conn_fresh: what the last connection left half done is not carried into the next one."""
+    @classmethod
+    def setUpClass(cls):
+        cls.lib=ct.CDLL(str(build(ROOT/('build/media_bluetooth.dll' if os.name=='nt' else 'build/media_bluetooth.so'),ROOT/'tests/media_bluetooth_host.c')))
+    def test_half_built_reply_and_messages_are_dropped(self):
+        c=self.lib;c.stale();c.fresh()
+        self.assertEqual([c.parser(i) for i in range(5)],[0,0,0,0,0])
+    def test_queued_events_and_notifications_are_kept(self):
+        c=self.lib;c.stale();c.fresh()
+        self.assertEqual([c.parser(i) for i in range(5,8)],[3,1,1])
 if __name__=='__main__':unittest.main()
