@@ -37,6 +37,20 @@ class ReleaseBuildTests(unittest.TestCase):
             self.assertIn(f'#define FROST_VERSION_DISPLAY "{version}-BETA.3"', header)
             self.assertIn('FROST_VERSION_DISPLAY FROST_VERSION', self.header.read_text())
 
+    def test_build_tag_marks_the_pedal_display_only(self):
+        header = staged_header(self.root, 'release', 1, 'F1216')
+        self.assertIn('#define FROST_VERSION "7.8.9"', header)
+        self.assertIn('#define FROST_VERSION_DISPLAY "7.8.9-F1216"', header)
+        with patch.dict('os.environ', {'FROST_BUILD_TAG': 'F1216'}):
+            self.assertIn('"7.8.9-F1216"', staged_header(self.root))
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertIn('#define FROST_VERSION_DISPLAY "7.8.9"', staged_header(self.root))
+        for bad in ('f1216', 'F-12', 'TOOLONGTAG'):
+            with self.assertRaises(ValueError):
+                staged_header(self.root, 'release', 1, bad)
+        with self.assertRaises(ValueError):                       # 7.8.9-BETA.3-F1216 does not fit the screen
+            staged_header(self.root, 'beta', 3, 'F1216')
+
     def test_invalid_version_and_beta_number_fail_before_building(self):
         for value in ('1.2', '../escape', '1.2.3-beta.4'):
             self.header.write_text(f'#define FROST_VERSION "{value}"\n')
