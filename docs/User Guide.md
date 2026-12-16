@@ -323,7 +323,7 @@ the CHAIN or STOMP screen:
 | FOOT | Footswitch |
 |---|---|
 | BYPASS | The usual tap: switches FREEZE on and off (a hold opens the tuner or goes back, as DISPLAY → HOLD sets) |
-| LATCH (default) | A tap sets HOLD to ON, the next tap sets it to OFF. A hold still does what DISPLAY → HOLD sets |
+| LATCH (default) | A press sets HOLD to ON, the next press sets it to OFF, however long you hold it. The footswitch does not open the tuner or go back |
 | MOMENT | HOLD is ON while you keep the footswitch down and OFF when you let go (the hold does nothing else) |
 
 With LATCH or MOMENT, freezing a FREEZE that is switched off also switches it
@@ -338,7 +338,10 @@ SHIMMER.
 ON and leave the guitar untouched while it is OFF. **FOOT** works as on
 FREEZE, with **MOMENT** as the default: select the block and keep the
 footswitch down to hear the effect, let go to come back. LATCH makes one tap
-start it and the next one stop it; BYPASS is the usual on/off tap. A preset
+start it and the next one stop it, however long you keep it down; BYPASS is
+the usual on/off tap. With LATCH or MOMENT the footswitch never opens the
+tuner or goes back while this block is selected: select another block, or use
+MIDI, to tune. A preset
 saved with HOLD ON loads idle until HOLD goes OFF and ON again.
 
 **STUTTER** cuts the signal in a rhythm. **RATE** goes from 2 to 32 cuts a
@@ -1031,6 +1034,11 @@ footswitch on a home screen. Holding never switches the selected block: bypass
 happens only when a short tap is released. Tap the
 footswitch to exit. In the tuner, press PARA to unlock reference adjustment,
 turn to choose 425–450 Hz, and press to lock again; the usual reference is 440 Hz.
+The output is silent while you tune. When you close the tuner, the effects start
+again from silence (delay and reverb tails do not come back) and the sound fades
+in over about a third of a second. On FREEZE or a momentary effect with FOOT set
+to LATCH or MOMENT, the footswitch plays the effect instead: select another
+block to open the tuner.
 
 ### MIDI performance control
 

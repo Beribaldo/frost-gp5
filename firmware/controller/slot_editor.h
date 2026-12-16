@@ -176,8 +176,8 @@ static unsigned picker_type(unsigned category,unsigned index)
 {return frost_picker_types[frost_picker_start[category]+index];}
 /* Model-specific footswitch modes are explicit parameters of the selected
  * block: DD-3 FOOT=HOLD (momentary HOLD) and VB-2 MODE=UNLATCH (enabled only
- * while held). FREEZE FOOT=LATCH (3): a tap toggles its HOLD and a hold still
- * opens the tuner; FOOT=MOMENT (4): HOLD is on while the footswitch is down.
+ * while held). FREEZE FOOT=LATCH (3): a press of any length toggles its HOLD (no
+ * tuner from the footswitch, 2026-12-16); FOOT=MOMENT (4): HOLD is on while the footswitch is down.
  * The momentary effects (STUTTER .. HAVOC) take the same FOOT (sixth) as FREEZE and work the same way; their HOLD
  * is the first parameter (STUTTER, TAPESTOP, GLITCH) or the fifth (RICOCHET, FILTRAMP, HAVOC).
  * Every other block keeps the selected-only bypass toggle. */
@@ -185,6 +185,7 @@ static int foot_parameter(unsigned slot,unsigned type,unsigned p)
 {return frost_control_from_dsp(type,p,editor_float(editor.desired[slot][p]));}
 static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_HAVOC);}
 static unsigned hold_index(unsigned type){return type>=FROST_RICOCHET && type<=FROST_HAVOC?4u:0u;}
+static int foot_latch(unsigned slot){return hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1;}
 static unsigned foot_mode(void)
 {
     unsigned type=editor.types[selected];
@@ -1402,7 +1403,7 @@ static void foot_press(uint32_t now)
     if(!is_home_view(view)){foot_back();++generation;return;}
     if(tap_mode && tap_slot!=selected){tap_mode=0;++generation;}   /* selection changed */
     if(view==SETLIST_HOME){foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;return;}
-    mode=foot_mode();foot_held=0;held=mode && mode!=3u;   /* FREEZE LATCH keeps tap/hold: tap = HOLD, hold = DISPLAY -> HOLD */
+    mode=foot_mode();foot_held=0;held=mode && mode!=3u;   /* LATCH toggles HOLD on release, whatever the press's length (foot_hold_tick) */
     if(globals.footswitch_ctl && view==CHAIN){   /* CTL and A/B modes, on release: the home chain only; STOMP always switches the selected block */
         ctl_sync();foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;ctl_pending=globals.footswitch_ctl;return;
     }
@@ -1451,6 +1452,10 @@ static void foot_hold_tick(uint32_t now)
         ++generation;return;
     }
     if(!is_home_view(view) || (uint32_t)(now-foot_down_ms)<FROST_LONG_PRESS_MS)return;
+    /* FOOT=LATCH on FREEZE or a momentary effect: the footswitch belongs to its HOLD, so a long press is a
+     * press like any other (HOLD toggles on release) and never opens the tuner or steps back: the tuner
+     * mutes the pedal, and a player keeps the switch down in time with the music (2026-12-16). */
+    if(foot_pending && foot_latch(foot_pending-1u))return;
     foot_long=1;foot_pending=0;
     if(globals.foot_hold)foot_hold_back();
     else {tuner_home=view;view=TUNER;tuner_client.want=1;tuner_client.have=0;tuner_ref_unlocked=0;}++generation;
@@ -1474,7 +1479,7 @@ static void foot_release(void)
         if(tap_pending){tap_pending=0;if(!foot_long)tap_press(tap_press_ms);foot_long=0;return;}   /* 32v: a short press is a tap */
         if(foot_pending){slot=foot_pending-1u;foot_pending=0;
             if(!foot_long && (view==CHAIN || view==STOMP)){
-                if(hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1){   /* HOLD LATCH: a tap toggles HOLD */
+                if(foot_latch(slot)){   /* HOLD LATCH: a press of any length toggles HOLD */
                     if(freeze_hold(slot,foot_parameter(slot,editor.types[slot],hold_index(editor.types[slot]))!=1)){changed=1;++generation;}}
                 else if(editor_queue_enable(&editor,slot,!editor.desired_enabled[slot])){changed=1;++generation;}}}
         if(!foot_long && view==SETLIST_HOME)setlist_step(1,0);

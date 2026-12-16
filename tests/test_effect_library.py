@@ -533,9 +533,9 @@ class LibraryEditorTests(unittest.TestCase):
         self.assertNotEqual(c.ge_led(),0)
         c.ge_foot();self.settle()                                     # another tap lets go; the block stays on
         self.assertEqual((c.ge_enabled(4),c.ge_actual_value(4,0)),(1,0.))
-        c.ge_foot_hold();self.settle()                                # a hold still opens the tuner, HOLD untouched
-        self.assertEqual(c.ge_view(),14);self.assertEqual(c.ge_actual_value(4,0),0.)
-        c.ge_foot();self.settle()                                     # back from the tuner
+        c.ge_foot_hold();self.settle()                                # a hold is a long tap: HOLD on, no tuner
+        self.assertNotEqual(c.ge_view(),14);self.assertEqual(c.ge_actual_value(4,0),1.)
+        c.ge_foot();self.settle();self.assertEqual(c.ge_actual_value(4,0),0.)
         self.assertEqual(c.ge_queue(4,5,2),1);self.settle()           # MOMENT
         c.ge_foot_edge(1,60);self.settle();self.assertEqual(c.ge_actual_value(4,0),1.)
         c.ge_advance(1500);c.ge_tick_draw();self.settle();self.assertEqual((c.ge_view(),c.ge_actual_value(4,0)),(0,1.))   # no tuner while held
