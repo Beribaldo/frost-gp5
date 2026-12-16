@@ -73,6 +73,18 @@ class PitchdlyTests(unittest.TestCase):
         y=self.run_(x,params(time=10,regen=100,reso=100,pitch=80))
         self.assertTrue(all(math.isfinite(v) for v in y))
         self.assertLess(max(abs(v) for v in y),4.0)
+    def test_null_ring_passes_dry(self):
+        c=self.c;x=sine(6000,220)
+        c.pd_null_ring()
+        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();p=(ct.c_float*6)(*params(time=0,pitch=0,regen=100))
+        c.pd_block(a,b,len(x),p,64)
+        self.assertEqual(bits(list(b)),bits(x))
+    def test_stress_sweep_wraps_and_stays_bounded(self):
+        x=sine(200000,110,.4)   # ~4.5 s: at TIME 0 / reverse pitch the head wraps constantly
+        for time,pitch in ((0.,0.),(0.,100.),(0.,50.),(100.,0.),(50.,14.),(10.,90.)):
+            y=self.run_(x,params(time=time,pitch=pitch,regen=100,mix=100))
+            self.assertTrue(all(math.isfinite(v) for v in y),(time,pitch))
+            self.assertLess(max(abs(v) for v in y),8.,(time,pitch))
     def test_silence(self):
         x=sine(2000,330)+[0.0]*(6*FS)
         y=self.run_(x,params(time=50,regen=30,freq=60))

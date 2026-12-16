@@ -90,7 +90,7 @@ For the web pedal also add a pictogram to `web/color_icons.js` on `web/poster`.
   hundreds, with a comment "NOT pedal-measured".
   Which bench covers which effect (all share the helpers in `pitch_arm_bench.py`):
   `shimmer_arm_bench` SHIMMER, REVERSE, LOFI, DUCKVERB, CLEARCOAT, DUALECHO (and new effects
-  against TAPE); `block_arm_bench` ACOUST, FACE, VIBE, BIG PI, BBD, SPRING, FREQOUT;
+  against TAPE); `block_arm_bench` ACOUST, FACE, VIBE, BIG PI, BBD, SPRING, FREQOUT, POINT, GATELOPE, POWERSAG;
   `verbity2_arm_bench` VERBITY2; `space_arm_bench` SPACE; `reverb_arm_bench` REVERB;
   `pitch_arm_bench` DROP and OCTAVE. `block`, `space`, `reverb` and `pitch` compare the tree
   with a Git revision; `shimmer` and `verbity2` scale from TAPE in the same tree.

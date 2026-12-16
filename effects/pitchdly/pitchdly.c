@@ -40,10 +40,12 @@ static inline __attribute__((always_inline)) float pd_sinclip(float x)
 {float t,t2;if(x>1.57079633f)return 1.0f;if(x< -1.57079633f)return -1.0f;t=x*0.63661977f;t2=t*t;
  return t*(1.57079633f+t2*(-0.64596409f+t2*(0.07969262f+t2*(-0.00468175f+t2*0.00015957f))));}
 static inline __attribute__((always_inline)) float pd_flush(float v){return (v<1e-20f && v>-1e-20f)?0.0f:v;}
-/* tan(x) for 0 < x <= 1.32: Pade [3/2], within 2 %. Once a block. */
-static float pd_tan(float x){float x2=x*x;return x*(15.0f-x2)/(15.0f-6.0f*x2);}
+typedef char PdNPow2[((PD_N & (PD_N - 1u)) == 0u) ? 1 : -1];
+/* tan(x) for 0 < x <= 1.32: Pade [3/2], within 2 %. Once a block. Always inline: a plain
+ * static call from the overlay copy would be a short bl to Flash, out of range from SRAM. */
+static inline __attribute__((always_inline)) float pd_tan(float x){float x2=x*x;return x*(15.0f-x2)/(15.0f-6.0f*x2);}
 typedef struct { float b0,a1,a2; } PdBq;   /* band-pass: b1 = 0, b2 = -b0 */
-static void pd_bp(PdBq *f,float fn,float q)
+static inline __attribute__((always_inline)) void pd_bp(PdBq *f,float fn,float q)
 {float K=pd_tan(3.14159265f*fn),n=1.0f/(1.0f+K/q+K*K);f->b0=K/q*n;f->a1=2.0f*(K*K-1.0f)*n;f->a2=(1.0f-K/q+K*K)*n;}
 static inline __attribute__((always_inline)) float pd_bq(const PdBq *f,float *z,float v)
 {float t=v*f->b0+z[0];z[0]=-t*f->a1+z[1];z[1]=-v*f->b0-t*f->a2;return t;}
@@ -51,6 +53,7 @@ static inline __attribute__((always_inline)) float pd_bq(const PdBq *f,float *z,
 FROST_HOT FROST_NOINLINE FROST_OVL(pitchdly) void frost_pitchdly_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostPitchdly *s=(FrostPitchdly *)state;FrostDelay *m=s->ring;unsigned i;
+    if(!m){for(i=0;i<n;++i)y[i]=x[i];return;}
     const float tk=1.0f-frost_clampf(p[0]*0.01f,0.0f,1.0f),t2=tk*tk,speed=1.0f+20.0f*t2*t2,inv=1.0f/speed;
     const float B=frost_clampf(p[1]*0.01f,0.0f,1.0f),C=frost_clampf(p[2]*0.01f,0.0f,1.0f),D=frost_clampf(p[3]*0.01f,0.0f,1.0f);
     const float v=(frost_clampf(p[4]*0.01f,0.0f,1.0f)-0.5f)*61.8f,av=v<0.0f?-v:v;
@@ -64,10 +67,12 @@ FROST_HOT FROST_NOINLINE FROST_OVL(pitchdly) void frost_pitchdly_block(void *sta
     reso=D*D+0.01f;
     pd_bp(&rf,fn,reso);pd_bp(&of,fn,reso*1.61803399f);
     if(s->clear<PD_CLEAR){
-        uint32_t *w=(uint32_t *)(void *)m->line.pcm;unsigned c=s->clear+n,b,e;
+        volatile int16_t *dst=(volatile int16_t *)m->line.pcm;unsigned c=s->clear+n,b,e;
         if(c>PD_CLEAR)c=PD_CLEAR;
-        b=s->clear*PD_CLEAR_STEP;e=c*PD_CLEAR_STEP;
-        for(i=b;i<e;++i)w[i]=0u;
+        b=s->clear*(PD_CLEAR_STEP*2u);e=c*(PD_CLEAR_STEP*2u);
+        if(b>PD_N)b=PD_N;
+        if(e>PD_N)e=PD_N;
+        for(i=b;i<e;++i)dst[i]=0;
         e=c-s->clear;s->clear=c;   /* the samples this clear covers: dry only; the rest of the block runs on */
         for(i=0;i<e;++i)y[i]=dry*x[i];
         if(e>=n)return;
@@ -82,12 +87,18 @@ FROST_HOT FROST_NOINLINE FROST_OVL(pitchdly) void frost_pitchdly_block(void *sta
         if(odd){
             float ns,inc,nh,ta,tb,ca,o;unsigned pos,end;
             ns=pd_bq(&rf,rz,u+regen*fb*(3.0f-2.0f*(regen<0.0f?-regen:regen)));
-            nh=head-speed;if(nh<0.0f)nh+=(float)PD_N;
-            inc=(ns-prev)*inv;pos=(unsigned)head;end=(unsigned)nh;
+            nh=head-speed;
+            if(nh<0.0f)nh+=(float)PD_N;
+            if(!(nh>=0.0f && nh<(float)PD_N))nh=0.0f;
+            inc=(ns-prev)*inv;
+            pos=(unsigned)head & PD_M;
+            end=(unsigned)nh & PD_M;
             pd_wr(b,pos,prev);
-            while(pos!=end){pd_wr(b,pos,prev);prev+=inc;pos=(pos-1u)&PD_M;}
+            {unsigned guard=0u;
+             while(pos!=end && guard++<24u){pd_wr(b,pos,prev);prev+=inc;pos=(pos-1u)&PD_M;}}
             prev=ns;head=nh;
             ph+=step;if(ph>=1.0f)ph-=1.0f;else if(ph<0.0f)ph+=1.0f;
+            if(!(ph>=0.0f && ph<1.0f))ph=0.0f;
             ta=head-ph*win;if(ta<0.0f)ta+=(float)PD_N;
             {float q=ph+0.5f;if(q>=1.0f)q-=1.0f;tb=head-q*win;if(tb<0.0f)tb+=(float)PD_N;}
             ca=pd_sin01(ph<0.75f?ph+0.25f:ph-0.75f);   /* cos(2 pi ph) */
