@@ -27,17 +27,28 @@ void gp5_bt_set_enabled(int on)
  * asked. 1.5 s after each connection (after service discovery) the L2CAP signaling channel carries a Connection
  * Parameter Update Request: 7.5..15 ms, latency 0, supervision time-out 5 s. The central answers 0x13 (accepted or
  * rejected, kept in frost_ble_upd_result | 0x80) and, if accepted, moves with an LL connection update, which the
- * driver follows (ble.updates). Asked once per connection. Main loop (ble_poll) only. */
+ * driver follows (ble.updates). Apple's accessory guidelines want a minimum of 15 ms (a multiple of 15 ms, or
+ * 15..15 ms), so an iPhone rejects 7.5..15 ms: after a rejection the pedal asks once more for 15..15 ms
+ * (frost_ble_upd_retry). Android keeps the first answer. At most two requests a connection. Main loop only. */
 static uint32_t frost_ble_upd_conn = 0xFFFFFFFFu, frost_ble_upd_since;
 uint8_t frost_ble_upd_result;            /* 0 not answered (yet); 0x80 accepted; 0x81 rejected */
 uint8_t frost_ble_upd_asked;             /* requests sent (wraps) */
+uint8_t frost_ble_upd_retry;             /* 1: the 15 ms request went out on this connection */
 static void frost_ble_ask_interval(uint32_t now)
 {
-    static const uint8_t req[12] = { 0x12, 0x01, 8, 0, 6, 0, 12, 0, 0, 0, 0xF4, 0x01 };
+    static const uint8_t req[12]   = { 0x12, 0x01, 8, 0, 6, 0, 12, 0, 0, 0, 0xF4, 0x01 };    /* 7.5..15 ms */
+    static const uint8_t req15[12] = { 0x12, 0x02, 8, 0, 12, 0, 12, 0, 0, 0, 0xF4, 0x01 };   /* 15..15 ms (iOS) */
     if (ble.state != BLE_CONNECTED) { frost_ble_upd_conn = 0xFFFFFFFFu; return; }
-    if (frost_ble_upd_conn == ble.connects) return;              /* asked on this connection already */
+    if (frost_ble_upd_conn == ble.connects) {                    /* asked on this connection already */
+        if (frost_ble_upd_result == 0x81u && !frost_ble_upd_retry) {
+            l2cap_send(5, req15, sizeof req15);
+            frost_ble_upd_retry = 1; frost_ble_upd_result = 0; frost_ble_upd_asked++;
+        }
+        return;
+    }
     if (frost_ble_upd_conn != ble.connects + 0x80000000u) {      /* a new connection: start its 1.5 s wait */
-        frost_ble_upd_conn = ble.connects + 0x80000000u; frost_ble_upd_since = now; frost_ble_upd_result = 0; return;
+        frost_ble_upd_conn = ble.connects + 0x80000000u; frost_ble_upd_since = now;
+        frost_ble_upd_result = 0; frost_ble_upd_retry = 0; return;
     }
     if (now - frost_ble_upd_since < 1500u) return;
     if (ble.interval && ble.interval <= 24u) { frost_ble_upd_conn = ble.connects; return; }   /* already <= 15 ms */

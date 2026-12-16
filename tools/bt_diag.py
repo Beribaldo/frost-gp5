@@ -23,7 +23,7 @@ def read(link, trim=None):
         raise SystemExit("no 7E 5A reply: is the pedal running the bt/trim-diag firmware?")
     head = dict(trim_now=r[4], trim_boot=r[5], source="factory" if r[6] else "default 0x18",
                 factory_byte=r[7], factory_mark=bool(r[8]), state=STATES.get(r[9], r[9]), last_reason=r[10],
-                ask=("not answered" if not r[11] & 0x80 else "rejected" if r[11] & 1 else "accepted") + (", updated" if r[11] & 0x40 else ""))
+                ask=("not answered" if not r[11] & 0x80 else "rejected" if r[11] & 1 else "accepted") + (", after the 15 ms retry" if r[11] & 0x20 else "") + (", updated" if r[11] & 0x40 else ""))
     return head, dict(zip(NAMES, struct.unpack_from("<13I", bytes(r), 12)))
 
 

@@ -48,6 +48,9 @@ API void l2cap_reset(void){unsigned i;l2cap_calls=l2cap_cid=l2cap_len=0;for(i=0;
 API unsigned l2cap(unsigned i)
 {return i==0?l2cap_calls:i==1?l2cap_cid:i==2?l2cap_len:i-3u<sizeof l2cap_last?l2cap_last[i-3u]:0u;}
 API unsigned asked(void){return frost_ble_upd_asked;}
+/* The central's 0x13 answer as ble.c's patched l2cap_rx keeps it: 0x80 accepted, 0x81 rejected. */
+API void answer(unsigned r){frost_ble_upd_result=(uint8_t)r;}
+API unsigned retried(void){return frost_ble_upd_retry;}
 API unsigned get(unsigned i)
 {
     unsigned v[]={ble.state,ble.disconnects,ble.last_reason,irq_on,core_calls,adv_calls,schedules,tx_calls,

@@ -44,6 +44,21 @@ class ConnectionIntervalTests(unittest.TestCase):
     def test_a_fast_connection_is_left_alone(self):
         c=self.lib;c.conn(2,1,24);c.ask(0);c.ask(5000)             # 24 slots = 15 ms: already fast enough
         self.assertEqual(self.sent(),0)
+    def test_a_rejection_asks_once_more_for_15_ms(self):
+        c=self.lib;c.conn(2,1,48);c.ask(0);c.ask(1500);self.assertEqual(self.sent(),1)   # an iPhone: 30 ms
+        c.ask(1600);self.assertEqual(self.sent(),1)                # no answer yet: wait
+        c.answer(0x81);c.ask(1700);self.assertEqual(self.sent(),2) # rejected: 15..15 ms, Apple's minimum
+        self.assertEqual([c.l2cap(3+i) for i in range(12)],[0x12,0x02,8,0,12,0,12,0,0,0,0xF4,0x01])
+        self.assertEqual(c.retried(),1)
+        c.answer(0x81);c.ask(1800);self.assertEqual(self.sent(),2) # rejected again: give up on this connection
+    def test_an_accepted_request_is_not_repeated(self):
+        c=self.lib;c.conn(2,1,72);c.ask(0);c.ask(1500);c.answer(0x80);c.ask(1600)
+        self.assertEqual(self.sent(),1);self.assertEqual(c.retried(),0)
+    def test_a_new_connection_clears_the_retry(self):
+        c=self.lib;c.conn(2,1,48);c.ask(0);c.ask(1500);c.answer(0x81);c.ask(1600);self.assertEqual(self.sent(),2)
+        c.conn(2,2,48);c.ask(2000);self.assertEqual(c.retried(),0)
+        c.ask(3500);self.assertEqual(self.sent(),3)
+        self.assertEqual(c.l2cap(4),0x01)                          # the first request again, 7.5..15 ms
     def test_not_connected_sends_nothing(self):
         c=self.lib;c.conn(1,1,72);c.ask(0);c.ask(5000);self.assertEqual(self.sent(),0)
 if __name__=='__main__':unittest.main()

@@ -15,7 +15,7 @@ unsigned fw_media_host(const uint8_t *q,unsigned n,uint8_t *p,unsigned max)
      * With a trim byte (0x05..0x1D) the crystal trim is set live first (RAM only; a power cycle
      * restores the boot choice). Reply, 64 bytes: 7E 5A 01 version(1), trim now, trim at boot,
      * source (1 factory, 0 default 0x18), factory byte, factory mark (1 = "MVBT" found), state,
-     * last end reason, interval request (bit 7 answered, bit 0 rejected, bit 6 the central updated), then u32: events, missed, late, errors, rx_ok, rx_err, connects,
+     * last end reason, interval request (bit 7 answered, bit 0 rejected, bit 6 the central updated, bit 5 the 15 ms retry went out), then u32: events, missed, late, errors, rx_ok, rx_err, connects,
      * disconnects, interval (slots), tx_ok, tx_drop, port_drop, stalls. */
     if((n==2 || n==3) && q[0]==0x7e && q[1]==0x5a && max>=64){
         extern unsigned frost_bt_trim,frost_bt_trim_boot,frost_bt_trim_src,frost_bt_trim_raw;
@@ -27,7 +27,7 @@ unsigned fw_media_host(const uint8_t *q,unsigned n,uint8_t *p,unsigned max)
         p[0]=0x7e;p[1]=0x5a;p[2]=1;p[3]=1;p[4]=(uint8_t)(*reg&31u);p[5]=(uint8_t)frost_bt_trim_boot;
         p[6]=(uint8_t)frost_bt_trim_src;p[7]=(uint8_t)frost_bt_trim_raw;p[8]=(uint8_t)!(frost_bt_trim_raw>>8);
         p[9]=(uint8_t)ble.state;p[10]=ble.last_reason;
-        {extern uint8_t frost_ble_upd_result;p[11]=(uint8_t)(frost_ble_upd_result|(ble.updates?0x40u:0u));}
+        {extern uint8_t frost_ble_upd_result,frost_ble_upd_retry;p[11]=(uint8_t)(frost_ble_upd_result|(ble.updates?0x40u:0u)|(frost_ble_upd_retry?0x20u:0u));}
         v[0]=ble.events;v[1]=ble.missed;v[2]=ble.late;v[3]=ble.errors;v[4]=ble.rx_ok;v[5]=ble.rx_err;
         v[6]=ble.connects;v[7]=ble.disconnects;v[8]=ble.interval;v[9]=ble.tx_ok;v[10]=ble.tx_drop;
         v[11]=ble.port_drop;v[12]=ble.stalls;
