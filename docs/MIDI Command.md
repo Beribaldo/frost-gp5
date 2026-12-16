@@ -164,8 +164,8 @@ CC = block position × 10 + param position − 1.
 
 ## Load a preset
 
-Choose **PC / Program Change**, channel **1**. PC loads a whole saved preset;
-it is different from CC, which changes a control or triggers an action.
+Choose **PC / Program Change**, channel **1**. PC selects a saved preset or
+navigates between stored presets. CC changes controls and performance settings.
 
 | Saved preset shown on Frost | Program number sent over MIDI |
 |---|---|
@@ -179,15 +179,15 @@ it is different from CC, which changes a control or triggers an action.
 Some controller editors show program numbers as 1–128 while others show 0–127.
 The table gives the actual number sent over MIDI. If your editor starts at 1,
 its displayed program 1 normally sends MIDI program 0. Empty preset positions
-and programs 60–127 are ignored; they do not select the next stored sound.
+and programs 60–99 and 102–127 are ignored.
 
 While a custom IR is loading, a new Program Change queues the latest selected
 preset and cancels obsolete upload work at a safe boundary. Changed IRs still
 take time to load, and preset changes include a silent gap with no tail spillover.
 
-For navigation buttons, use **CC 106, value 127** for the next stored preset,
-or **CC 107, value 127** for the previous one. Navigation skips empty positions
-and wraps at the end. A value of 0 on button release does nothing.
+For navigation buttons, use **PC 100** for the previous stored preset,
+or **PC 101** for the next one, on channel 1. Navigation skips empty positions
+and wraps at the end. Send one Program Change per press; no release message is needed.
 
 ## Other performance buttons
 
@@ -201,14 +201,12 @@ Choose **CC**, channel **1**:
 | Expression parameter | **103** | **0–9**, zero-based parameter index |
 | Tap tempo | **104** | **127** once per tap |
 | Tuner | **105** | **0** OFF / **127** ON |
-| Next stored preset | **106** | **127** |
-| Previous stored preset | **107** | **127** |
-| Scene: blocks 1–6 | **108** | [See the scene table below](#scenes) |
-| Scene: blocks 7–9 | **109** | [See the scene table below](#scenes) |
-| Follow incoming MIDI Clock | **110** | **0** OFF / **127** ON |
-| Footswitch tap tempo | **111** | **0** OFF / **127** ON |
-| Tap note 1/4 / dotted 1/8 / 1/8 | **112** | **0** / **1** / **2** |
-| Footswitch tap target | **113** | **0** SELECTED / **127** GLOBAL |
+| Scene: blocks 1–6 | **106** | [See the scene table below](#scenes) |
+| Scene: blocks 7–9 | **107** | [See the scene table below](#scenes) |
+| Follow incoming MIDI Clock | **108** | **0** OFF / **127** ON |
+| Footswitch tap tempo | **109** | **0** OFF / **127** ON |
+| Tap note 1/4 / dotted 1/8 / 1/8 | **110** | **0** / **1** / **2** |
+| Footswitch tap target | **111** | **0** SELECTED / **127** GLOBAL |
 | Utility CC range | **100–127** | Assigned actions as listed above |
 | Unassigned utilities | **114–127** | Ignored |
 
@@ -309,47 +307,47 @@ The tap tempo settings can also be changed from a controller:
 
 | Setting | CC | MIDI value |
 |---|---|---|
-| Footswitch TAP TEMPO | **111** | **0–63** OFF, **64–127** ON |
-| TAP NOTE | **112** | **0** = 1/4, **1** = dotted 1/8, **2** = 1/8; other values are ignored |
-| Footswitch TAP TARGET | **113** | **0–63** SELECTED, **64–127** GLOBAL |
+| Footswitch TAP TEMPO | **109** | **0–63** OFF, **64–127** ON |
+| TAP NOTE | **110** | **0** = 1/4, **1** = dotted 1/8, **2** = 1/8; other values are ignored |
+| Footswitch TAP TARGET | **111** | **0–63** SELECTED, **64–127** GLOBAL |
 
 These overrides are not saved: they replace the pedal's
 GLOBAL SETTINGS → TAP TEMPO values until restart. The menu shows the value
 in use; editing a setting there replaces its MIDI override and saves it with
 the other settings. While following MIDI Clock, a new TAP NOTE applies at once.
 
-For a clock source, send CC 110 = 127, then MIDI Clock. Frost accepts clock
+For a clock source, send CC 108 = 127, then MIDI Clock. Frost accepts clock
 with or without an initial Start message. It measures 24 intervals per beat
 and updates effect rates when the measured beat changes by more than 2 ms.
 A gap over 500 ms resets the measurement. Clock follows **tempo**, not waveform
 phase; it does not restart LFO phase or synchronize delay tails sample by sample.
 Busy edits are deferred. A recalled patch follows the latest clock tempo
-after its load settles. Disable synchronization with CC 110 = 0.
+after its load settles. Disable synchronization with CC 108 = 0.
 
 ## Scenes
 
 A scene lets one button switch several effects together. Set its message to
-**CC**, channel **1**, **CC number 108**. The MIDI value describes which blocks
+**CC**, channel **1**, **CC number 106**. The MIDI value describes which blocks
 should be on. You do not need to enter binary numbers. Add the values
 for the blocks you want on: block 1 = 1, block 2 = 2, block 3 = 4,
 block 4 = 8, block 5 = 16, block 6 = 32. The other blocks of 1–6 turn off;
 blocks 7–9 keep their state.
 
 For example, to turn on only blocks **1, 3 and 6**, add **1 + 4 + 32 = 37**.
-Configure the button for **CC 108, value 37**. Blocks 2, 4 and 5 will turn off.
+Configure the button for **CC 106, value 37**. Blocks 2, 4 and 5 will turn off.
 
-| CC 108 value | Scene |
+| CC 106 value | Scene |
 |---|---|
 | 0 | Blocks 1–6 off |
 | 15 | Blocks 1–4 on, 5–6 off |
 | 47 | Blocks 1–4 and 6 on, block 5 off |
 | 63 | Every occupied block in positions 1–6 on |
 
-Blocks 7–9 have their own scene: **CC 109**, with block 7 = 1, block 8 = 2,
+Blocks 7–9 have their own scene: **CC 107**, with block 7 = 1, block 8 = 2,
 block 9 = 4 (values 0–7). It leaves blocks 1–6 as they are. To set all nine
-blocks, send CC 108 and CC 109 from the same button.
+blocks, send CC 106 and CC 107 from the same button.
 
-| CC 109 value | Scene |
+| CC 107 value | Scene |
 |---|---|
 | 0 | Blocks 7–9 off |
 | 5 | Blocks 7 and 9 on, block 8 off |

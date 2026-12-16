@@ -3,10 +3,10 @@
 // any effect, presets, raw MIDI), write it into the controller (it keeps the setup when plugged straight into the GP-5
 // by its USB HOST port), watch each press light its switch and, while both are on this computer, pass the presses on
 // to the GP-5.
-import { CHOC, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.18.7';
-import { loadCatalog, formatValue } from './live.js?v=1.18.7';
-import { Tour } from './tour.js?v=1.18.7';
-import { keepName } from './i18n.js?v=1.18.7';
+import { CHOC, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.18.8';
+import { loadCatalog, formatValue } from './live.js?v=1.18.8';
+import { Tour } from './tour.js?v=1.18.8';
+import { keepName } from './i18n.js?v=1.18.8';
 
 // Pairs offered on this page (p: footswitches p and p+1 together). The Chocolate Plus keeps A+B and C+D for itself (its
 // E and F keys, which change its group) and sends nothing for them, so only B+C reaches Frost.
@@ -20,7 +20,7 @@ const raw = m => m.type === 0 ? [STATUS[0] | (m.channel - 1), m.d1] : [STATUS[m.
 const QUICK_LABELS = { prev: 'Previous preset', next: 'Next preset', tap: 'Tap tempo', tuner: 'Tuner on/off', bypass: 'Bypass all on/off', block: 'Effect on/off', param: 'Change a control of an effect', scene: 'Scene (several effects at once)', preset: 'Load a preset', shortlong: 'Two functions: short and long press', custom: 'Custom: lists of commands' };
 const GESTURE_LABELS = { none: 'Nothing', prev: 'Previous preset', next: 'Next preset', tap: 'Tap tempo', tuner: 'Tuner', bypass: 'Bypass all', block: 'Effect on/off', ctl: 'CTL effects of the preset (on/off)', scene: 'Scene', param: 'Effect control', preset: 'Load a preset', midi: 'Other MIDI message' };
 const KIND_LABELS = { prev: 'Previous preset', next: 'Next preset', tap: 'Tap tempo', tuner: 'Tuner', bypass: 'Bypass all', block: 'Effect on/off', scene: 'Scene', param: 'Effect control', preset: 'Load a preset', midi: 'Other MIDI message' };
-const NEW_COMMAND = { prev: { on: true }, next: { on: true }, tap: { on: true }, tuner: { on: true }, bypass: { on: true }, block: { block: 1, on: true }, scene: { blocks: [1, 2, 3, 4, 5, 6] }, param: { block: 1, knob: 1, value: 127 }, preset: { preset: 1 }, midi: { channel: 1, type: 1, d1: 0, d2: 127 } };
+const NEW_COMMAND = { prev: {}, next: {}, tap: { on: true }, tuner: { on: true }, bypass: { on: true }, block: { block: 1, on: true }, scene: { blocks: [1, 2, 3, 4, 5, 6] }, param: { block: 1, knob: 1, value: 127 }, preset: { preset: 1 }, midi: { channel: 1, type: 1, d1: 0, d2: 127 } };
 // What each behaviour is called, and the names of its two lists (null: the controller does not use that list).
 const MODES = { [ALTERNATE]: ['Alternate: 1st press, 2nd press', '1st press', '2nd press'], [HOLD]: ['Press and release', 'On press', 'On release'],
   [SHORT_LONG]: ['Short press, long press', 'Short press', 'Long press'], [SINGLE]: ['The same at every press', 'Each press', null], [REPEAT]: ['Repeats while held', 'While held (repeats)', null] };
@@ -650,7 +650,7 @@ export class ControllerView {
     range.onchange = () => onchange(Number(range.value));
     box.append(range, out); return box;
   }
-  /** A scene reaches blocks 1-6 (CC 108) or blocks 7-9 (CC 109); the other group keeps its state. */
+  /** A scene reaches blocks 1-6 (CC 106) or blocks 7-9 (CC 107); the other group keeps its state. */
   sceneGroup(upper, onchange) { return select([['0', '1 to 6'], ['1', '7 to 9']], upper ? '1' : '0', v => onchange(v === '1')); }
   sceneBoxes(blocks, upper, onchange) {
     const box = el('span', 'ctlscene'), group = upper ? [7, 8, 9] : [1, 2, 3, 4, 5, 6];
@@ -686,7 +686,7 @@ export class ControllerView {
     const row = el('div', 'ctlcmd'), patch = p => set({ ...c, ...p });
     row.append(select(KINDS.map(k => [k, KIND_LABELS[k]]), c.kind, k => set({ kind: k, ...NEW_COMMAND[k] })));
     const onoff = () => select([['1', 'on'], ['0', 'off']], c.on ? '1' : '0', v => patch({ on: v === '1' }));
-    if ((c.kind === 'prev' || c.kind === 'next' || c.kind === 'tap') && c.on === false) row.append(el('span', 'ctlhint', '(value 0: Frost ignores it)'));
+    if (c.kind === 'tap' && c.on === false) row.append(el('span', 'ctlhint', '(value 0: Frost ignores it)'));
     if (c.kind === 'tuner' || c.kind === 'bypass') row.append(onoff());
     if (c.kind === 'block') row.append(this.blockSelect(c.block, v => patch({ block: v })), onoff());
     if (c.kind === 'scene') row.append(this.sceneBoxes(c.blocks, v => patch({ blocks: v })));
