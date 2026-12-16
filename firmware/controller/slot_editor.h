@@ -273,7 +273,8 @@ static void popup_tick(uint32_t now)
 /* Footswitch tap tempo, only with GLOBAL SETTINGS -> TAP TEMPO -> TAP TEMPO ON
  * (OFF by default: the footswitch then behaves exactly as before). On a "tempo
  * block" (a delay with a TIME/RATE in ms, or a modulation effect with a rate in
- * Hz; not the ring modulator) on the Chain/Stomp screen (32v):
+ * Hz; not the ring modulator; REVERSE's TIME, kept on the beat by halving or
+ * doubling into its 100..700 ms) on the Chain/Stomp screen (32v):
  *   a short press is a TAP (counted on release, timed at the press);
  *   a press-and-hold (FROST_TAP_HOLD_MS) switches the block on/off.
  * Each tap shows the TAP TEMPO overlay (BPM and ms) for 2.5 s; the tempo is the
@@ -293,6 +294,7 @@ static int tap_param(unsigned type)
 {
     const FrostControlEffect *e=frost_control_find(type);unsigned j,cat;
     if(!e || type==FROST_EMPTY || type==FROST_RINGMOD)return -1;
+    if(type==FROST_REVERSE)return 0;   /* TIME: each note comes back reversed on the beat */
     cat=frost_type_category(type);
     for(j=0;j<e->count;++j){
         const char *u=e->p[j].unit;
@@ -308,6 +310,8 @@ static void tap_apply(unsigned slot,unsigned beat,uint32_t now)
     int j=tap_param(editor.types[slot]),v;const Parameter *p;unsigned period=tap_period(beat);
     if(j<0 || !period)return;
     p=&frost_control_find(editor.types[slot])->p[j];
+    /* REVERSE: a note value that fits TIME (a slow beat's half, a fast beat's double) rather than a clamp off the beat */
+    if(editor.types[slot]==FROST_REVERSE){while(period>(unsigned)p->maximum)period/=2u;while(period<(unsigned)p->minimum)period*=2u;}
     v=p->unit[0]=='M'?(int)period:(int)((1000u*(unsigned)p->scale+period/2u)/period);
     if(v<p->minimum)v=p->minimum;if(v>p->maximum)v=p->maximum;
     if(editor_queue_parameter(&editor,slot,(unsigned)j,v)){changed=1;tap_beat[slot]=beat;tap_value[slot]=v;tap_phase[slot]=now;}

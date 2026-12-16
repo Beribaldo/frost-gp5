@@ -300,6 +300,8 @@ GLOBAL SETTINGS → TAP TEMPO → **TAP NOTE** (a quarter note by default, or a
 dotted eighth or an eighth). Modulation RATE/SPEED controls in Hz (for example
 TREM, H-TREM, VIBE, WARM, PHASE) run one cycle per that note. Each control is
 clamped to its supported range; a BBD delay cannot exceed its 300 ms maximum.
+The REVERSE reverb's TIME also follows the tap, halved until it fits its
+100–700 ms so it stays on the beat.
 Reverb decay, vibrato rise, envelope release and the ring modulator frequency
 are not tempo targets.
 
