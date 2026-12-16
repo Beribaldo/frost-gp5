@@ -6,8 +6,7 @@ harmonic must die out to exact zero after the note (no self-oscillation);
 2ND on a decaying A2 (110 Hz) and E4 (330 Hz) must put the harmonic's peak at
 220 / 660 Hz, SUB, 3RD and 5TH at 0.5, 3 and 5 x; DRY OFF must leave no dry
 guitar; ONSET must set how fast it swells. Host evidence only."""
-import ctypes as ct,math,os,struct,sys,unittest
-import numpy as np
+import cmath,ctypes as ct,math,os,struct,sys,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
@@ -15,14 +14,34 @@ from host import build
 FS=44100
 def guitar(f,secs=3.,a=.3,tau=2.,n_h=8):
     """A plucked-string stand-in: harmonics 1/h, decaying with time constant tau."""
-    t=np.arange(int(secs*FS))/FS
-    x=sum(np.sin(2*np.pi*f*h*t)/h for h in range(1,n_h+1))
-    x=a*x/np.max(np.abs(x[:2000]))*np.exp(-t/tau)
-    return [float(v) for v in x]
+    w=[2*math.pi*f*h/FS for h in range(1,n_h+1)]
+    x=[sum(math.sin(wh*i)/(h+1) for h,wh in enumerate(w)) for i in range(int(secs*FS))]
+    g=a/max(map(abs,x[:2000]));k=-1/(tau*FS)
+    return [g*v*math.exp(k*i) for i,v in enumerate(x)]
 def bits(x):return [struct.pack('<f',v) for v in x]
+def fft(x):
+    """Iterative radix-2 FFT of a list whose length is a power of two (standard library only)."""
+    n=len(x);j=0;x=list(x)
+    for i in range(1,n):
+        b=n>>1
+        while j&b:j^=b;b>>=1
+        j|=b
+        if i<j:x[i],x[j]=x[j],x[i]
+    m=2
+    while m<=n:
+        h=m//2;tw=[cmath.exp(-2j*math.pi*k/m) for k in range(h)]
+        for s in range(0,n,m):
+            for k in range(h):
+                u=x[s+k];v=x[s+k+h]*tw[k];x[s+k]=u+v;x[s+k+h]=u-v
+        m*=2
+    return x
+def spectrum(y,n=65536):
+    """Magnitudes of the Hann-windowed y, zero-padded to n points, and the bin width in Hz."""
+    L=len(y);w=[.5-.5*math.cos(2*math.pi*i/(L-1)) for i in range(L)]
+    X=fft([v*wi for v,wi in zip(y,w)]+[0.]*(n-L));return [abs(v) for v in X[:n//2+1]],FS/n
 def peak_hz(y,lo=40.,hi=4000.):
-    y=np.asarray(y)*np.hanning(len(y));s=np.abs(np.fft.rfft(y));f=np.fft.rfftfreq(len(y),1/FS)
-    m=(f>=lo)&(f<=hi);return f[m][np.argmax(s[m])]
+    s,df=spectrum(y);a,b=int(math.ceil(lo/df)),int(hi/df)
+    return df*max(range(a,b+1),key=s.__getitem__)
 class FreqoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -64,8 +83,7 @@ class FreqoutTests(unittest.TestCase):
         # no dry: within the first 2 ms (before any swell) the output is silent
         self.assertLess(max(map(abs,y[:88])),1e-3)
         # the 110 Hz fundamental is far below the 220 Hz harmonic
-        seg=np.asarray(y[FS//2:FS+FS//2])*np.hanning(FS);s=np.abs(np.fft.rfft(seg));f=np.fft.rfftfreq(FS,1/FS)
-        a110=s[np.argmin(abs(f-110))];a220=s[np.argmin(abs(f-220))]
+        s,df=spectrum(y[FS//2:FS+FS//2]);a110=s[round(110/df)];a220=s[round(220/df)]
         self.assertLess(a110,.1*a220)
         z=self.run_(x,[65.,0.,2.,0.],64)
         self.assertGreater(max(abs(a-b) for a,b in zip(z,x)),.05)   # DRY ON: guitar plus harmonic
