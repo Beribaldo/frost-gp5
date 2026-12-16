@@ -178,3 +178,45 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## NASTY effect (Airwindows PitchNasty)
+
+The NASTY effect (effects/nasty/) is adapted from Airwindows PitchNasty by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's loop, written at normal speed and read at the shifted speed, its seam handling (the jump to the sample at the write head and the slide back as the two signals agree), its whole-semitone loop length around middle C and its feedback; it runs mono in float on a 16-bit ring with a whole-sample loop, the feedback capped at 0.98, the division by a reciprocal estimate, and an output level on the whole output.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## ENSEMBLE effect (Airwindows ChorusEnsemble)
+
+The ENSEMBLE effect (effects/ensemble/) is adapted from Airwindows ChorusEnsemble by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's four voices at one to four times the base delay swept a radian apart, their 3-point read with its curvature term, the air stage and the dry/wet mix; it runs mono in float on a 16-bit ring, with the base delay limited to 400 samples and the four sines taken from one rotating sine and cosine pair.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## FLUTTER effect (Airwindows Flutter2)
+
+The FLUTTER effect (effects/flutter/) is adapted from Airwindows Flutter2 by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's sine-swept delay, its depth and speed curves, the new random share of the speed each cycle and the dry/wet mix; it runs mono in float on a 16-bit ring, with a polynomial sine and its own random generator.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.

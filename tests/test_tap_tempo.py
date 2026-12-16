@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 from host import build
 import settings_nav
-DIGI,TREM,GREEN=17,27,9
+DIGI,TREM,GREEN,REVERSE=17,27,9,71
 CHAIN,TUNER=0,14
 YELLOW=0x01000000|32|(26<<8)
 BLUE=0x01000000|5|(20<<8)|(32<<16)
@@ -75,6 +75,29 @@ class TapTempoTests(unittest.TestCase):
         self.settle(20);self.assertEqual(c.ge_value(4,2),400);self.assertEqual(c.ge_value(2,0),250)       # GLOBAL: both, 2.50 Hz
         self.put(4,GREEN);c.ge_foot_edge(1,300);c.ge_advance(800);c.ge_tick_draw()
         self.assertEqual(c.ge_tap_mode(),0);self.assertEqual(c.ge_view(),TUNER)                         # non-tempo block selected: usual footswitch
+    def test_reverse_reverb_time_follows_the_tap_on_the_beat(self):
+        """REVERSE is a tempo block: a tap sets TIME to the tap note; a beat too slow for its
+        100..700 ms is halved (still on the beat) instead of clamped; a hold switches it."""
+        c=self.c;self.put(4,REVERSE);on=c.ge_enabled(4);before=c.ge_value(4,0)
+        self.press(500);self.settle(5)
+        self.assertEqual(c.ge_tap_mode(),1);self.assertEqual(c.ge_view(),CHAIN)
+        self.assertEqual(c.ge_value(4,0),before)                                         # one tap: no tempo yet
+        for _ in range(3):self.press(500)
+        self.settle(20);self.assertEqual(c.ge_value(4,0),500)                            # a quarter at 120 BPM
+        self.assertEqual(c.ge_enabled(4),on)                                             # taps do not switch it
+        c.ge_tap_note(1);self.press(500);self.settle(20);self.assertEqual(c.ge_value(4,0),375)   # dotted eighth
+        c.ge_tap_note(0);c.ge_advance(2600);c.ge_tick_draw();self.last=None
+        for _ in range(4):self.press(1000)
+        self.settle(20);self.assertEqual(c.ge_value(4,0),500)                            # 60 BPM: 1000 ms halved to an eighth
+        c.ge_tap_note(2);c.ge_advance(2600);c.ge_tick_draw();self.last=None
+        for _ in range(4):self.press(200)
+        self.settle(20);self.assertEqual(c.ge_value(4,0),100)                            # 300 BPM eighths: 100 ms, the shortest TIME
+        c.ge_advance(2600);c.ge_tick_draw();self.hold();self.settle(20)
+        self.assertEqual(c.ge_enabled(4),1-on);self.assertEqual(c.ge_view(),CHAIN)      # hold = on/off, never the tuner
+    def test_global_tap_sets_reverse_with_the_modulation(self):
+        c=self.c;self.put(2,TREM);self.put(4,REVERSE);c.ge_tap_target(1)
+        for _ in range(4):self.press(400)
+        self.settle(20);self.assertEqual(c.ge_value(4,0),400);self.assertEqual(c.ge_value(2,0),250)
     def test_non_tempo_block_hold_still_opens_the_tuner(self):
         c=self.c;self.put(4,GREEN);c.ge_foot_edge(1,300);c.ge_advance(800);c.ge_tick_draw()
         self.assertEqual(c.ge_tap_mode(),0);self.assertEqual(c.ge_view(),TUNER)

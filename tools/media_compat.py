@@ -41,6 +41,10 @@ def apply(stage,source):
         if name=='usb_midi.c':
             s=replace(s,'"OpenGP5", "OpenGP5", USB_SERIAL, 0, "OpenGP5 MIDI"',
                       '"Frost", "GP-5 Open FW", "F144", 0, "Frost MIDI"')
+        if name=='bt/ble.c':
+            # The GATT Device Name (0x2A00) said "OpenGP5" while the advertising says "Frost": phones and computers
+            # keep the GATT name after the first connection, so the pedal showed up as OpenGP5 from then on.
+            s=replace(s,'static const char dev_name[] = "OpenGP5";','static const char dev_name[] = "Frost";')
         if name=='bt/gp5_bt.c':
             s=replace(s,"0x08, 0x09, 'O', 'p', 'e', 'n', 'G', 'P', '5'", "0x06, 0x09, 'F', 'r', 'o', 's', 't'")
             s=s.replace('advertising as OpenGP5','advertising as Frost')
@@ -66,7 +70,10 @@ static void system_on(void)''')
             s=replace(s,'BIT_SET(0x40021070u, 0x3FFu, (TRIM & 0x1Fu) | ((TRIM & 0x1Fu) << 5));',
                 'frost_bt_pick_trim();\n    BIT_SET(0x40021070u, 0x3FFu, (frost_bt_trim & 0x1Fu) | ((frost_bt_trim & 0x1Fu) << 5));')
             s=replace(s,'struct ble_cfg ble_cfg = { 100, 0 };',
-                'struct ble_cfg ble_cfg = { 100, 0 };\nstatic void frost_ble_ask_interval(uint32_t now);   /* media_bluetooth.inc */\nextern uint8_t frost_ble_upd_result;')
+                'struct ble_cfg ble_cfg = { 100, 0 };\nstatic void frost_ble_ask_interval(uint32_t now);   /* media_bluetooth.inc */\nstatic void frost_ble_conn_fresh(void);   /* media_bluetooth.inc */\nextern uint8_t frost_ble_upd_result;')
+            # A new connection starts with clean BLE-MIDI parser state (media_bluetooth.inc says why).
+            s=replace(s,'    tx_reset();\n    ble.state = BLE_CONNECTED; ble.connects++;',
+                '    tx_reset();\n    frost_ble_conn_fresh();\n    ble.state = BLE_CONNECTED; ble.connects++;')
             s=replace(s,'int ble_start(const uint8_t addr[6]',
                 'static unsigned frost_ble_ready;\nint ble_start(const uint8_t addr[6]')
             # Initialize RF before audio starts, but wait for saved settings

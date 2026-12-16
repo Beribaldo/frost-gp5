@@ -287,7 +287,19 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * estimated cycles, at RAT's 36,789 measured cycles for 10,289, rounded up (placeholders were 16,000). */
      13800,
      18600,
-     12800
+     12800,
+     /* 105 NASTY, 106 ENSEMBLE, 107 FLUTTER: NOT measured (no emulator or pedal here). Static count of the
+      * Cortex-M4 -O2 sample loop (no division, no call): about 137, 278 and 170 instructions with every
+      * branch, times 64 samples at 4 cycles each (above RAT's 3.6), rounded up. Measure with
+      * tools/block_arm_bench.py and on the pedal before trusting them. */
+     36000,
+     72000,
+     44000,
+     /* 108 FORMANT: NOT measured (no emulator or pedal here). Static count of the Cortex-M4 -O2 loop (clang,
+      * thumbv7em): about 140 instructions a sample plus the 16-sample formant refresh (about 350, so 22 a sample);
+      * FILTRAMP's loop counted the same way gives 55, against its emulator 3,473 a block. 162 x 64 x 4 cycles,
+      * rounded up. Measure with tools/block_arm_bench.py (FORMANT keys) and on the pedal before trusting it. */
+     42000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
@@ -328,6 +340,8 @@ static const uint32_t frost_load_fcm_quality[2] FROST_XDATA={78000,40600};
  * 11,314, HQ 11,570 (STEREO 14,200) against TAPE's 8,266 = 28,200 cycles, so HQ 28,200 x 1.400
  * = 39,500, rounded up. */
 static const uint32_t frost_load_shimmer_quality[2] FROST_XDATA={41800,41900};
+/* SHIMMER CLOUD ON (parameter 7) skips the octave (its grains and filters) and runs only the octave's four
+ * diffusers on the tank output: no more work than CLOUD OFF, so it keeps the QUALITY cost (NOT pedal-measured). */
 /* REVERB (type 8) by QUALITY 0 = STD (half-rate FDN), 1 = HQ (full-rate
  * FDN, the flat table value). Emulator (tools/reverb_arm_bench.py, Unicorn
  * Cortex-M4, settled 64-sample blocks): STD max 22,565 vs HQ max 37,793

@@ -303,6 +303,11 @@ API void ge_tick_draw(void){(void)fw_draw(0,0);}
 /* Stage 2c tuner */
 API int ge_tuner(unsigned field)
 {int v[]={(int)tuner_client.have,tuner_client.note,(int)(tuner_client.cents*100.0f),(int)frost_tuner.active,(int)globals.tuner_ref,(int)(tuner_client.freq*100.0f),(int)tuner_client.dsp_active};return field<7?v[field]:0;}
+/* Tuner exit (test_tuner_exit.py): nonzero words left in the delay ring the tuner borrows, and whether a block
+ * without a workspace (its whole state in the slot) is exactly as its reset leaves it. */
+API unsigned ge_ring_words(void){const uint32_t *w=(const uint32_t *)(const void *)frost_delay_workspace.line.pcm;unsigned i,n=0;for(i=0;i<(unsigned)(sizeof(frost_delay_workspace.line)/4u);++i)n+=w[i]!=0u;return n;}
+API int ge_state_fresh(unsigned slot)
+{FrostInstance copy=frost_chain.slots[slot];if(frost_type_workspace(copy.type)!=FROST_WORKSPACE_NONE)return -1;frost_instance_reset_history(&copy);return memcmp(&copy.state,&frost_chain.slots[slot].state,sizeof copy.state)==0;}
 API unsigned ge_out_peak(unsigned blocks){int32_t x[64]={0},l[64],r[64];unsigned k,pk=0;while(blocks--){fw_process(x,l,r);for(k=0;k<64;++k){unsigned a=(unsigned)(l[k]<0?-l[k]:l[k]);if(a>pk)pk=a;}}return pk;}
 
 API unsigned ge_set_order(void){return set_order;}
@@ -368,3 +373,33 @@ API unsigned ge_plant_amp(unsigned index,const char *label)
 {char name[8];store_group_name(name,'a','m','p',index/FROST_AMP_SLOTS);
  return plant_record(name,FROST_FCM_FIRM,FROST_AMP_SLOTS,FROST_FCM_RECORD_BYTES,index%FROST_AMP_SLOTS,label);}
 API unsigned ge_ir_cab(unsigned slot){return ir_cabs[slot];}
+#ifdef FROST_LINE_TEST
+/* Line builds (tests/line_editor_host.c): a triangle wave into the real input path, peak of what
+ * leaves the pedal (both sides, full scale 1.0). master=0: the chain's float output (wet plus
+ * stereo side, before the master stage); master=1: the PCM after the master stage at unity. */
+static float ge_wave_phase;
+API float ge_play(unsigned blocks,float amp,float hz,unsigned master)
+{
+    int32_t x[64],l[64],r[64];uint32_t ol[64],or_[64];unsigned k;float pk=0.0f;
+    while(blocks--){
+        for(k=0;k<64u;++k){ge_wave_phase+=hz*(1.0f/44100.0f);if(ge_wave_phase>=1.0f)ge_wave_phase-=1.0f;
+            x[k]=(int32_t)(amp*2147483520.0f*(ge_wave_phase<0.5f?4.0f*ge_wave_phase-1.0f:3.0f-4.0f*ge_wave_phase));}
+        fw_process(x,l,r);
+        if(master){
+            fw_output_block(l,r,ol,or_,65536u);
+            for(k=0;k<64u;++k){float a=(float)(int32_t)ol[k]*(1.0f/2147483648.0f),b=(float)(int32_t)or_[k]*(1.0f/2147483648.0f);
+                a=a<0.0f?-a:a;b=b<0.0f?-b:b;if(a>pk)pk=a;if(b>pk)pk=b;}
+        }else for(k=0;k<64u;++k){float a=frost_output_unpack(l[k]),b=frost_output_unpack(r[k]);a=a<0.0f?-a:a;b=b<0.0f?-b:b;
+            if(!(a<=1e9f))a=1e9f;if(!(b<=1e9f))b=1e9f;if(a>pk)pk=a;if(b>pk)pk=b;}
+    }
+    return pk;
+}
+API unsigned ge_line_flags(void){return line_output.flags;}
+API unsigned ge_line_gain(void){return line_output.gain;}
+#endif
+/* The tag the chain screen draws on a block (chain_view.h chain_slot_tag), from the editor's chain as render() shows it. */
+API const char *ge_chain_tag(unsigned slot)
+{
+    FrostChainShow v;v.types=editor.types;v.enabled=editor.desired_enabled;v.order=editor.order;v.count=FROST_SLOT_COUNT;
+    v.selected=selected;v.head=0;v.preset=0;v.dsp=0;v.only=0;return chain_slot_tag(&v,slot);
+}

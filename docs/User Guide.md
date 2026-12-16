@@ -141,8 +141,8 @@ Turn it on in GLOBAL SETTINGS → TAP TEMPO → **TAP TEMPO**. That menu also ho
 TAP NOTE, TAP TARGET and TEMPO LIGHT (see [section 8](#8-global-settings-and-tuner)).
 
 Tempo effects are the delays (DIGI, BBD, DELAY, TAPE, PING, DUALECHO: a tap sets its TIME A only) and the modulation
-effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE, SLICER). With
-one of them selected on the Chain or Stomp screen:
+effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE, SLICER), and
+the REVERSE reverb (a tap sets its TIME). With one of them selected on the Chain or Stomp screen:
 
 - **Tap** the footswitch on the beat. The first tap opens the full-screen
   **TAP TEMPO** display with the effect's current tempo in BPM and time in ms; from the second
@@ -299,6 +299,14 @@ it crossfades half as often: a steadier, cleaner octave with fewer seams, for ba
 DSP than STD (about 2% more). Changing
 it clears the reverb (about 23 ms of silence in the tail), and an HQ change that would not
 fit the chain is refused like a costlier SPACE MODE.
+**CLOUD** OFF (default) or ON: ON turns the octave off and makes the reverb a cloud: the
+tank's movement goes deeper and its output is diffused once more, so the echoes blur into
+a soft, slowly drifting wash with no pitch climbing. With CLOUD on, **SHIMMER** sets how
+far the cloud drifts (0 = a gentle movement, 100 = a deep, chorus-like swirl). Presets
+saved before CLOUD existed load with CLOUD OFF and sound exactly as before. Changing it
+clears the reverb like QUALITY (about 23 ms of silence in the tail). The lists show it as
+SHIM CLOUD, the website as SHIMMER CLOUD REVERB; its short name (presets, MIDI) is still
+SHIMMER.
 
 ### Freeze
 
@@ -323,7 +331,7 @@ the CHAIN or STOMP screen:
 | FOOT | Footswitch |
 |---|---|
 | BYPASS | The usual tap: switches FREEZE on and off (a hold opens the tuner or goes back, as DISPLAY → HOLD sets) |
-| LATCH (default) | A tap sets HOLD to ON, the next tap sets it to OFF. A hold still does what DISPLAY → HOLD sets |
+| LATCH (default) | A press sets HOLD to ON, the next press sets it to OFF, however long you hold it. The footswitch does not open the tuner or go back |
 | MOMENT | HOLD is ON while you keep the footswitch down and OFF when you let go (the hold does nothing else) |
 
 With LATCH or MOMENT, freezing a FREEZE that is switched off also switches it
@@ -338,7 +346,10 @@ SHIMMER.
 ON and leave the guitar untouched while it is OFF. **FOOT** works as on
 FREEZE, with **MOMENT** as the default: select the block and keep the
 footswitch down to hear the effect, let go to come back. LATCH makes one tap
-start it and the next one stop it; BYPASS is the usual on/off tap. A preset
+start it and the next one stop it, however long you keep it down; BYPASS is
+the usual on/off tap. With LATCH or MOMENT the footswitch never opens the
+tuner or goes back while this block is selected: select another block, or use
+MIDI, to tune. A preset
 saved with HOLD ON loads idle until HOLD goes OFF and ON again.
 
 **STUTTER** cuts the signal in a rhythm. **RATE** goes from 2 to 32 cuts a
@@ -375,6 +386,26 @@ that keeps growing while held. **TIME** is the loop length (20 to 90 ms),
 rings out after you let go. It uses the delay memory, so it cannot share a
 chain with a delay, TAPE STOP or another effect that uses it.
 
+**FORMANT** (VOWEL FILTER) makes the guitar talk: three resonant filters at
+the formants of a sung vowel. **VOWEL** and **TARGET** pick two vowels on the
+same scale (A at 0, E at 25, I at 50, O at 75, U at 100, and every point in
+between is a blend), and while HOLD is ON the sound glides from VOWEL to
+TARGET in **GLIDE** ms (10 to 2000), then back when you let go. **RES** sets
+how sharp the vowels are, **SHIFT** moves every formant up or down by up to
+an octave (a smaller or larger mouth), **MIX** 100 is only the vowel and
+**LEVEL** 50 is unity. **MODE** chooses how it plays:
+
+| MODE | What it does |
+|---|---|
+| MORPH (default) | Always on: you hear VOWEL, and holding glides to TARGET |
+| ENGAGE | The guitar is untouched until you hold; then the vowel fades in and glides to TARGET, and fades out when you let go |
+| TOUCH | Picking harder moves toward TARGET, like an envelope filter; holding goes all the way to TARGET |
+
+FOOT works as on the other momentary effects (MOMENT by default, LATCH or
+BYPASS). A tone that is mostly its fundamental, like a neck pickup played
+clean, sounds a little quieter through it, since no vowel has a formant that
+low; raise LEVEL or lower MIX. It needs no delay or modulation memory.
+
 ### Reverse
 
 **REVERSE** (REVERB) is a reverse reverb, the dream-pop and shoegaze sound:
@@ -385,7 +416,10 @@ end, a true reverse sound; at 0 it stays at one level and then cuts off (a
 gated reverb). **MIX** is the balance between the guitar and the wash (100 =
 wash only) and **TONE** how bright the wash is. Turning TIME while you play
 bends the wash rather than clicking. It has no feedback, so it never rings on
-past TIME. **QUALITY** STD (the default) is a little darker and costs about
+past TIME. TIME follows tap tempo like a delay (footswitch, MIDI tap or MIDI Clock, the
+website's tempo): it takes one TAP NOTE, and a beat too slow for 700 ms is halved
+(at 60 BPM a quarter of 1,000 ms becomes an eighth, 500 ms), so the wash stays on the beat.
+Saved presets keep their TIME until you tap. **QUALITY** STD (the default) is a little darker and costs about
 60% of TAPE's DSP; HQ is denser and brighter and costs about 1.15 TAPE.
 Switching QUALITY clears the wash (23 ms of dry guitar). It uses the delay
 memory, so it cannot share a chain with a delay, SHIMMER or FREEZE. It starts
@@ -613,6 +647,32 @@ memory, so it takes the chain's one delay place.
   is the one setting that still sounds like a tremolo there).
 - As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
 
+### Nasty pitch, chorus ensemble and tape flutter
+
+**NASTY** (PITCH) is adapted from Airwindows PitchNasty: a pitch shifter
+that sounds like an old sampler, seams and all. **INTERVAL** moves the note
+-12 to +12 semitones (7 is a fifth up, 12 an octave), **BEND** adds a smooth
++/-12 on top (100 = an octave up), so an expression pedal on BEND makes it a
+whammy. **GRIND** is the length of the loop it reads: low values are smoother
+but slightly late, high values buzz. **FEEDBACK** sends the shifted sound
+back in, so it climbs (or falls) again with each pass. **MIX** 50 is half
+guitar, half shifted; **LEVEL** 50 is unity. Single notes track best.
+
+**ENSEMBLE** (MODULATION) is adapted from Airwindows ChorusEnsemble: four
+chorus voices instead of one, at one, two, three and four times a base
+delay, for a thick, string-machine chorus. **SPEED** 50 is about 0.9 Hz,
+100 about 7 Hz; **DEPTH** spreads the voices; **MIX** 0 is dry, 100 only
+the voices.
+
+**FLUTTER** (MODULATION) is adapted from Airwindows Flutter2: the wobble of
+a worn tape on its own, with no echo or reverb. **FLUTTER** is how far it
+wobbles, **SPEED** the fastest it goes (each cycle picks a new, slower or
+faster, rate at random, so it never sounds like a steady vibrato) and
+**MIX** 100 is only the wobbled guitar.
+
+All three use one of the modulation memories, so they can share a chain with
+a delay or a reverb.
+
 ### Slicer
 
 **SLICER** (MODULATION) cuts the guitar in a rhythm. PATTERN picks which
@@ -666,9 +726,31 @@ On the pedal:
 - **WIDTH** works with OUTPUT MODE **STEREO**: at 100, A is on the left and B on the right.
 - SPLIT off plays path A alone. Both amps use DSP all the time.
 - A drive before amp A is not heard in amp B: add another one after SPLIT.
-- To share a cabinet, delay or reverb, put a **RAINSEL** after amp B, with DRY and
-  WET at 100, and the shared blocks after it:
-  **US-DLX → SPLIT → CHIME → RAINSEL → IR → REVERB**.
+- To share a cabinet, delay or reverb, join the two paths again (below).
+
+#### Join the two paths again
+
+The first **RAINSEL** after a SPLIT is its join: there path A and path B meet,
+and every block after it plays on both, as one chain again.
+
+**US-DLX → SPLIT → CHIME → RAINSEL → IR → DELAY → REVERB**
+
+1. Put the RAINSEL right after the last block of path B. On the pedal it is
+   **RAIN / JOIN** in UTILITY / CAB; in the website search, type *join*.
+2. Chosen after a SPLIT, on the pedal or in the website, it starts with **DRY**
+   and **WET** at 100, so both amps keep the levels set on SPLIT. The chain
+   screen shows it as **A+B**, the website as **Join A+B**.
+3. Add the shared blocks after it: one cabinet, the delay and the reverb for both amps.
+
+- **DRY** is the level of path A and **WET** the level of path B (100 = as SPLIT
+  leaves them).
+- Leave the join ON. Switched OFF it plays path A alone, as SPLIT OFF does.
+- One cabinet after the join saves a block and DSP against one cabinet on each path.
+- WIDTH (STEREO) keeps A on the left and B on the right only when the blocks after
+  the join are delays, reverbs or modulation; anything else plays both in the middle.
+- A RAINSEL chosen before the SPLIT, or a second one after the join, is a plain
+  RAINSEL (a blend with the clean guitar), with its own 50 / 50.
+- A preset saved with a RAINSEL after a SPLIT already worked this way and sounds the same.
 
 ### Read the DSP meter
 
@@ -1031,6 +1113,11 @@ footswitch on a home screen. Holding never switches the selected block: bypass
 happens only when a short tap is released. Tap the
 footswitch to exit. In the tuner, press PARA to unlock reference adjustment,
 turn to choose 425–450 Hz, and press to lock again; the usual reference is 440 Hz.
+The output is silent while you tune. When you close the tuner, the effects start
+again from silence (delay and reverb tails do not come back) and the sound fades
+in over about a third of a second. On FREEZE or a momentary effect with FOOT set
+to LATCH or MOMENT, the footswitch plays the effect instead: select another
+block to open the tuner.
 
 ### MIDI performance control
 
@@ -1074,6 +1161,7 @@ not a firmware image.
 | DSP LIMIT | The chain would overload the audio processor; replace a heavy effect (see section 3) |
 | The computer sees no GP-5 audio device | The release includes USB audio. Check the installed version, USB data cable and computer audio-device settings |
 | A phone cannot find the GP-5 over Bluetooth | Set SYSTEM → BLUETOOTH to ON and connect through a BLE MIDI client to Frost; ordinary Bluetooth audio pairing is not supported |
+| The phone or computer lists the pedal as **OpenGP5** | Earlier images gave that name after connecting and the device kept it. Remove (forget) the pedal in its Bluetooth settings or MIDI app and connect again: it shows as **Frost** |
 
 This is the initial preview firmware. Not every hardware setup and heavy chain has been
 qualified. Report firmware version, OS/browser, guitar/pickups, audio

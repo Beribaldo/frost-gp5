@@ -55,3 +55,15 @@ static void frost_ble_ask_interval(uint32_t now)
     l2cap_send(5, req, sizeof req);
     frost_ble_upd_conn = ble.connects; frost_ble_upd_asked++;
 }
+
+/* A new connection starts with clean BLE-MIDI parser state. conn_start (ble.c) kept the last connection's
+ * half-filled reply notification (ox/oxn: the link dropped between two parts of a reply, which the main loop
+ * writes 16 events at a time) and a SysEx or channel message half collected (in_sx/sxn, ch_n/ch_status). The
+ * first reply on the next connection then went out with the old bytes in front of its F0, so the editor lost
+ * it and waited for its time-out. Events already queued for the main loop stay; the CCCD stays as it was too
+ * (every central writes it again on connecting; resetting it is a change to try on the pedal first).
+ * BLE interrupt, from conn_start, before the connection's first event. */
+static void frost_ble_conn_fresh(void)
+{
+    oxn = 0; sxn = in_sx = 0; ch_n = ch_status = 0;
+}

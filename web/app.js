@@ -1,27 +1,33 @@
 // Frost web: connection, navigation, live editor, AMP models, cabinets, presets, firmware.
 // Device protocols live in pedal.js / store.js / live.js / firmware.js; this file is the page glue.
-import { MidiPedal, PedalFiles, checkRecord, recordLabel } from './pedal.js?v=1.17.1';
-import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.17.1';
-import { convertIr, readWav, irWav } from './ir.js?v=1.17.1';
-import { LiveView, loadCatalog, formatValue } from './live.js?v=1.17.1';
-import { chainColor } from './color.js?v=1.17.1';
-import { niceName, gearKind } from './gear.js?v=1.17.1';
-import { initFirmware, isBusy } from './firmware.js?v=1.17.1';
-import { SetlistView } from './setlist_view.js?v=1.17.1';
-import { SetlistStore } from './setlist.js?v=1.17.1';
-import { simulatedPedal } from './sim.js?v=1.17.1';
-import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.17.1';
-import { storedValuesToHuman } from './stored_units.js?v=1.17.1';
-import { libraryRoute, fileKind, matchingSlots, useLibraryFile } from './model_library.js?v=1.17.1';
-import { startI18n, keepName, translate } from './i18n.js?v=1.17.1';
-import { startSkins } from './skin.js?v=1.17.1';
-import { startPoster } from './poster.js?v=1.17.1';
-import { ControllerView } from './controller_view.js?v=1.17.1';
-import { LooperView } from './looper_view.js?v=1.17.1';
-import { detectFrost } from './onboarding.js?v=1.17.1';
-import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.17.1';
+import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.7';
+import { BlePedal } from './ble.js?v=1.18.7';
+import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.7';
+import { convertIr, readWav, irWav } from './ir.js?v=1.18.7';
+import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.7';
+import { chainColor } from './color.js?v=1.18.7';
+import { niceName, gearKind } from './gear.js?v=1.18.7';
+import { initFirmware, isBusy } from './firmware.js?v=1.18.7';
+import { SetlistView } from './setlist_view.js?v=1.18.7';
+import { SetlistStore } from './setlist.js?v=1.18.7';
+import { simulatedPedal } from './sim.js?v=1.18.7';
+import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.7';
+import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.7';
+import { storedValuesToHuman } from './stored_units.js?v=1.18.7';
+import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.7';
+import { startI18n, keepName, translate } from './i18n.js?v=1.18.7';
+import { startSkins } from './skin.js?v=1.18.7';
+import { startPoster } from './poster.js?v=1.18.7';
+import { ControllerView } from './controller_view.js?v=1.18.7';
+import { LooperView } from './looper_view.js?v=1.18.7';
+import { TunerPedal } from './tuner_view.js?v=1.18.7';
+import { MetronomeView } from './metronome_view.js?v=1.18.7';
+import { UsageView } from './usage_view.js?v=1.18.7';
+import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.7';
+import { detectFrost } from './onboarding.js?v=1.18.7';
+import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.7';
 
-export const VERSION = '1.17.1';
+export const VERSION = '1.18.7';
 const $ = id => document.getElementById(id);
 const pad2 = i => String(i).padStart(2, '0');
 const state = {
@@ -48,6 +54,7 @@ function status(kind, text, ready = false) { const el = $('status'); el.dataset.
 function showStatus() {
   studioDevice();
   dispatchEvent(new Event('frost:status'));   // pages that follow the connection (the Controller's light picker)
+  if (state.mode === 'frost' && state.reconnecting) return status('busy', 'Bluetooth dropped · reconnecting…');
   if (state.op) return status('busy', state.op === 'firmware' ? 'Installing firmware…' : state.op + '…');
   if (state.mode === 'connecting') return status('busy', 'Connecting…');
   if (state.mode === 'frost') return status('ok', 'Connected · Frost');
@@ -112,7 +119,8 @@ function ask(title, text, ok = 'OK', { danger = false, input = null, selects = n
 }
 
 // ---------- navigation ----------
-const TITLES = { live: 'EDITOR', models: 'NAMS & IRS', presets: 'PRESETS', setlists: 'SETLISTS', controller: 'CONTROLLER', looper: 'LOOPER', firmware: 'FIRMWARE', about: 'ABOUT & CREDITS' };
+const TITLES = { live: 'EDITOR', models: 'NAMS & IRS', presets: 'PRESETS', setlists: 'SETLISTS', controller: 'CONTROLLER', looper: 'LOOPER', metronome: 'DRUMS', firmware: 'FIRMWARE', about: 'ABOUT & CREDITS' };
+let tunerPedal = null;   // the tuner pedal of the Editor's board (made below, before the board)
 let libraryKind = 'amps';
 function show(view, focus = false) {
   const route = libraryRoute(view); view = route.view;
@@ -126,6 +134,7 @@ function show(view, focus = false) {
     endCompare(true);
   }
   if (route.kind) libraryKind = route.kind;
+  if (view !== 'live') tunerPedal?.stop();   // the tuner listens only while the Editor is shown (the Looper keeps playing elsewhere)
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== 'view-' + view;
   for (const a of document.querySelectorAll('[data-view]')) { const on = a.dataset.view === view; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   for (const kind of ['amps', 'cabs']) {
@@ -140,7 +149,12 @@ addEventListener('hashchange', () => { show(location.hash.slice(1), true); scrol
 show(location.hash.slice(1));
 
 // ---------- connection ----------
+tunerPedal = new TunerPedal({ toast: (text, kind) => toast(text, kind), changed: () => { paintTuner(); live.redraw(); } });
+const paintTuner = () => $('tuner-toggle').setAttribute('aria-pressed', String(tunerPedal.shown));
+$('tuner-toggle').onclick = () => tunerPedal.toggle();
+paintTuner();
 const live = new LiveView($('chain-strip'), $('inspector'), {
+  tuner: tunerPedal,
   models: () => state.models,
   cabs: () => state.cabs,
   addFile: (kind, slot) => openImport(kind, slot),
@@ -151,16 +165,18 @@ const live = new LiveView($('chain-strip'), $('inspector'), {
   changed: () => { if (!state.op) refreshCurrent(); },   // the chain changed (maybe a preset switched on the pedal)
   confirm: (title, text) => ask(title, text, 'Remove', { danger: true }),
   lost: () => lost(),
+  effects: () => { lib.seen = null; renderPresets(); },   // this pedal has the other GAIN and filters (gain_filters.js): show its presets with them
 });
 live.addEventListener('history', () => renderEditTools());
 function renderDirty() {
   const p = $('edit-state'), shown = state.mode === 'frost' || state.mode === 'demo', cmp = !!state.compare;
   p.hidden = !shown || cmp;
-  p.className = 'presetstate ' + (state.dirty ? 'dirty' : 'clean');
+  p.className = 'presetstate sr-only ' + (state.dirty ? 'dirty' : 'clean');
   p.textContent = state.dirty ? 'Unsaved changes' : 'No unsaved changes';
   $('compare-banner').hidden = !(shown && cmp);
   $('demo-badge').hidden = state.mode !== 'demo';
   $('preset-dirty').hidden = !(shown && state.dirty);
+  const dot = $('live-dirty-dot'); if (dot) { dot.hidden = !shown || cmp; dot.classList.toggle('dirty', state.dirty); dot.title = state.dirty ? 'Unsaved changes' : 'All changes saved'; }
   $('view-live').classList.toggle('comparing', cmp);
   renderEditTools();
 }
@@ -199,6 +215,13 @@ const looper = new LooperView($('looper'), {
   controllerReady: () => !!controller?.records,
   feet: () => controller?.feet() || null,
 });
+const metronome = new MetronomeView($('metronome'), { toast: (text, kind) => toast(text, kind) });
+// The one global tempo, tapped to the pedal when the "Send to pedal" option is on: on the pedal's own
+// already-open MIDI output (the same one the editor and controller use, never a second connection), and
+// only while a real pedal is connected -- in the demo (or with nothing connected) getOutput() is null and
+// nothing is sent. attachPedalTapSender debounces each change ~400 ms and sends two CC 85 taps spaced
+// exactly 60000/BPM ms; see web/tempo.js.
+attachPedalTapSender(tempo, () => state.mode === 'frost' ? state.pedal?.out : null);
 controller = new ControllerView($('controller'), {
   loop: { mode: () => looper.mode, running: () => looper.running, toggle: () => looper.toggleMode(), press: sw => looper.press(sw), release: sw => looper.release(sw), foot: (sw, down) => looper.foot(sw, down) },
   presets: () => state.presets,
@@ -221,17 +244,18 @@ const diagnosticHooks = {
   looper: () => ({ mode: looper.mode, running: looper.running, drums: !!looper.state?.drumMode, audio: !!looper.ctx }),
 };
 for (const id of ['diag-open', 'diag-open-controller']) { const b = $(id); if (b) b.onclick = () => openDiagnostic(diagnosticHooks, toast); }
-async function connect() {
+async function connect(link) {
+  const ble = link === 'ble';   // anything else (a click event, nothing) is USB
   if (state.checking || state.mode === 'connecting') return;
   if (state.op || isBusy()) { toast('Wait until the running operation finishes.', 'bad'); return; }
   disconnect(); notice(''); state.mode = 'connecting'; showStatus(); updateButtons();
   try {
-    const pedal = await MidiPedal.connect(), files = new PedalFiles(p => pedal.ask(p));
+    const pedal = await (ble ? BlePedal : MidiPedal).connect(), files = new PedalFiles(p => pedal.ask(p));
     const who = await files.who();
     if (!who || who.firmware !== 'frost') {
       pedal.close(); state.mode = 'off';
       status('error', who ? 'Frost not installed' : 'Frost not detected');
-      notice(who
+      notice(!who && ble ? 'The pedal did not answer over Bluetooth. Check that it runs Frost with SYSTEM > BLUETOOTH on, close other apps connected to it, then try again.' : who
         ? 'This pedal is not running Frost. Open Firmware to install it, then return here to connect the editor. Nothing is installed until you confirm.'
         : 'The pedal did not answer the Frost editor. Still using Valeton stock firmware? Open Firmware to install Frost first. If Frost is already installed, check power and USB, close other pedal editors, then reconnect.',
         { firmware: true, title: who ? 'Install Frost to use the editor' : 'Need help connecting?' });
@@ -239,6 +263,10 @@ async function connect() {
       return;
     }
     pedal.onlost = () => lost();
+    // Bluetooth: a link that drops by itself is opened again (ble.js); meanwhile the requests wait and are retried.
+    pedal.onreconnecting = () => { state.reconnecting = true; showStatus(); };
+    pedal.onresumed = () => { state.reconnecting = false; showStatus(); toast('Bluetooth connection back.', 'ok'); };
+    state.link = ble ? 'ble' : 'usb';
     Object.assign(state, { pedal, files, store: who.storage >= 2 ? new Store(files, who.storage) : null, mode: 'frost', dirty: false });
     showStatus(); toast('Connected to the GP-5.', 'ok');
     if (state.store) await state.store.migrate();
@@ -255,7 +283,7 @@ function disconnect() {
     delete importTargets[kind]; delete uploadedTargets[kind]; $(libraryPrefix(kind) + '-result').hidden = true;
   }
   state.compare = null; live.locked = false;
-  Object.assign(state, { pedal: null, files: null, store: null, mode: 'off', detectedFrost: false, models: {}, cabs: {}, presets: {}, dirty: false });
+  Object.assign(state, { pedal: null, files: null, store: null, mode: 'off', reconnecting: false, detectedFrost: false, models: {}, cabs: {}, presets: {}, dirty: false });
   setlists.attach(null, {}); setLivePanel(); renderLists(); updateButtons();
 }
 function lost() {
@@ -267,14 +295,16 @@ function lost() {
 async function demo(open = true) {
   if (state.op || isBusy()) return;
   disconnect(); notice('');
-  const catalog = await loadCatalog(), store = new DemoStore(catalog), sim = simulatedPedal(catalog, store);
+  const catalog = await loadCatalog(); wholeCatalog(catalog);
+  const store = new DemoStore(catalog), sim = simulatedPedal(catalog, store);
   state.mode = 'demo'; state.store = store;   // presets in memory only (demo_store.js): the preset header, list and Save work, nothing reaches a pedal
   await live.attach(q => sim.ask(q));
   await refreshAll();
   setLivePanel(); renderLists(); showStatus(); updateButtons(); if (open) go('live');
   toast('Demo: a simulated pedal. Presets stay in this page only; nothing is sent to a real GP-5.');
 }
-$('connect').onclick = connect;
+$('connect').onclick = () => connect(state.mode === 'frost' ? state.link : 'usb');   // Reconnect keeps the link
+for (const b of document.querySelectorAll('[data-connect-ble]')) b.onclick = () => connect('ble');
 document.querySelector('[data-connect]').onclick = connect;
 $('demo').onclick = () => demo();
 
@@ -405,18 +435,43 @@ async function useUploaded(kind) {
 }
 async function takeLibraryFiles(files) {
   $('view-models').classList.remove('over');
-  // Several captures, a capture added while one converts, or any capture while a queue is shown go to the
-  // conversion queue (converted one at a time after Start conversion).
   const nams = files.filter(f => /\.nam$/i.test(f.name));
-  if (nams.length > 1 || (nams.length && (state.worker || queue.length))) {
-    const other = files.length - nams.length;
-    if (other) toast(`${other} other file${other > 1 ? 's' : ''} skipped. Add .fcm and .wav files one at a time.`, 'bad');
-    if ($('view-models').hidden || libraryKind !== 'amps' || $('amp-import').hidden) openImport('amps');
-    try { await queueNams(nams); } catch (e) { toast(e.message || 'Could not read those files.', 'bad'); }
+  const fcms = files.filter(f => /\.fcm$/i.test(f.name));
+  const wavs = files.filter(f => /\.wav$/i.test(f.name));
+  // Several captures, a capture added while one converts, or any capture while a queue is shown go to the
+  // conversion queue (converted one at a time after Start conversion). Ready-made .fcm models join it as
+  // done and are then written together to the next free MODEL numbers (never replacing an occupied one).
+  // Cabinet .wavs (several at once, or mixed with the above) are converted and written the same way, to the
+  // next free CAB numbers.
+  if (nams.length > 1 || fcms.length || wavs.length > 1 || (nams.length && (wavs.length || state.worker || queue.length))) {
+    if ($('view-models').hidden || libraryKind !== (fcms.length || nams.length ? 'amps' : 'cabs') || $(libraryPrefix(fcms.length || nams.length ? 'amps' : 'cabs') + '-import').hidden) openImport(fcms.length || nams.length ? 'amps' : 'cabs');
+    if (nams.length) { try { await queueNams(nams); } catch (e) { toast(e.message || 'Could not read those files.', 'bad'); } }
+    const { namCabFlag } = await import('./converter/nam.js');
+    const fresh = [];
+    for (const f of fcms) {
+      const it = { file: f.name, name: f.name.replace(/\.fcm$/i, '').slice(0, 15), status: 'done' };
+      try { const r = new Uint8Array(await f.arrayBuffer()); checkRecord(r);
+        it.cabFlag = namCabFlag(null, f.name);
+        if (it.cabFlag === 'needs' && !recordLabel(r).endsWith('*')) {   // star the stored label (re-CRC'd) so the pedal shows it too
+          const label = starName(recordLabel(r), 'needs');
+          r.fill(0, 0, 16); r.set(new TextEncoder().encode(label), 0);
+          new DataView(r.buffer, r.byteOffset, r.length).setUint32(396, crc32(r.subarray(0, 396)), true);
+          checkRecord(r);
+        }
+        Object.assign(it, { record: r, name: recordLabel(r) }); fresh.push(it); }
+      catch (e) { Object.assign(it, { status: 'failed', error: e.message || 'not a readable Frost model' }); }
+      queue.push(it);
+    }
+    if (fcms.length) renderQueue();
+    if (wavs.length) await writeCabBatch(wavs);
+    const skipped = files.length - nams.length - fcms.length - wavs.length;
+    if (skipped) toast(`${skipped} other file${skipped > 1 ? 's' : ''} skipped.`, 'bad');
+    if (fresh.length && hardware()) writeQueued(fresh);
+    else if (fresh.length) toast(`${fresh.length} model${fresh.length > 1 ? 's' : ''} ready in the queue: connect the pedal to write ${fresh.length > 1 ? 'them' : 'it'} to a free MODEL number.`);
     return;
   }
-  const file = nams[0] || files[0];
-  if (files.length > 1) toast(`Only ${file.name} was added. Add .fcm and .wav files one at a time.`, 'bad');
+  const file = files[0];
+  if (files.length > 1) toast(`Only ${file.name} was added. Add cabinet .wav files one at a time.`, 'bad');
   if (state.op || isBusy()) { toast('Wait for the current operation to finish.', 'bad'); return; }
   try {
     const kind = fileKind(file.name);
@@ -459,16 +514,30 @@ function renderAmps() {
   }, `Remove MODEL ${pad2(i)}`]] })), hardware() ? (all.length ? 'No matching models.' : 'No amp models yet. Choose Add model to import one.') : offlineText());
   $('amps-summary').textContent = hardware() ? `${all.length} of 63 used · MODEL 00 is the built-in amp` : state.mode === 'demo' ? 'Not in the demo' : 'Not connected';
 }
+/** The MODEL/CAB number the user chose for the file being added (null: none, so the first free one is offered).
+ *  Cleared for every new file and after each write, so the next single upload never defaults to replacing
+ *  the one just written. */
+const slotPicked = { amp: null, cab: null };
+const slotRange = kind => kind === 'amp' ? { n: 64, first: 1, used: state.models, what: 'MODEL', num: i => pad2(i) }
+  : { n: state.store?.irSlots ?? 63, first: 0, used: state.cabs, what: 'CAB', num: i => pad2(i + 1) };
 function fillSlots() {
-  const fill = (sel, n, first, used, fmt) => {
-    const keep = sel.value; sel.textContent = '';
-    for (let i = first; i < n; i++) sel.add(new Option(`${fmt(i)}${used[i] ? ' — replaces ' + used[i].label : ' — free'}`, i));
-    const free = [...Array(n).keys()].find(i => i >= first && !used[i]);
-    sel.value = keep && sel.querySelector(`option[value="${keep}"]`) ? keep : (free ?? first);
-  };
-  fill($('amp-slot'), 64, 1, state.models, pad2);
-  fill($('cab-slot'), state.store?.irSlots ?? 63, 0, state.cabs, i => pad2(i + 1));
+  for (const kind of ['amp', 'cab']) {
+    const { n, first, used, num } = slotRange(kind), sel = $(kind + '-slot'); sel.textContent = '';
+    for (let i = first; i < n; i++) sel.add(new Option(`${num(i)}${used[i] ? ' — replaces ' + used[i].label : ' — free'}`, i));
+    sel.value = String(suggestedSlot(used, n, first, slotPicked[kind]));
+    slotNote(kind);
+  }
 }
+/** Under the number: says so plainly when writing there replaces a stored model or cabinet. */
+function slotNote(kind) {
+  const { n, first, used, what, num } = slotRange(kind), i = Number($(kind + '-slot').value), old = used[i], note = $(kind + '-slot-note');
+  note.hidden = !old;
+  if (!old) { note.textContent = ''; return; }
+  note.textContent = used[suggestedSlot(used, n, first)]
+    ? `Every ${what} number is taken: writing replaces "${old.label}" in ${what} ${num(i)}.`
+    : `${what} ${num(i)} holds "${old.label}": writing replaces it. Choose a free number to keep it.`;
+}
+for (const kind of ['amp', 'cab']) $(kind + '-slot').onchange = () => { slotPicked[kind] = Number($(kind + '-slot').value); slotNote(kind); };
 function dropZone(zone, input, take) {
   for (const ev of ['dragenter', 'dragover']) zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('over'); });
   for (const ev of ['dragleave', 'drop']) zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('over'); });
@@ -478,6 +547,7 @@ function dropZone(zone, input, take) {
 async function takeAmpFile(f) {
   if (state.worker && !queueBusy()) { toast('A conversion is running. Cancel it first.', 'bad'); return; }
   state.record = null; state.nam = null; state.converted = false; $('amp-quality').hidden = true; $('amp-progress').hidden = true;
+  slotPicked.amp = null; fillSlots();   // a new file: offer the first free MODEL again
   $('amp-dropname').textContent = f.name;
   const info = $('amp-info'); info.hidden = false;
   try {
@@ -485,9 +555,10 @@ async function takeAmpFile(f) {
       const r = new Uint8Array(await f.arrayBuffer()); checkRecord(r);
       state.record = r; $('amp-name').value = recordLabel(r); info.textContent = `${f.name}: ready-made AMP model, ready to write.`;
     } else if (/\.nam$/i.test(f.name)) {
-      const json = JSON.parse(await f.text()), { loadNam } = await import('./converter/nam.js'), { info: m, sampleRate } = loadNam(json);
+      const json = JSON.parse(await f.text()), { loadNam, namCabFlag } = await import('./converter/nam.js'), { info: m, sampleRate } = loadNam(json);
       state.nam = json; $('amp-name').value = f.name.replace(/\.nam$/i, '').slice(0, 15).toUpperCase();
-      info.textContent = `${f.name}: NAM A2 capture, ${m.layers} layers, ${sampleRate / 1000} kHz. Press Convert.`;
+      const cabFlag = namCabFlag(json, f.name); state.cabFlag = cabFlag;
+      info.textContent = `${f.name}: NAM A2 capture, ${m.layers} layers, ${sampleRate / 1000} kHz${cabFlag === 'needs' ? ' · needs a cab after it' : cabFlag === 'included' ? ' · cab included in the capture' : ''}. Press Convert.`;
     } else throw new Error(`${f.name} is not a .nam or .fcm file.`);
   } catch (e) {
     info.textContent = e instanceof SyntaxError ? `${f.name} is not a readable NAM file.` : e.message || 'Not a readable NAM file.';
@@ -501,7 +572,7 @@ $('amp-name').oninput = () => { $('amp-name').value = $('amp-name').value.replac
  *  { record, quality }; state.stopConversion() rejects it with an error marked cancelled. */
 function convertNam(nam, name, { progress = () => {}, info = () => {} } = {}) {
   const workers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
-  const w = new Worker(new URL('./convert_worker.js?v=1.17.1', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./convert_worker.js?v=1.18.7', import.meta.url), { type: 'module' });
   const t = state.train, trainAudio = t ? { x: Float32Array.from(t.x), rate: t.rate } : null;
   return new Promise((resolve, reject) => {
     const end = (err, value) => {
@@ -523,7 +594,7 @@ function convertNam(nam, name, { progress = () => {}, info = () => {} } = {}) {
 }
 $('amp-convert').onclick = async () => {
   if (!state.nam || state.worker) return;
-  const name = ($('amp-name').value || 'AMP').slice(0, 15);
+  const name = starName(($('amp-name').value || 'AMP').slice(0, 15), state.cabFlag);
   const t0 = performance.now(), prog = (s, v) => { $('amp-progress').hidden = false; $('amp-bar').style.width = `${Math.round(100 * v)}%`; $('amp-stage').textContent = `${s} · ${Math.round((performance.now() - t0) / 1000)} s`; };
   prog('Starting', 0);
   try {
@@ -542,17 +613,20 @@ $('amp-convert').onclick = async () => {
 
 // ---------- conversion queue: several NAM captures converted one by one ----------
 const asciiName = (file, ext) => file.replace(ext, '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, 15).toUpperCase() || 'AMP';
+/** A capture that needs a cabinet carries '*' at the end of its stored name, so it can be told apart
+ *  in the lists and on the pedal's own screen (the name is what the pedal shows for the model). */
+const starName = (name, flag) => flag === 'needs' && !name.endsWith('*') ? (name.length >= 15 ? name.slice(0, 14) + '*' : name + '*') : name;
 async function queueNams(files) {
-  const { loadNam } = await import('./converter/nam.js');
+  const { loadNam, namCabFlag } = await import('./converter/nam.js');
   // A capture already waiting in the form joins the queue first, so captures convert in the order they came.
   if (state.nam && !state.record && !state.worker) {
-    queue.push({ file: $('amp-dropname').textContent, name: ($('amp-name').value || 'AMP').slice(0, 15), nam: state.nam, status: 'waiting' });
+    queue.push({ file: $('amp-dropname').textContent, name: ($('amp-name').value || 'AMP').slice(0, 15), nam: state.nam, status: 'waiting', cabFlag: namCabFlag(state.nam, $('amp-dropname').textContent) });
     state.nam = null; $('amp-info').hidden = true; $('amp-dropname').textContent = 'Drop .nam or .fcm files';
   }
   let added = 0;
   for (const f of files) {
     const it = { file: f.name, name: asciiName(f.name, /\.nam$/i), status: 'waiting' };
-    try { const json = JSON.parse(await f.text()); loadNam(json); it.nam = json; added++; }
+    try { const json = JSON.parse(await f.text()); loadNam(json); it.nam = json; it.cabFlag = namCabFlag(json, f.name); added++; }
     catch (e) { Object.assign(it, { status: 'failed', error: e instanceof SyntaxError ? 'not a readable NAM file' : e.message || 'not a readable NAM file' }); }
     queue.push(it);
   }
@@ -569,7 +643,7 @@ async function pumpQueue() {
   let cancelled = false;
   try {
     it.name = it.name.trim() || asciiName(it.file, /\.nam$/i);
-    const r = await convertNam(it.nam, it.name, { progress: (stage, value) => { Object.assign(it, { stage, value, secs: Math.round((performance.now() - t0) / 1000) }); queueProgress(it); } });
+    const r = await convertNam(it.nam, starName(it.name, it.cabFlag), { progress: (stage, value) => { Object.assign(it, { stage, value, secs: Math.round((performance.now() - t0) / 1000) }); queueProgress(it); } });
     Object.assign(it, r, { status: 'done', nam: null });
   } catch (e) {
     cancelled = !!e.cancelled;
@@ -584,9 +658,10 @@ async function pumpQueue() {
   }
 }
 function queueText(it, n) {
-  if (it.status === 'waiting') return [String(n + 1), `${it.file} · waiting`];
+  const cab = it.cabFlag === 'needs' ? ' · needs cab' : it.cabFlag === 'included' ? ' · cab included' : '';
+  if (it.status === 'waiting') return [String(n + 1), `${it.file} · waiting${cab}`];
   if (it.status === 'converting') return [`${Math.round(100 * it.value)}%`, `${it.stage} · ${it.secs} s`];
-  if (it.status === 'done') return ['✓', `Converted · ${it.quality.mel_db.toFixed(2)} dB from the capture`];
+  if (it.status === 'done') return ['✓', (it.quality ? `Converted · ${it.quality.mel_db.toFixed(2)} dB from the capture` : 'Ready-made Frost model') + cab];
   if (it.status === 'written') return [pad2(it.model), `Written as MODEL ${pad2(it.model)}`];
   return ['!', `${it.file}: ${it.error}`];
 }
@@ -667,6 +742,53 @@ async function removeQueued(it) {
   if (it.status === 'converting') { state.stopConversion?.(); toast('Conversion cancelled.'); }
   renderQueue(); pumpQueue();
 }
+/** Batch-load cabinet IRs: convert each .wav, then write them together to the next free CAB numbers
+ *  (never replacing an occupied one; the ones that do not fit come back as converted .wav downloads). */
+async function writeCabBatch(wavs) {
+  const ready = [], failed = [];
+  for (const f of wavs) {
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const name = f.name.replace(/\.wav$/i, '').slice(0, 15).toUpperCase() || 'CAB';
+      const cab = convertIr(bytes, name);
+      ready.push({ file: f.name, name: recordLabel(cab.record), record: cab.record, cab, bytes });
+    } catch (e) { failed.push(f.name); }
+  }
+  if (failed.length) toast(`${failed.length} cabinet file${failed.length > 1 ? 's' : ''} could not be used (${failed.join(', ')}).`, 'bad');
+  if (!ready.length) return;
+  if (!hardware()) {   // offline: keep the first one in the cabinet form, the rest are ready to drop again
+    const first = ready[0];
+    slotPicked.cab = null; fillSlots();
+    cabSource = first.bytes; state.cab = first.cab; $('cab-name').value = first.name;
+    $('cab-dropname').textContent = first.file; $('cab-info').hidden = false;
+    $('cab-info').textContent = `${first.cab.info.sourceRate} Hz → 44.1 kHz, 512 taps. Ready to write.`;
+    toast(`${ready.length} cabinet${ready.length > 1 ? 's' : ''} ready: connect the pedal to write ${ready.length > 1 ? 'them' : 'it'} to ${ready.length > 1 ? 'free CAB numbers' : 'a free CAB number'} (the first is loaded above).`);
+    updateButtons(); return;
+  }
+  if (!await live.live?.hasCabControl()) {
+    notice('Update the pedal to the IR-control firmware (31z5 or later) before writing level-calibrated cabinets.');
+    for (const r of ready) save(irWav(r.record), `${slug(r.name, 'cab')}.wav`);
+    return;
+  }
+  const total = state.store.irSlots ?? 63;
+  const free = [...Array(total).keys()].filter(i => !state.cabs[i]);
+  const go = ready.slice(0, free.length), slots = free.slice(0, go.length), rest = ready.slice(go.length);
+  const ok = await ask(go.length === 1 ? `Write CAB ${pad2(slots[0] + 1)}?`
+    : `Write ${go.length} cabinets?`,
+    (go.length === 1 ? `"${go[0].name}" is written to the pedal as CAB ${pad2(slots[0] + 1)}.`
+      : `They are written to the free CAB numbers ${slots.map(i => pad2(i + 1)).join(', ')}.`) +
+    (rest.length ? ` ${rest.length} more come back as converted .wav downloads: there are no more free CAB numbers.` : ''), 'Write');
+  if (!ok) return;
+  let n = 0;
+  await exclusive(go.length === 1 ? `Writing CAB ${pad2(slots[0] + 1)}` : `Writing ${go.length} cabinets`, async () => {
+    for (const [k, r] of go.entries()) { await state.store.irPut(slots[k], r.record); n++; uploaded('cabs', slots[k] + 1, r.name); }
+  });
+  for (const r of rest) save(irWav(r.record), `${slug(r.name, 'cab')}.wav`);
+  if (n === 1) toast(`"${go[0].name}" is now CAB ${pad2(slots[0] + 1)}.`, 'ok');
+  else if (n) toast(`${n} cabinets written to the pedal.`, 'ok');
+  if (rest.length) toast(`${rest.length} more downloaded as .wav: no free CAB numbers left.`);
+  updateButtons();
+}
 $('amp-queue-write').onclick = () => writeQueued(queue.filter(q => q.status === 'done'));
 $('amp-queue-start').onclick = () => { queueRun = true; pumpQueue(); };
 $('amp-queue-download').onclick = async () => {
@@ -712,8 +834,9 @@ $('amp-download').onclick = () => {
 };
 $('amp-write').onclick = async () => {
   const i = Number($('amp-slot').value), old = state.models[i], label = recordLabel(state.record);
-  if (!(await ask(`Write MODEL ${pad2(i)}?`, `"${label}" is written to the pedal as MODEL ${pad2(i)}${old ? `, replacing "${old.label}"` : ''}.`, 'Write'))) return;
-  const ok = await exclusive(`Writing MODEL ${pad2(i)}`, () => state.store.ampPut(i, state.record));
+  if (!(await ask(`Write MODEL ${pad2(i)}?`, `"${label}" is written to the pedal as MODEL ${pad2(i)}${old ? `, replacing "${old.label}"` : ''}.`, old ? 'Replace' : 'Write', { danger: !!old }))) return;
+  // Written: forget the number before the lists are read again, so the next model is offered a free one.
+  const ok = await exclusive(`Writing MODEL ${pad2(i)}`, async () => { await state.store.ampPut(i, state.record); slotPicked.amp = null; });
   if (ok) { state.record = null; state.nam = null; state.converted = false; $('amp-info').textContent = `Written as MODEL ${pad2(i)}.`; $('amp-quality').hidden = true; $('amp-progress').hidden = true; $('amp-dropname').textContent = 'Drop .nam or .fcm files'; toast(`"${label}" is now MODEL ${pad2(i)}.`, 'ok'); uploaded('amps', i, label); }
   updateButtons();
 };
@@ -738,6 +861,7 @@ function processCab() {
   $('cab-info').hidden = false; updateButtons();
 }
 async function takeCabFile(f) {
+  slotPicked.cab = null; fillSlots();   // a new file: offer the first free CAB again
   $('cab-dropname').textContent = f.name;
   cabSource = new Uint8Array(await f.arrayBuffer()); $('cab-name').value = f.name.replace(/\.wav$/i, '').slice(0, 15).toUpperCase(); processCab();
   if (!state.cab) toast('That file is not a usable impulse response.', 'bad');
@@ -747,8 +871,9 @@ $('cab-name').onchange = () => { if (cabSource) processCab(); };
 $('cab-write').onclick = async () => {
   if(!await live.live?.hasCabControl()){notice('Update the pedal to the IR-control firmware (31z5 or later) before writing level-calibrated cabinets.');return;}
   const i = Number($('cab-slot').value), old = state.cabs[i], label = recordLabel(state.cab.record);
-  if (!(await ask(`Write CAB ${pad2(i + 1)}?`, `"${label}" is written to the pedal as CAB ${pad2(i + 1)}${old ? `, replacing "${old.label}"` : ''}.`, 'Write'))) return;
-  const ok = await exclusive(`Writing CAB ${pad2(i + 1)}`, () => state.store.irPut(i, state.cab.record));
+  if (!(await ask(`Write CAB ${pad2(i + 1)}?`, `"${label}" is written to the pedal as CAB ${pad2(i + 1)}${old ? `, replacing "${old.label}"` : ''}.`, old ? 'Replace' : 'Write', { danger: !!old }))) return;
+  // Written: forget the number before the lists are read again, so the next cabinet is offered a free one.
+  const ok = await exclusive(`Writing CAB ${pad2(i + 1)}`, async () => { await state.store.irPut(i, state.cab.record); slotPicked.cab = null; });
   if (ok) { state.cab = null; cabSource = null; $('cab-info').textContent = `Written as CAB ${pad2(i + 1)}.`; $('cab-dropname').textContent = 'Drop a .wav impulse response'; toast(`"${label}" is now CAB ${pad2(i + 1)}.`, 'ok'); uploaded('cabs', i + 1, label); }
   updateButtons();
 };
@@ -983,6 +1108,7 @@ document.addEventListener('pointerdown', e => { if (!pick.el.hidden && !$('prese
 $('preset-prev').onclick = () => { const i = presetStep(-1); if (i != null) loadPreset(i); };
 $('preset-next').onclick = () => { const i = presetStep(1); if (i != null) loadPreset(i); };
 /* ---------- Presets: the Library (table of all slots, detail of the selected one) ---------- */
+const usage = new UsageView($('usage'), $('usage-open'), document.querySelector('#view-presets .lib'));   // Presets: Effect usage
 const lib = { sel: null, anchor: null, checked: new Set(), filter: 'all', recs: new Map(), seen: null, token: 0, catalog: null, reading: null, pending: null };
 // A new order being made by dragging the rows (lib.pending[position] = the slot whose preset goes there): the list shows it
 // at once, the pedal gets it only on "Send to pedal" (sendOrder), "Discard" drops it.
@@ -1008,7 +1134,15 @@ function libChain(i) {
   return { blocks, amp: ampName };
 }
 /** A pedal record keeps DSP-unit floats (cabinet VOL 100 is 2.0): show the knob values the pedal screen shows. The demo's are human already. */
-function libHuman(d, stored) { if (stored) d.values = d.values.map((v, k) => d.types[k] === 255 ? v : storedValuesToHuman(d.types[k], v)); return d; }
+function libHuman(d, stored) {
+  if (!stored) return d;
+  d.values = d.values.map((v, k) => {
+    if (d.types[k] === 255) return v;
+    if (isOld(lib.catalog)) return d.types[k] === 0 ? v.slice(0, 1).map(x => Math.round(Math.max(0, Math.min(4, x)) * 25)) : storedValuesToHuman(d.types[k], v);
+    const b = playedBlock(d.types[k], v); d.types[k] = b.type; return storedValuesToHuman(b.type, b.values);
+  });
+  return d;
+}
 /** Read preset i's record (cached). The demo is in memory; on a pedal only the selected row is read, one presetGet. */
 async function libRead(i) {
   if (lib.recs.has(i) || !state.store || !state.presets[i]) return;
@@ -1316,7 +1450,7 @@ function renderPresets() {
   $('presets-summary').textContent = s ? `${used} used, ${PRESETS - used} empty` : 'Not connected';
   for (const b of document.querySelectorAll('.libseg button')) b.setAttribute('aria-pressed', b.dataset.f === lib.filter);
   $('preset-search').disabled = !s;
-  libHead(); libPaintSel(); libDetail();
+  libHead(); libPaintSel(); libDetail(); usage.update(s, state.presets);
   if (!s) return;
   const want = state.mode === 'demo' ? Object.keys(state.presets).map(Number) : lib.sel != null && state.presets[lib.sel] ? [lib.sel] : [];
   for (const i of want) if (!lib.recs.has(i)) libRead(i).then(() => { if (state.store && lib.recs.get(i)) { libRefreshRow(i); if (i === lib.sel) libDetail(); } });
@@ -1474,6 +1608,10 @@ function updateButtons() {
   $('connect').textContent = state.mode === 'frost' ? 'Reconnect' : 'Connect GP-5';
   $('connect').className = 'btn ' + (returning ? 'primary' : 'ghost');
   $('install-start').hidden = returning;
+  for (const b of document.querySelectorAll('[data-connect-ble]')) {
+    b.hidden = !BlePedal.supported() || state.mode === 'frost';
+    b.disabled = $('connect').disabled;
+  }
   $('onboarding-title').textContent = returning ? 'Frost detected on your GP-5' : 'Start by installing Frost';
   $('onboarding-install').hidden = $('onboarding-install-note').hidden = returning;
   $('onboarding-intro').hidden = returning;

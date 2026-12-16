@@ -96,9 +96,9 @@ including with TAIL ON.
 | REVERB | Mono Reverb | DECAY, TONE, MIX, QUALITY (STD: lighter DSP, slightly darker tail / HQ: full rate) | — |
 | SPACE | Space Reverb 4 Modes | MIX, TONE, TIME, MODE, TAIL | Boss RV-6 |
 | SPRING | Tube Spring Reverb | DWELL, MIX, TONE, TAIL | Fender 6G15 reverb unit |
-| SHIMMER | Shimmer Reverb: a dense reverb whose tail climbs an octave each time round and blooms into a high pad (SHIMMER sets how much octave, 0 = a plain reverb); uses the delay memory, so it cannot share a chain with a delay; about 1.5 TAPEs of DSP (QUALITY HQ: a steadier, cleaner octave, about the same DSP) | DECAY, SHIMMER, MIX, TONE, SIZE, TAIL, QUALITY (STD / HQ) | — |
+| SHIMMER | Shimmer Cloud Reverb: a dense reverb whose tail climbs an octave each time round and blooms into a high pad (SHIMMER sets how much octave, 0 = a plain reverb); CLOUD ON turns the octave off for a soft, slowly drifting wash (SHIMMER then sets how far it drifts); uses the delay memory, so it cannot share a chain with a delay; about 1.5 TAPEs of DSP (QUALITY HQ: a steadier, cleaner octave, about the same DSP; CLOUD: no more DSP than the octave, not measured on the pedal yet) | DECAY, SHIMMER, MIX, TONE, SIZE, TAIL, QUALITY (STD / HQ), CLOUD (OFF / ON) | — |
 | FREEZE | Freeze Pad: HOLD ON freezes 186 ms of the guitar and plays it as a smooth, sustained pad (random grains, a diffused and gently moving cloud, TONE low-pass, wider in stereo) while you keep playing over it at full level; RISE and FALL fade the pad in and out; STACK layers each new freeze on the one still sounding; uses the delay memory, so it cannot share a chain with a delay or SHIMMER | HOLD (OFF / ON), RISE, FALL, TONE, LEVEL, FOOT (BYPASS / LATCH / MOMENT), STACK (OFF / ON) | — |
-| REVERSE | Reverse Reverb: each note comes back as a wash that swells up over TIME (100–700 ms) and stops dead, the dream-pop / shoegaze sound; SHAPE goes from a gated reverb (0) to a steep reverse swell (100); no feedback; QUALITY STD (default, about 0.6 TAPE of DSP) or HQ (denser, brighter, about 1.15 TAPE); uses the delay memory, so it cannot share a chain with a delay, SHIMMER or FREEZE | TIME (ms), SHAPE, MIX, TONE, QUALITY | — |
+| REVERSE | Reverse Reverb: each note comes back as a wash that swells up over TIME (100–700 ms) and stops dead, the dream-pop / shoegaze sound; TIME follows tap tempo (halved on a slow beat, so it stays in time); SHAPE goes from a gated reverb (0) to a steep reverse swell (100); no feedback; QUALITY STD (default, about 0.6 TAPE of DSP) or HQ (denser, brighter, about 1.15 TAPE); uses the delay memory, so it cannot share a chain with a delay, SHIMMER or FREEZE | TIME (ms), SHAPE, MIX, TONE, QUALITY | — |
 | LOFI | Lo-Fi Tape Reverb: a dark, warm reverb on a worn tape; WEAR adds wow, flutter, saturation in the tail and (above 30) hiss that follows the tail; TONE from muffled cassette to warm tape; STEREO wide, mono compatible; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE or REVERSE; about 1.0 TAPE of DSP in QUALITY STD (the default), 1.1 in HQ | DECAY, WEAR, TONE, MIX, SIZE, TAIL, QUALITY | — |
 | VERBITY2 | Verbity2 Reverb: five serial Householder groups (Airwindows Verbity2 port, MIT) running at 22,050 Hz (11,025 Hz in STD) on the delay memory; SIZE room size, DECAY regeneration, TONE brightness, MIX dry/wet; stereo spread in STEREO output mode; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE, REVERSE or LOFI; about 3.8 TAPEs of DSP in HQ, about 1.3 in STD | SIZE, DECAY, TONE, MIX, TAIL, QUALITY (HQ / STD: STD is a lighter tank at 11,025 Hz for about a third of the DSP) | Airwindows Verbity2 |
 | DUCKVERB | Ducking Reverb: a hall reverb that ducks while you play and blooms in the pauses; DECAY the hall's RT60 (0.4 – 12.8 s), TONE its damping, DUCK how far the reverb drops under your playing (100 = about −22 dB, never muted), RELEASE how slowly it comes back (60 ms – 1.5 s), MIX dry/wet; stereo spread in STEREO output mode; uses the delay memory, so it cannot share a chain with a delay, SHIMMER, FREEZE, REVERSE, LOFI or VERBITY2; about 1.1 TAPE of DSP | DECAY, TONE, DUCK, RELEASE, MIX, TAIL | — |
@@ -133,7 +133,10 @@ including with TAIL ON.
 | GLITCH | Micro Loop Glitch (momentary, HOLD): loops the last 8-90 ms; uses a modulation memory | HOLD, SIZE, PITCH, SLIP, MIX, FOOT (BYPASS / LATCH / MOMENT) | — |
 | RICOCHET | Pitch Dive (momentary, HOLD): glides the pitch away and back; uses a modulation memory | PITCH (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT), RISE, FALL, MIX, HOLD, FOOT | DigiTech Ricochet |
 | FILTRAMP | Filter Ramp (momentary, HOLD): a filter sweep you hold | SWEEP, RES, SPEED, MODE (WAH / LOWPASS / HIGHPASS), HOLD, FOOT | — |
+| FORMANT | Vowel Filter (momentary, HOLD): three resonant formant filters on a vowel scale (A 0, E 25, I 50, O 75, U 100); while held it glides from VOWEL to TARGET in GLIDE ms. MODE MORPH is always on, ENGAGE only while held, TOUCH follows the picking. SHIFT moves the formants ±12 semitones; LEVEL 50 is unity | VOWEL, TARGET, GLIDE, RES, HOLD, FOOT, SHIFT, MODE (MORPH / ENGAGE / TOUCH), MIX, LEVEL | — |
 | HAVOC | Feedback Havoc (momentary, HOLD): runaway-feedback noise wash; uses the delay memory | TIME, CHAOS, TONE, TAIL, HOLD, FOOT | — |
+| ENSEMBLE | Chorus Ensemble: adapted from Airwindows ChorusEnsemble; four chorus voices at one to four times a base delay, swept a radian apart, for a thick string-machine chorus. SPEED 0.9 Hz at 50, 7 Hz at 100; DEPTH spreads the voices (base delay up to 400 samples, 9 ms); MIX 0 dry, 100 voices only. Uses a modulation memory | SPEED, DEPTH, MIX | Airwindows ChorusEnsemble |
+| FLUTTER | Tape Flutter: adapted from Airwindows Flutter2; the wobble of a worn tape transport on its own, without echo or reverb. FLUTTER is the depth (up to 4 ms), SPEED the fastest rate, and each cycle picks a new random rate below it; MIX 0 dry, 100 wobble only. Uses a modulation memory | FLUTTER, SPEED, MIX | Airwindows Flutter2 |
 
 ## Dynamics / EQ
 
@@ -164,7 +167,7 @@ including with TAIL ON.
 | HLPF | High/Low Pass: HP FREQ (20 Hz = OFF) and LP FREQ (18 kHz = OFF), each with Q and 6/12 dB slope; merges the old HPF and LPF | HP FREQ, HP Q, LP FREQ, LP Q, HP SLOPE, LP SLOPE | — |
 | ACOUST | Acoustic Simulator | BODY, TOP, MODE, MIX, LEVEL | Boss AC-3 |
 | LINESEL | Line Selector: a switch for everything after it. ON the signal goes on to the next blocks; OFF it goes straight to the output and the blocks after it get silence, so delays and reverbs there ring out. FX LEVEL the level into the next blocks, OUT LEVEL the level straight to the output (100 = unity) | FX LEVEL, OUT LEVEL | Zoom MS-50G LineSel |
-| RAINSEL | Rain Selector: a switch and a blend for everything before it. ON mixes the clean guitar (DRY) with what the blocks before it made (WET); OFF plays only the clean guitar. 100 = unity | DRY, WET | RainSel, the community's variation of the Zoom LineSel |
+| RAINSEL | Rain Selector: a switch and a blend for everything before it. ON mixes the clean guitar (DRY) with what the blocks before it made (WET); OFF plays only the clean guitar. 100 = unity. The first one after a SPLIT is its join (pedal list RAIN / JOIN, chain tag A+B): DRY is path A, WET path B, both 100 when chosen there | DRY, WET | RainSel, the community's variation of the Zoom LineSel |
 | SPLIT | Two Amp Split: two chains in parallel. The blocks before it are path A; the blocks after it start again from the clean guitar and are path B. Both are summed at the output, or at a RAINSEL placed after path B. OFF plays path A alone. 100 = unity; in STEREO, WIDTH 100 puts A on the left and B on the right | AMP A, AMP B, WIDTH | — |
 
 ## Amp / Capture
@@ -207,6 +210,7 @@ octave. Compare both settings by ear.
 | DROP | Drop Tune | DROP, MIX | — |
 | BASS | Bass Simulator: a bass line from the guitar, one octave down, as analog octave dividers do it; SUB is the octave below, DRY the guitar, TONE rounds it. Single notes only | SUB, DRY, TONE, LEVEL | Boss OC-2 style octave divider |
 | SUBOCT | Analog Sub Octave: one and two octaves down from a flip-flop divider, like the analog pedals; DIRECT is the clean bass, OCT 1 and OCT 2 the two sub levels, TONE from a round sub (0) to a square one (100). Single notes only | DIRECT, OCT 1, OCT 2, TONE | — |
+| NASTY | Nasty Pitch: adapted from Airwindows PitchNasty; a pitch shifter that sounds like an old sampler, with the loop's seam left in. INTERVAL -12 to +12 semitones, BEND a smooth extra +/-12 (for an expression pedal: a whammy), GRIND the loop (0 smoother and echoey, 100 a buzz), FEEDBACK shifts each pass again, MIX 0 dry / 100 shifted, LEVEL 50 unity. Single notes track best. Uses a modulation memory | INTERVAL, BEND, GRIND, FEEDBACK, MIX, LEVEL | Airwindows PitchNasty |
 
 ## Common controls
 
@@ -246,7 +250,8 @@ cached coefficients before processing the new model.
   starts where the chain begins, so a drive or gate before amp A is not heard in
   amp B: add another one after SPLIT if you want it there too. To share a cab,
   delay or reverb, put a RAINSEL after amp B and the shared blocks after it (DRY
-  is then path A and WET path B; set both to 100 to keep SPLIT's levels). Without
+  is then path A and WET path B; chosen there on the pedal or in the website both
+  start at 100, which keeps SPLIT's levels; the chain shows it as A+B). Without
   a RAINSEL, a delay or reverb after amp B plays on path B only. Both amps always
   use DSP, also while SPLIT is off.
 - **RAINSEL:** place it after the blocks you want to switch or blend together.

@@ -176,15 +176,16 @@ static unsigned picker_type(unsigned category,unsigned index)
 {return frost_picker_types[frost_picker_start[category]+index];}
 /* Model-specific footswitch modes are explicit parameters of the selected
  * block: DD-3 FOOT=HOLD (momentary HOLD) and VB-2 MODE=UNLATCH (enabled only
- * while held). FREEZE FOOT=LATCH (3): a tap toggles its HOLD and a hold still
- * opens the tuner; FOOT=MOMENT (4): HOLD is on while the footswitch is down.
- * The momentary effects (STUTTER .. HAVOC) take the same FOOT (sixth) as FREEZE and work the same way; their HOLD
- * is the first parameter (STUTTER, TAPESTOP, GLITCH) or the fifth (RICOCHET, FILTRAMP, HAVOC).
+ * while held). FREEZE FOOT=LATCH (3): a press of any length toggles its HOLD (no
+ * tuner from the footswitch, 2026-12-16); FOOT=MOMENT (4): HOLD is on while the footswitch is down.
+ * The momentary effects (STUTTER .. HAVOC, and FORMANT) take the same FOOT (sixth) as FREEZE and work the same way; their HOLD
+ * is the first parameter (STUTTER, TAPESTOP, GLITCH) or the fifth (RICOCHET, FILTRAMP, HAVOC, FORMANT).
  * Every other block keeps the selected-only bypass toggle. */
 static int foot_parameter(unsigned slot,unsigned type,unsigned p)
 {return frost_control_from_dsp(type,p,editor_float(editor.desired[slot][p]));}
-static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_HAVOC);}
-static unsigned hold_index(unsigned type){return type>=FROST_RICOCHET && type<=FROST_HAVOC?4u:0u;}
+static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_HAVOC) || type==FROST_FORMANT;}
+static unsigned hold_index(unsigned type){return (type>=FROST_RICOCHET && type<=FROST_HAVOC) || type==FROST_FORMANT?4u:0u;}
+static int foot_latch(unsigned slot){return hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1;}
 static unsigned foot_mode(void)
 {
     unsigned type=editor.types[selected];
@@ -272,7 +273,8 @@ static void popup_tick(uint32_t now)
 /* Footswitch tap tempo, only with GLOBAL SETTINGS -> TAP TEMPO -> TAP TEMPO ON
  * (OFF by default: the footswitch then behaves exactly as before). On a "tempo
  * block" (a delay with a TIME/RATE in ms, or a modulation effect with a rate in
- * Hz; not the ring modulator) on the Chain/Stomp screen (32v):
+ * Hz; not the ring modulator; REVERSE's TIME, kept on the beat by halving or
+ * doubling into its 100..700 ms) on the Chain/Stomp screen (32v):
  *   a short press is a TAP (counted on release, timed at the press);
  *   a press-and-hold (FROST_TAP_HOLD_MS) switches the block on/off.
  * Each tap shows the TAP TEMPO overlay (BPM and ms) for 2.5 s; the tempo is the
@@ -292,6 +294,7 @@ static int tap_param(unsigned type)
 {
     const FrostControlEffect *e=frost_control_find(type);unsigned j,cat;
     if(!e || type==FROST_EMPTY || type==FROST_RINGMOD)return -1;
+    if(type==FROST_REVERSE)return 0;   /* TIME: each note comes back reversed on the beat */
     cat=frost_type_category(type);
     for(j=0;j<e->count;++j){
         const char *u=e->p[j].unit;
@@ -307,6 +310,8 @@ static void tap_apply(unsigned slot,unsigned beat,uint32_t now)
     int j=tap_param(editor.types[slot]),v;const Parameter *p;unsigned period=tap_period(beat);
     if(j<0 || !period)return;
     p=&frost_control_find(editor.types[slot])->p[j];
+    /* REVERSE: a note value that fits TIME (a slow beat's half, a fast beat's double) rather than a clamp off the beat */
+    if(editor.types[slot]==FROST_REVERSE){while(period>(unsigned)p->maximum)period/=2u;while(period<(unsigned)p->minimum)period*=2u;}
     v=p->unit[0]=='M'?(int)period:(int)((1000u*(unsigned)p->scale+period/2u)/period);
     if(v<p->minimum)v=p->minimum;if(v>p->maximum)v=p->maximum;
     if(editor_queue_parameter(&editor,slot,(unsigned)j,v)){changed=1;tap_beat[slot]=beat;tap_value[slot]=v;tap_phase[slot]=now;}
@@ -1345,6 +1350,18 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
 #endif
     {unsigned n=frost_files_host(request,bytes,reply,max);if(n)++generation;return n;}
 }
+/* The JOIN picked on the pedal (join_slot = slot + 1): once the route is in, DRY and WET go from their 50 / 50 to 100.
+ * Anything else in that block by then (a refused route, another preset) drops it, untouched. */
+static unsigned join_slot;
+static void join_levels(void)
+{
+    unsigned s=join_slot-1u;const uint32_t half=editor_bits(50.0f);
+    if(!join_slot || !editor_editable(&editor))return;
+    if(editor.types[s]==FROST_RAINSEL && editor.current[s][0]==half && editor.current[s][1]==half &&
+       chain_split_open(editor.types,editor.order,FROST_SLOT_COUNT,s) &&
+       !(editor_queue_parameter(&editor,s,0,100) && editor_queue_parameter(&editor,s,1,100)))return;
+    join_slot=0;
+}
 int fw_editor_reply(const uint8_t *p,unsigned n)
 {
     unsigned old_type=editor.types[selected],had_snapshot=editor.initialized,quick=preset_client.quick;uint32_t old_revision=editor.revision;
@@ -1370,6 +1387,7 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
     if(quick && !preset_client.quick){unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ir_file_client.held_cab[i]=64;ir_file_client.next_check=0;}
     if(had_snapshot && editor.ready && (view==PARAMETERS || view==VALUE) && old_type!=editor.types[selected]){view=PARAMETERS;parameter=0;param_head=0;}
     if(had_snapshot && editor.ready && editor.revision!=old_revision)changed=1;
+    join_levels();
     ++generation;return result;
 }
 static void settings_leave(void);static void settings_up(void);
@@ -1402,7 +1420,7 @@ static void foot_press(uint32_t now)
     if(!is_home_view(view)){foot_back();++generation;return;}
     if(tap_mode && tap_slot!=selected){tap_mode=0;++generation;}   /* selection changed */
     if(view==SETLIST_HOME){foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;return;}
-    mode=foot_mode();foot_held=0;held=mode && mode!=3u;   /* FREEZE LATCH keeps tap/hold: tap = HOLD, hold = DISPLAY -> HOLD */
+    mode=foot_mode();foot_held=0;held=mode && mode!=3u;   /* LATCH toggles HOLD on release, whatever the press's length (foot_hold_tick) */
     if(globals.footswitch_ctl && view==CHAIN){   /* CTL and A/B modes, on release: the home chain only; STOMP always switches the selected block */
         ctl_sync();foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;ctl_pending=globals.footswitch_ctl;return;
     }
@@ -1451,6 +1469,10 @@ static void foot_hold_tick(uint32_t now)
         ++generation;return;
     }
     if(!is_home_view(view) || (uint32_t)(now-foot_down_ms)<FROST_LONG_PRESS_MS)return;
+    /* FOOT=LATCH on FREEZE or a momentary effect: the footswitch belongs to its HOLD, so a long press is a
+     * press like any other (HOLD toggles on release) and never opens the tuner or steps back: the tuner
+     * mutes the pedal, and a player keeps the switch down in time with the music (2026-12-16). */
+    if(foot_pending && foot_latch(foot_pending-1u))return;
     foot_long=1;foot_pending=0;
     if(globals.foot_hold)foot_hold_back();
     else {tuner_home=view;view=TUNER;tuner_client.want=1;tuner_client.have=0;tuner_ref_unlocked=0;}++generation;
@@ -1474,7 +1496,7 @@ static void foot_release(void)
         if(tap_pending){tap_pending=0;if(!foot_long)tap_press(tap_press_ms);foot_long=0;return;}   /* 32v: a short press is a tap */
         if(foot_pending){slot=foot_pending-1u;foot_pending=0;
             if(!foot_long && (view==CHAIN || view==STOMP)){
-                if(hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1){   /* HOLD LATCH: a tap toggles HOLD */
+                if(foot_latch(slot)){   /* HOLD LATCH: a press of any length toggles HOLD */
                     if(freeze_hold(slot,foot_parameter(slot,editor.types[slot],hold_index(editor.types[slot]))!=1)){changed=1;++generation;}}
                 else if(editor_queue_enable(&editor,slot,!editor.desired_enabled[slot])){changed=1;++generation;}}}
         if(!foot_long && view==SETLIST_HOME)setlist_step(1,0);
@@ -1646,7 +1668,11 @@ void fw_para_push(void)
                 uint8_t types[FROST_SLOT_COUNT],order[FROST_SLOT_COUNT];unsigned i;
                 for(i=0;i<FROST_SLOT_COUNT;++i){types[i]=editor.types[i];order[i]=editor.order[i];}
                 types[selected]=(uint8_t)picker_type(pick_category,pick_model);
-                if(editor_queue_route(&editor,types,order,editor.pre))changed=1;
+                if(editor_queue_route(&editor,types,order,editor.pre)){
+                    changed=1;
+                    /* a RAINSEL after an open SPLIT joins the two paths: DRY and WET start at 100, so both keep SPLIT's levels */
+                    join_slot=types[selected]==FROST_RAINSEL && chain_split_open(types,order,FROST_SLOT_COUNT,selected)?selected+1u:0u;
+                }
             }
             view=PARAMETERS;
         }

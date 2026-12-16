@@ -54,6 +54,10 @@
 #include "effects/powersag/powersag.c"
 #define BENCH_DYN3 1
 #endif
+#if __has_include("effects/formant/formant.c")
+#include "effects/formant/formant.c"
+#define BENCH_FORMANT 1
+#endif
 #define BENCH_MOMENTARY 1
 static FrostModulation bench_mod;
 #endif
@@ -88,6 +92,9 @@ void bench_reset(unsigned k)
     else if(k==25)frost_point_reset((FrostPoint *)&st);
     else if(k==26)frost_gatelope_reset((FrostGatelope *)&st);
     else if(k==27)frost_powersag_reset((FrostPowersag *)&st);
+#endif
+#ifdef BENCH_FORMANT
+    else if(k==28){FrostFormant *s=(FrostFormant *)&st;frost_formant_reset(s);s->armed=1;}
 #endif
 #ifdef BENCH_AIRWINDOWS2
     else if(k==22){FrostPitchdly *s=(FrostPitchdly *)&st;s->ring=&bench_ring;frost_pitchdly_reset(s);}
@@ -173,6 +180,10 @@ void bench_block(unsigned k)
     }else if(k>=25 && k<=27){
 #ifdef BENCH_DYN3
         by_block(k==25?frost_point_block:k==26?frost_gatelope_block:frost_powersag_block,1.0f);
+#endif
+    }else if(k==28){
+#ifdef BENCH_FORMANT
+        by_block(frost_formant_block,1.0f);
 #endif
     }else if(k==24){
 #ifdef BENCH_FREQOUT

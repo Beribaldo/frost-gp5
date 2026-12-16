@@ -45,7 +45,7 @@ class Momentary(Probe):
 class RicochetTests(Momentary,unittest.TestCase):
     TYPE=97;NAME='ricochet'
     SETS=[{0:1.,1:35.,2:25.,3:100.},{0:4.,1:500.,2:500.,3:50.},{0:0.,1:20.,2:1500.,3:100.}]
-    def test_registry(self):self.check_registry(b'RICOCHET',['PITCH','RISE','FALL','MIX','HOLD','FOOT'],'MODULATION',workspace=False)
+    def test_registry(self):self.check_registry(b'RICOCHET',['PITCH','RISE','FALL','MIX','HOLD','FOOT'],'MODULATION',workspace=True)
     def test_back_to_the_input(self):
         x=self.signal();y=self.held(x,self.SETS[0],(self.ON,self.OFF))
         self.assertEqual(y[-FS//2:],self.floats(x[-FS//2:]))
@@ -63,7 +63,7 @@ class FiltrampTests(Momentary,unittest.TestCase):
 class HavocTests(Momentary,unittest.TestCase):
     TYPE=99;NAME='havoc'
     SETS=[{0:55.,1:60.,2:45.,3:55.},{0:20.,1:100.,2:100.,3:100.},{0:90.,1:0.,2:0.,3:0.}]
-    def test_registry(self):self.check_registry(b'HAVOC',['TIME','CHAOS','TONE','TAIL','HOLD','FOOT'],'MODULATION',workspace=False)
+    def test_registry(self):self.check_registry(b'HAVOC',['TIME','CHAOS','TONE','TAIL','HOLD','FOOT'],'MODULATION',workspace=True)
     def test_tail_dies_away(self):
         x=self.signal(FS)+[0.]*(9*FS)
         for p in self.SETS:

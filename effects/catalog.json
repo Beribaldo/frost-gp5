@@ -703,6 +703,34 @@
       "folder": "effects/powersag",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "nasty",
+      "type_id": 105,
+      "folder": "effects/nasty",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ensemble",
+      "type_id": 106,
+      "folder": "effects/ensemble",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "flutter",
+      "type_id": 107,
+      "folder": "effects/flutter",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "formant",
+      "type_id": 108,
+      "folder": "effects/formant",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

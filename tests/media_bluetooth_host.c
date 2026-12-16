@@ -10,7 +10,7 @@ static struct {unsigned state,disconnects,last_reason,midi_notify,connects,inter
 static struct {unsigned pending,armed;} ev;
 static struct {unsigned rxi;} cn;
 static unsigned frost_ble_ready,irq_on,core_calls,adv_calls,schedules,tx_calls;
-static unsigned portq_head,portq_n,sxn,in_sx;
+static unsigned portq_head,portq_n,sxn,in_sx,oxn,ch_n,ch_status;
 static uint8_t cccd[2];
 static unsigned gp5_irq_global_state(void){return irq_on;}
 static void gp5_irq_global(int on){irq_on=(unsigned)on;}
@@ -51,6 +51,10 @@ API unsigned asked(void){return frost_ble_upd_asked;}
 /* The central's 0x13 answer as ble.c's patched l2cap_rx keeps it: 0x80 accepted, 0x81 rejected. */
 API void answer(unsigned r){frost_ble_upd_result=(uint8_t)r;}
 API unsigned retried(void){return frost_ble_upd_retry;}
+/* conn_start's reset: a half-filled reply, SysEx and channel message from the last connection, then the call. */
+API void stale(void){oxn=7;sxn=2;in_sx=1;ch_n=1;ch_status=0xB0;portq_n=3;cccd[0]=1;ble.midi_notify=1;}
+API void fresh(void){frost_ble_conn_fresh();}
+API unsigned parser(unsigned i){unsigned v[]={oxn,sxn,in_sx,ch_n,ch_status,portq_n,cccd[0],ble.midi_notify};return i<8u?v[i]:0;}
 API unsigned get(unsigned i)
 {
     unsigned v[]={ble.state,ble.disconnects,ble.last_reason,irq_on,core_calls,adv_calls,schedules,tx_calls,
