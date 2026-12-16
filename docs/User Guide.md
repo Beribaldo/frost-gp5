@@ -299,6 +299,14 @@ it crossfades half as often: a steadier, cleaner octave with fewer seams, for ba
 DSP than STD (about 2% more). Changing
 it clears the reverb (about 23 ms of silence in the tail), and an HQ change that would not
 fit the chain is refused like a costlier SPACE MODE.
+**CLOUD** OFF (default) or ON: ON turns the octave off and makes the reverb a cloud: the
+tank's movement goes deeper and its output is diffused once more, so the echoes blur into
+a soft, slowly drifting wash with no pitch climbing. With CLOUD on, **SHIMMER** sets how
+far the cloud drifts (0 = a gentle movement, 100 = a deep, chorus-like swirl). Presets
+saved before CLOUD existed load with CLOUD OFF and sound exactly as before. Changing it
+clears the reverb like QUALITY (about 23 ms of silence in the tail). The lists show it as
+SHIM CLOUD, the website as SHIMMER CLOUD REVERB; its short name (presets, MIDI) is still
+SHIMMER.
 
 ### Freeze
 
