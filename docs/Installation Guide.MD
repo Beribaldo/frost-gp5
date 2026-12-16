@@ -113,12 +113,36 @@ into Valeton presets by changing firmware.
 | Problem | Check |
 |---|---|
 | No pedal listed | Desktop Chrome/Edge, data cable, MIDI permission and competing editors closed |
+| "No GP-5 found on USB" on Windows, and Device Manager shows the pedal under *Universal Serial Bus devices* | A WinUSB driver (often from Zadig, provider libwdi) has taken the pedal: see [No MIDI port on Windows](#no-midi-port-on-windows) |
 | File rejected | Extract the ZIP and select its GP-5 `.bin`; copy/download again if corrupted |
 | Old website information | Hard reload with Ctrl+Shift+R and select the file again |
 | Interrupted update | Use the factory update-mode procedure above |
 | "Reached the pedal damaged" (error code 01), nothing written | Unplug and reconnect: the pedal keeps its current firmware. This is not the DSP updater fault: see [Error code 01](#error-code-01) |
 | "Did not answer the erase" (no answer), nothing written | Unplug and reconnect, then retry with another data cable, no hub and other MIDI applications closed. If it happens every time, see [DSP updater fault](#dsp-updater-fault) |
 | Transfer finished, reconnect failed | Check the pedal, reconnect USB and reload before considering another update |
+
+## No MIDI port on Windows
+
+The website talks to the pedal over USB MIDI. If a WinUSB driver is installed
+for the whole pedal (Device Manager lists **GP-5 Open FW** under **Universal
+Serial Bus devices**, often with the driver provider **libwdi**, as Zadig
+installs it), Windows does not create the pedal's audio and MIDI devices, so
+the website reports "No GP-5 found on USB". `chrome://usb-internals` may still
+list the pedal: that view shows the raw USB device, not its MIDI port. Frost
+does not install this driver; another tool did. Remove it:
+
+1. Connect the pedal and open **Device Manager**.
+2. Under **Universal Serial Bus devices**, right-click **GP-5 Open FW** and
+   choose **Uninstall device**.
+3. Tick **Attempt to remove the driver for this device** and confirm.
+4. Unplug the pedal and connect it again. It should now appear under
+   **Sound, video and game controllers**; reload the website.
+
+If the checkbox is missing or the WinUSB driver comes back, remove its
+package from a terminal opened as administrator: run
+`pnputil /enum-drivers`, find the `oemNN.inf` entry whose provider is
+libwdi, run `pnputil /delete-driver oemNN.inf /uninstall` with that name,
+then connect the pedal again.
 
 ## Error code 01
 
