@@ -726,9 +726,31 @@ On the pedal:
 - **WIDTH** works with OUTPUT MODE **STEREO**: at 100, A is on the left and B on the right.
 - SPLIT off plays path A alone. Both amps use DSP all the time.
 - A drive before amp A is not heard in amp B: add another one after SPLIT.
-- To share a cabinet, delay or reverb, put a **RAINSEL** after amp B, with DRY and
-  WET at 100, and the shared blocks after it:
-  **US-DLX → SPLIT → CHIME → RAINSEL → IR → REVERB**.
+- To share a cabinet, delay or reverb, join the two paths again (below).
+
+#### Join the two paths again
+
+The first **RAINSEL** after a SPLIT is its join: there path A and path B meet,
+and every block after it plays on both, as one chain again.
+
+**US-DLX → SPLIT → CHIME → RAINSEL → IR → DELAY → REVERB**
+
+1. Put the RAINSEL right after the last block of path B. On the pedal it is
+   **RAIN / JOIN** in UTILITY / CAB; in the website search, type *join*.
+2. Chosen after a SPLIT, on the pedal or in the website, it starts with **DRY**
+   and **WET** at 100, so both amps keep the levels set on SPLIT. The chain
+   screen shows it as **A+B**, the website as **Join A+B**.
+3. Add the shared blocks after it: one cabinet, the delay and the reverb for both amps.
+
+- **DRY** is the level of path A and **WET** the level of path B (100 = as SPLIT
+  leaves them).
+- Leave the join ON. Switched OFF it plays path A alone, as SPLIT OFF does.
+- One cabinet after the join saves a block and DSP against one cabinet on each path.
+- WIDTH (STEREO) keeps A on the left and B on the right only when the blocks after
+  the join are delays, reverbs or modulation; anything else plays both in the middle.
+- A RAINSEL chosen before the SPLIT, or a second one after the join, is a plain
+  RAINSEL (a blend with the clean guitar), with its own 50 / 50.
+- A preset saved with a RAINSEL after a SPLIT already worked this way and sounds the same.
 
 ### Read the DSP meter
 

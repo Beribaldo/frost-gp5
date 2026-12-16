@@ -15,6 +15,18 @@ import { tempo as globalTempo } from './tempo.js?v=1.18.7';
 const workbench = () => typeof document !== 'undefined' && document.documentElement?.dataset?.skin === 'frost';
 const stateText = (eff, on) => workbench() ? (on ? 'ON' : 'OFF') : `${eff.short.length > 3 ? niceName(eff.short) : eff.short} ${on ? 'on' : 'off'}`;
 const EMPTY = 255;
+const SPLIT = 84, RAINSEL = 79;   // effects/split: the first RAINSEL after a SPLIT joins its two paths (engine/effect.c frost_split_join)
+/** 1 when block `slot` comes after a SPLIT that no RAINSEL has joined yet (order[position] = slot), whatever the block is. */
+export function splitOpen(types, order, slot) {
+  let open = false;
+  for (const s of order) { if (s === slot) return open; if (types[s] === SPLIT) open = true; else if (types[s] === RAINSEL) open = false; }
+  return false;
+}
+/** The RAINSEL at `slot` joins a SPLIT's paths A and B: the blocks after it play on both (the pedal's chain reads A+B). */
+export const joinsSplit = (types, order, slot) => types[slot] === RAINSEL && splitOpen(types, order, slot);
+const JOIN_NAME = 'Join A+B';
+/** Words that find an effect in the effects lists: its names and family, and "join" for the RAINSEL that joins a SPLIT. */
+const findText = t => { const e = catalog.effects[t]; return `${e.name} ${e.short} ${catalog.categories[e.category]}${t === RAINSEL ? ' join merge a+b unir' : ''}`.toLowerCase(); };
 let catalog = null;
 export async function loadCatalog() {
   if (!catalog) catalog = await (await fetch('effects.json', { cache: 'no-cache' })).json();
@@ -326,7 +338,7 @@ export class LiveView extends EventTarget {
     });
     for (const b of filters.children) b.setAttribute('aria-pressed', Number(b.dataset.category) === this.fxpCategory);
     const q = (this.fxpSearch?.value || '').trim().toLowerCase();
-    const ids = [...new Set(catalog.picker.flat())].filter(t => { const e = catalog.effects[t]; return e && t !== EMPTY && (this.fxpCategory < 0 || e.category === this.fxpCategory) && `${e.name} ${e.short} ${catalog.categories[e.category]}`.toLowerCase().includes(q); });
+    const ids = [...new Set(catalog.picker.flat())].filter(t => { const e = catalog.effects[t]; return e && t !== EMPTY && (this.fxpCategory < 0 || e.category === this.fxpCategory) && findText(t).includes(q); });
     ids.sort((a, b) => catalog.effects[a].category - catalog.effects[b].category);
     const scroll = list.scrollTop; list.replaceChildren();
     let group = null;
@@ -763,7 +775,8 @@ export class LiveView extends EventTarget {
     if (this.ui.tuner?.shown) this.strip.append(this.ui.tuner.element());   // before the chain; not one of its blocks
     shown.forEach(s => {
       const pos = workbench() ? shown.indexOf(s) : c.order.indexOf(s);
-      const type = c.types[s], eff = catalog.effects[type], empty = !eff, on = !!c.enabled[s], kind = gearKind(type, eff);
+      const type = c.types[s], eff = catalog.effects[type], empty = !eff, on = !!c.enabled[s], kind = gearKind(type, eff), join = joinsSplit(c.types, c.order, s);
+      const shownName = join ? JOIN_NAME : eff ? niceName(eff.name) : '';
       // A group, not a button: it holds the switch, the model name and the knobs, which are buttons and inputs themselves.
       const b = el('div', 'block' + (empty ? ' empty' : on ? '' : ' off') + (empty && workbench() ? ' tail' : '') + (s === this.selected ? ' active' : ''));
       b.setAttribute('role', 'group'); b.tabIndex = 0; b.dataset.slot = s; b.dataset.kind = kind; if (!empty) b.dataset.cat = eff.category;
@@ -784,9 +797,9 @@ export class LiveView extends EventTarget {
           meta.append(ctl);
         } else meta.append(el('span', '', `${filled.length} / ${c.order.length}`));
         meta.append(el('span', '', family));
-        const name = el('strong', 'workbench-name', empty ? 'Add effect' : niceName(eff.name));
+        const name = el('strong', 'workbench-name', empty ? 'Add effect' : shownName);
         if (!empty) keepName(name);
-        b.title = empty ? 'Add an effect at the end of the chain (or drag one here from the effects list)' : eff.name;
+        b.title = empty ? 'Add an effect at the end of the chain (or drag one here from the effects list)' : join ? `${eff.name}: joins the two paths of the SPLIT before it` : eff.name;
         b.append(meta, name);
         if (empty) b.append(el('span', 'workbench-drophint', 'or drop one here'));
         if (eff) { const icon = el('span', 'workbench-icon'); icon.innerHTML = workbenchIcon(eff); b.insertBefore(icon, name); }
@@ -799,7 +812,7 @@ export class LiveView extends EventTarget {
         // Under the pedal: its model, a button that opens the picker.
         const model = el('button', 'block-model'); model.type = 'button'; model.disabled = !c.editable;
         model.title = `${niceName(eff.name)} - change the effect model (M)`; model.setAttribute('aria-label', `${eff.name}: choose another effect`);
-        model.append(el('span', 'block-dot'), el('span', 'block-model-name', niceName(eff.name)), el('span', 'block-caret', '▾'));
+        model.append(el('span', 'block-dot'), el('span', 'block-model-name', shownName), el('span', 'block-caret', '▾'));
         model.onclick = async e => { e.stopPropagation(); await this.select(s); this.openLibrary(); };
         // Under the model: the switch and its state, and the button for the controls that did not fit on the pedal.
         const foot = el('div', 'block-foot'), row = el('div', 'block-state');
@@ -820,11 +833,11 @@ export class LiveView extends EventTarget {
           bin.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.2 5.5l.9 11h7.8l.9-11M8.4 8.5v5.5M11.6 8.5v5.5"/></svg>';
           bin.onclick = e => { e.stopPropagation(); this.removeBlock(c, s, eff); };
           // the tag is the family's code as the pedal's screen shows it (DLY), with the firmware's colour for the dot; it still opens the effects
-          const cat = Math.max(0, Math.min(8, eff.category | 0)), fam = String(catalog.categories?.[eff.category] || '').split(' /')[0], code = FAMILY_CODE[eff.category] || fam.slice(0, 3);
+          const cat = Math.max(0, Math.min(8, eff.category | 0)), fam = String(catalog.categories?.[eff.category] || '').split(' /')[0], code = join ? 'A+B' : FAMILY_CODE[eff.category] || fam.slice(0, 3);
           b.style.setProperty('--pp-dot', SCREEN_COLORS[cat]);
           model.replaceChildren(el('span', 'block-dot'), el('span', 'block-fam', code));
           if (catalog.dsp) { const dsp = el('span', 'block-dsp'); dsp.append(el('span', 'block-dspn'), el('span', 'block-dspu', ' DSP')); model.append(dsp); }
-          model.title = `${niceName(eff.name)} (${fam.toLowerCase()})${catalog.dsp ? `, ${costText(catalog, eff)}` : ''} - change the effect (M)`; model.setAttribute('aria-label', `${eff.name}, ${fam.toLowerCase()}: choose another effect`);
+          model.title = `${join ? `${niceName(eff.name)}, joins the SPLIT's two paths` : niceName(eff.name)} (${fam.toLowerCase()})${catalog.dsp ? `, ${costText(catalog, eff)}` : ''} - change the effect (M)`; model.setAttribute('aria-label', `${eff.name}, ${fam.toLowerCase()}: choose another effect`);
           this.paintDsp(b, s);
           // what the tag has room for, the fullest first: the cost with "DSP" and CTRL on the switch, without CTRL, the bare
           // percent, that without the dot, no cost, and then the code without the dot
@@ -933,6 +946,7 @@ export class LiveView extends EventTarget {
       return true;
     }, 'effect', true);
     if (!ok) return false;
+    this.joinLevels(s);
     if (placed) this.record({ kind: 'insert', s, p: 0, from: was, to, type: t });
     else { this.record({ kind: 'type', s, p: 0, from: EMPTY, to: t, before: null }); this.ui.refused?.('The effect was added, but the pedal did not move it into place. Drag it where you want it.'); }
     return true;
@@ -959,7 +973,14 @@ export class LiveView extends EventTarget {
     if (from === t) return;
     this.fxResults.setAttribute('aria-busy', 'true');
     const before = this.snap(s, from), no = refusal(catalog, this.chainState.types, this.vals, s, t);
-    try { if (await this.act(() => this.live.setType(s, t), 'effect', true, no && this.refusalText(no, t))) this.record({ kind: 'type', s, p: 0, from, to: t, before }); } finally { this.fxResults.removeAttribute('aria-busy'); }
+    try { if (await this.act(() => this.live.setType(s, t), 'effect', true, no && this.refusalText(no, t))) { this.record({ kind: 'type', s, p: 0, from, to: t, before }); this.joinLevels(s); } } finally { this.fxResults.removeAttribute('aria-busy'); }
+  }
+  /** A RAINSEL just put after an open SPLIT joins its two paths: DRY (path A) and WET (path B) go to 100, so joining keeps
+   *  SPLIT's levels (the pedal does the same when the RAINSEL is picked on it). */
+  joinLevels(s) {
+    const c = this.chainState;
+    if (!c || !joinsSplit(c.types, c.order, s)) return;
+    for (const p of [0, 1]) if (this.vals?.[s]?.values[p] !== 100) this.queue(s, p, 100, false);
   }
   /** The slot's type, switch and knob values as last seen, to put back after an undo/redo of a type change. */
   snap(s, type) { const d = this.vals?.[s]; return d && d.type === type ? { type, enabled: d.enabled, values: [...d.values] } : null; }
@@ -1165,7 +1186,7 @@ export class LiveView extends EventTarget {
     const hint=document.querySelector('#fx-dialog .fx-results-head > span:last-child'),choosing=this.fxCategory===-3&&!q;
     if(hint)hint.textContent=choosing?'Pick a category to see its effects':'Click an effect to load it into the selected block';
     if(choosing){this.renderCategories(pos);return;}
-    const ids=sortFavoritesFirst([...new Set(catalog.picker.flat())].filter(t=>{const e=catalog.effects[t];return e&&t!==EMPTY&&(favOnly?favs.includes(t):(this.fxCategory<0||e.category===this.fxCategory))&&`${e.name} ${e.short} ${catalog.categories[e.category]}`.toLowerCase().includes(q);}),favs);
+    const ids=sortFavoritesFirst([...new Set(catalog.picker.flat())].filter(t=>{const e=catalog.effects[t];return e&&t!==EMPTY&&(favOnly?favs.includes(t):(this.fxCategory<0||e.category===this.fxCategory))&&findText(t).includes(q);}),favs);
     document.getElementById('fx-count').textContent=`${ids.length} effects`;
     const room=roomFor(catalog,c.types,this.vals,s);
     this.fxResults.replaceChildren();

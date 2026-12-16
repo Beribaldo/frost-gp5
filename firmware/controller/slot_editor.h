@@ -1350,6 +1350,18 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
 #endif
     {unsigned n=frost_files_host(request,bytes,reply,max);if(n)++generation;return n;}
 }
+/* The JOIN picked on the pedal (join_slot = slot + 1): once the route is in, DRY and WET go from their 50 / 50 to 100.
+ * Anything else in that block by then (a refused route, another preset) drops it, untouched. */
+static unsigned join_slot;
+static void join_levels(void)
+{
+    unsigned s=join_slot-1u;const uint32_t half=editor_bits(50.0f);
+    if(!join_slot || !editor_editable(&editor))return;
+    if(editor.types[s]==FROST_RAINSEL && editor.current[s][0]==half && editor.current[s][1]==half &&
+       chain_split_open(editor.types,editor.order,FROST_SLOT_COUNT,s) &&
+       !(editor_queue_parameter(&editor,s,0,100) && editor_queue_parameter(&editor,s,1,100)))return;
+    join_slot=0;
+}
 int fw_editor_reply(const uint8_t *p,unsigned n)
 {
     unsigned old_type=editor.types[selected],had_snapshot=editor.initialized,quick=preset_client.quick;uint32_t old_revision=editor.revision;
@@ -1375,6 +1387,7 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
     if(quick && !preset_client.quick){unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ir_file_client.held_cab[i]=64;ir_file_client.next_check=0;}
     if(had_snapshot && editor.ready && (view==PARAMETERS || view==VALUE) && old_type!=editor.types[selected]){view=PARAMETERS;parameter=0;param_head=0;}
     if(had_snapshot && editor.ready && editor.revision!=old_revision)changed=1;
+    join_levels();
     ++generation;return result;
 }
 static void settings_leave(void);static void settings_up(void);
@@ -1655,7 +1668,11 @@ void fw_para_push(void)
                 uint8_t types[FROST_SLOT_COUNT],order[FROST_SLOT_COUNT];unsigned i;
                 for(i=0;i<FROST_SLOT_COUNT;++i){types[i]=editor.types[i];order[i]=editor.order[i];}
                 types[selected]=(uint8_t)picker_type(pick_category,pick_model);
-                if(editor_queue_route(&editor,types,order,editor.pre))changed=1;
+                if(editor_queue_route(&editor,types,order,editor.pre)){
+                    changed=1;
+                    /* a RAINSEL after an open SPLIT joins the two paths: DRY and WET start at 100, so both keep SPLIT's levels */
+                    join_slot=types[selected]==FROST_RAINSEL && chain_split_open(types,order,FROST_SLOT_COUNT,selected)?selected+1u:0u;
+                }
             }
             view=PARAMETERS;
         }

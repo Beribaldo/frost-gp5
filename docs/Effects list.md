@@ -167,7 +167,7 @@ including with TAIL ON.
 | HLPF | High/Low Pass: HP FREQ (20 Hz = OFF) and LP FREQ (18 kHz = OFF), each with Q and 6/12 dB slope; merges the old HPF and LPF | HP FREQ, HP Q, LP FREQ, LP Q, HP SLOPE, LP SLOPE | — |
 | ACOUST | Acoustic Simulator | BODY, TOP, MODE, MIX, LEVEL | Boss AC-3 |
 | LINESEL | Line Selector: a switch for everything after it. ON the signal goes on to the next blocks; OFF it goes straight to the output and the blocks after it get silence, so delays and reverbs there ring out. FX LEVEL the level into the next blocks, OUT LEVEL the level straight to the output (100 = unity) | FX LEVEL, OUT LEVEL | Zoom MS-50G LineSel |
-| RAINSEL | Rain Selector: a switch and a blend for everything before it. ON mixes the clean guitar (DRY) with what the blocks before it made (WET); OFF plays only the clean guitar. 100 = unity | DRY, WET | RainSel, the community's variation of the Zoom LineSel |
+| RAINSEL | Rain Selector: a switch and a blend for everything before it. ON mixes the clean guitar (DRY) with what the blocks before it made (WET); OFF plays only the clean guitar. 100 = unity. The first one after a SPLIT is its join (pedal list RAIN / JOIN, chain tag A+B): DRY is path A, WET path B, both 100 when chosen there | DRY, WET | RainSel, the community's variation of the Zoom LineSel |
 | SPLIT | Two Amp Split: two chains in parallel. The blocks before it are path A; the blocks after it start again from the clean guitar and are path B. Both are summed at the output, or at a RAINSEL placed after path B. OFF plays path A alone. 100 = unity; in STEREO, WIDTH 100 puts A on the left and B on the right | AMP A, AMP B, WIDTH | — |
 
 ## Amp / Capture
@@ -250,7 +250,8 @@ cached coefficients before processing the new model.
   starts where the chain begins, so a drive or gate before amp A is not heard in
   amp B: add another one after SPLIT if you want it there too. To share a cab,
   delay or reverb, put a RAINSEL after amp B and the shared blocks after it (DRY
-  is then path A and WET path B; set both to 100 to keep SPLIT's levels). Without
+  is then path A and WET path B; chosen there on the pedal or in the website both
+  start at 100, which keeps SPLIT's levels; the chain shows it as A+B). Without
   a RAINSEL, a delay or reverb after amp B plays on path B only. Both amps always
   use DSP, also while SPLIT is off.
 - **RAINSEL:** place it after the blocks you want to switch or blend together.

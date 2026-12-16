@@ -397,3 +397,9 @@ API float ge_play(unsigned blocks,float amp,float hz,unsigned master)
 API unsigned ge_line_flags(void){return line_output.flags;}
 API unsigned ge_line_gain(void){return line_output.gain;}
 #endif
+/* The tag the chain screen draws on a block (chain_view.h chain_slot_tag), from the editor's chain as render() shows it. */
+API const char *ge_chain_tag(unsigned slot)
+{
+    FrostChainShow v;v.types=editor.types;v.enabled=editor.desired_enabled;v.order=editor.order;v.count=FROST_SLOT_COUNT;
+    v.selected=selected;v.head=0;v.preset=0;v.dsp=0;v.only=0;return chain_slot_tag(&v,slot);
+}

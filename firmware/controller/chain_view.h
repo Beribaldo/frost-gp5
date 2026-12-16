@@ -74,6 +74,20 @@ static const char *chain_tag(unsigned type)
     for(i=0;i<sizeof tags/sizeof tags[0];++i)if(tags[i].type==type)return tags[i].tag;
     return type==FROST_IR?"IR":by_category[frost_type_category(type)];
 }
+/* effects/split: a RAINSEL is the JOIN of the paths when a SPLIT before it is still open (the DSP joins them at the first
+ * RAINSEL after a SPLIT: engine/effect.c frost_split_join). chain_split_open: 1 when the block at slot `slot` comes after
+ * a SPLIT that no RAINSEL has joined yet, whatever the block itself is. */
+static unsigned chain_split_open(const uint8_t *types,const uint8_t *order,unsigned count,unsigned slot)
+{
+    unsigned i,open=0u,t;
+    for(i=0;i<count;++i){if(order[i]==slot)return open;t=types[order[i]];if(t==FROST_SPLIT)open=1u;else if(t==FROST_RAINSEL)open=0u;}
+    return 0u;
+}
+static unsigned chain_joins(const FrostChainShow *v,unsigned slot)
+{return v->types[slot]==FROST_RAINSEL && chain_split_open(v->types,v->order,v->count,slot);}
+/* The tag of a block on the chain: a RAINSEL that joins a SPLIT's two paths reads A+B. */
+static const char *chain_slot_tag(const FrostChainShow *v,unsigned slot)
+{return chain_joins(v,slot)?"A+B":chain_tag(v->types[slot]);}
 /* An effect's name in the lists (effect picker), at most 11 letters so it fits one row of the big font beside the
  * star: the catalog's names shortened by hand (overdrives lose their "OD"). The website keeps the full names. */
 static const char *screen_name(unsigned type)
@@ -88,7 +102,7 @@ static const char *screen_name(unsigned type)
         "JAZZ 120","BRIT 800","CALI HIGH","BROWN SOUND","ROTARY SPKR","RING MOD","BIT CRUSH","HARM TREM",
         "BIG FUZZ","CLEAN BOOST","VOL SWELL","CALI EQ","PING PONG","SUPER LEAD","SUPR YELLOW","MEGA METAL",
         "SWEDE SAW","BLAST FUZZ","BASS SIM","FOOT WAH","SHIM CLOUD","TAPE SAT","FREEZE PAD","REVRS VERB",
-        "LOFI TAPE","VERBTY 2","DUCK VERB","CLEAR COAT","CLIP DIST","DOUBLER","LINE SEL","RAIN SEL","DUAL ECHO","OCTA FUZZ","SLICER","OPTO COMP","SPLIT","BASS AMP","SUB OCT","BASS WAH","CLEAR DRIVE","DE-ESS","EXCITE","STUTTR","TAPE STOP","GLITCH","WAVE FOLD","AUTO PAN","PITCH DLY","PITCH DIVE","FILTER RAMP","HAVOC","BASS DRIVE","FREQ OUT","PICK SHAPER","FILTER GATE","POWER SAG","NASTY PITCH","ENSEMBLE","TAPE FLUTTER","VOWEL FILTER"};   /* 2026-12-10: 69..75 had only the catalog's long names (7-8 letter lines, a smaller font) */
+        "LOFI TAPE","VERBTY 2","DUCK VERB","CLEAR COAT","CLIP DIST","DOUBLER","LINE SEL","RAIN / JOIN","DUAL ECHO","OCTA FUZZ","SLICER","OPTO COMP","SPLIT","BASS AMP","SUB OCT","BASS WAH","CLEAR DRIVE","DE-ESS","EXCITE","STUTTR","TAPE STOP","GLITCH","WAVE FOLD","AUTO PAN","PITCH DLY","PITCH DIVE","FILTER RAMP","HAVOC","BASS DRIVE","FREQ OUT","PICK SHAPER","FILTER GATE","POWER SAG","NASTY PITCH","ENSEMBLE","TAPE FLUTTER","VOWEL FILTER"};   /* 2026-12-10: 69..75 had only the catalog's long names (7-8 letter lines, a smaller font) */
     if(type==FROST_EMPTY)return "EMPTY";
     return type<sizeof names/sizeof names[0]?names[type]:frost_control_find(type)->name;   /* a new effect: list_row cuts it */
 }
@@ -102,7 +116,7 @@ static void text_tag(int x,int y,const char *str,uint16_t color)
 static void chain_grid_block(const FrostChainShow *v,unsigned slot,int x,int y,int w,int h)
 {
     unsigned type=v->types[slot],empty=type==FROST_EMPTY,on=!empty && v->enabled[slot];
-    uint16_t color=empty?WIRE:effect_color(type),ink=on?effect_ink(type):empty?MUTED:INK;const char *name=chain_tag(type);   /* off: white tag in the outline */
+    uint16_t color=empty?WIRE:effect_color(type),ink=on?effect_ink(type):empty?MUTED:INK;const char *name=chain_slot_tag(v,slot);   /* off: white tag in the outline */
     int n=(int)length(name);
     if(slot==v->selected){round_fill(x-3,y-3,w+6,h+6,5,effect_focus(type));round_fill(x-1,y-1,w+2,h+2,4,BG);}
     round_box(x,y,w,h,3,on?color:BG,color);
@@ -271,12 +285,12 @@ static void __attribute__((unused)) tag_fill(int x,int y,int w,int h,const char 
 }
 /* LARGE chain: each block its tag only, centred in the heavy font at its normal proportions (2026-12-06: the
  * stretched letters were too tall); every tag of up to three letters the same size; lit (filled) or an outline. */
-static void tag_pedal(int x,unsigned type,unsigned lit)
+static void tag_pedal(int x,unsigned type,unsigned lit,const char *tag)
 {
     unsigned empty=type==FROST_EMPTY;uint16_t color=empty?WIRE:effect_color(type),ink=lit && !empty?effect_ink(type):empty?MUTED:INK;
     round_box(x,3,50,74,4,lit && !empty?color:BG,color);
     if(empty){text_heavy(x+25-(13-1)/2,33,"+",ink,2);return;}
-    fit_word_n(x+25,33,chain_tag(type),ink,46,0,3);
+    fit_word_n(x+25,33,tag,ink,46,0,3);
 }
 /* The window of two over `total` keeping `pos` on the right where it can (on the left at the start). */
 static unsigned two_first(unsigned pos,unsigned total){return total<=2u || pos==0u?0u:pos-1u;}
@@ -297,7 +311,7 @@ static void chain_large(const FrostChainShow *v)
     for(i=0;i<3u && first+i<total;++i){
         unsigned at=first+i,slot=list[at];int x=big_xs[i];
         if(slot==v->selected)big_ring(x,effect_focus(v->types[slot]));
-        tag_pedal(x,v->types[slot],v->types[slot]!=FROST_EMPTY && v->enabled[slot]);
+        tag_pedal(x,v->types[slot],v->types[slot]!=FROST_EMPTY && v->enabled[slot],chain_slot_tag(v,slot));
     }
 }
 /* Draws the chain area (rows 13..79); the caller draws the title row. No size has a footer any more. */
