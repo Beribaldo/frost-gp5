@@ -85,20 +85,20 @@ to keep the change. Moving a block changes its CC numbers.
 
 The [effect control lookup](#effect-control-lookup) lists each control's
 0-based parameter index. In the table below, use the parameter's row
-(Parameter 0 is the first control) and the block's column:
+(Param 0 is the first control) and the block's column:
 
 | Parameter | Block 1 | Block 2 | Block 3 | Block 4 | Block 5 | Block 6 | Block 7 | Block 8 | Block 9 |
 |---|---|---|---|---|---|---|---|---|---|
-| Parameter 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 |
-| Parameter 1 | 11 | 21 | 31 | 41 | 51 | 61 | 71 | 81 | 91 |
-| Parameter 2 | 12 | 22 | 32 | 42 | 52 | 62 | 72 | 82 | 92 |
-| Parameter 3 | 13 | 23 | 33 | 43 | 53 | 63 | 73 | 83 | 93 |
-| Parameter 4 | 14 | 24 | 34 | 44 | 54 | 64 | 74 | 84 | 94 |
-| Parameter 5 | 15 | 25 | 35 | 45 | 55 | 65 | 75 | 85 | 95 |
-| Parameter 6 | 16 | 26 | 36 | 46 | 56 | 66 | 76 | 86 | 96 |
-| Parameter 7 | 17 | 27 | 37 | 47 | 57 | 67 | 77 | 87 | 97 |
-| Parameter 8 | 18 | 28 | 38 | 48 | 58 | 68 | 78 | 88 | 98 |
-| Parameter 9 | 19 | 29 | 39 | 49 | 59 | 69 | 79 | 89 | 99 |
+| Param 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 |
+| Param 1 | 11 | 21 | 31 | 41 | 51 | 61 | 71 | 81 | 91 |
+| Param 2 | 12 | 22 | 32 | 42 | 52 | 62 | 72 | 82 | 92 |
+| Param 3 | 13 | 23 | 33 | 43 | 53 | 63 | 73 | 83 | 93 |
+| Param 4 | 14 | 24 | 34 | 44 | 54 | 64 | 74 | 84 | 94 |
+| Param 5 | 15 | 25 | 35 | 45 | 55 | 65 | 75 | 85 | 95 |
+| Param 6 | 16 | 26 | 36 | 46 | 56 | 66 | 76 | 86 | 96 |
+| Param 7 | 17 | 27 | 37 | 47 | 57 | 67 | 77 | 87 | 97 |
+| Param 8 | 18 | 28 | 38 | 48 | 58 | 68 | 78 | 88 | 98 |
+| Param 9 | 19 | 29 | 39 | 49 | 59 | 69 | 79 | 89 | 99 |
 
 For control ranges within 0–127, send the desired value directly. Signed
 and larger ranges use scaling; [Choose the MIDI value](#choose-the-midi-value)
@@ -487,7 +487,7 @@ Find the effect's label below; the [Effects list](Effects%20list.md) describes
 each effect. **0, 1, 2… are parameter indices, not CC
 numbers or MIDI values.** Use those indices with the block table above.
 Ranges are pedal values; named choices appear in selection order.
-For example, DELAY **2 MIX** is the third control, so use the **Parameter 2** row.
+For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 
 ### Overdrive
 
