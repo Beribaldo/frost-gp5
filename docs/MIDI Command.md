@@ -83,22 +83,22 @@ For example:
 Send **CC 22, value 25** to set MIX to **25**. Save the preset on the pedal
 to keep the change. Moving a block changes its CC numbers.
 
-The [effect control lookup](#effect-control-lookup) lists controls in order;
-subtract 1 from a listed control number to get its index. In the table below,
-use the parameter's row (Param 1 is the first control) and the block's column:
+The [effect control lookup](#effect-control-lookup) lists each control's
+0-based parameter index. In the table below, use the parameter's row
+(Parameter 0 is the first control) and the block's column:
 
 | Parameter | Block 1 | Block 2 | Block 3 | Block 4 | Block 5 | Block 6 | Block 7 | Block 8 | Block 9 |
 |---|---|---|---|---|---|---|---|---|---|
-| Param 1 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 |
-| Param 2 | 11 | 21 | 31 | 41 | 51 | 61 | 71 | 81 | 91 |
-| Param 3 | 12 | 22 | 32 | 42 | 52 | 62 | 72 | 82 | 92 |
-| Param 4 | 13 | 23 | 33 | 43 | 53 | 63 | 73 | 83 | 93 |
-| Param 5 | 14 | 24 | 34 | 44 | 54 | 64 | 74 | 84 | 94 |
-| Param 6 | 15 | 25 | 35 | 45 | 55 | 65 | 75 | 85 | 95 |
-| Param 7 | 16 | 26 | 36 | 46 | 56 | 66 | 76 | 86 | 96 |
-| Param 8 | 17 | 27 | 37 | 47 | 57 | 67 | 77 | 87 | 97 |
-| Param 9 | 18 | 28 | 38 | 48 | 58 | 68 | 78 | 88 | 98 |
-| Param 10 | 19 | 29 | 39 | 49 | 59 | 69 | 79 | 89 | 99 |
+| Parameter 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 |
+| Parameter 1 | 11 | 21 | 31 | 41 | 51 | 61 | 71 | 81 | 91 |
+| Parameter 2 | 12 | 22 | 32 | 42 | 52 | 62 | 72 | 82 | 92 |
+| Parameter 3 | 13 | 23 | 33 | 43 | 53 | 63 | 73 | 83 | 93 |
+| Parameter 4 | 14 | 24 | 34 | 44 | 54 | 64 | 74 | 84 | 94 |
+| Parameter 5 | 15 | 25 | 35 | 45 | 55 | 65 | 75 | 85 | 95 |
+| Parameter 6 | 16 | 26 | 36 | 46 | 56 | 66 | 76 | 86 | 96 |
+| Parameter 7 | 17 | 27 | 37 | 47 | 57 | 67 | 77 | 87 | 97 |
+| Parameter 8 | 18 | 28 | 38 | 48 | 58 | 68 | 78 | 88 | 98 |
+| Parameter 9 | 19 | 29 | 39 | 49 | 59 | 69 | 79 | 89 | 99 |
 
 For control ranges within 0–127, send the desired value directly. Signed
 and larger ranges use scaling; [Choose the MIDI value](#choose-the-midi-value)
@@ -146,21 +146,21 @@ For delay timing, [tap tempo](#tap-tempo-and-midi-clock) is often easier.
 ### Ready-to-enter examples
 
 Every row uses **CC / Control Change, channel 1**. These examples depend on
-the named effect being in the stated block. Param position counts from 1, left to right.
+the named effect being in the stated block. Parameter indices count from 0, left to right.
 
-CC = block position × 10 + param position − 1.
+CC = block position × 10 + parameter index.
 
-| What you want | Block position | Param position | CC number | MIDI value | Result on pedal |
+| What you want | Block position | Parameter index | CC number | MIDI value | Result on pedal |
 |---|---|---|---|---|---|
-| DELAY MIX 25 | 1 | 3 | **12** | **25** | MIX **25** |
-| DELAY MIX 50 | 1 | 3 | **12** | **50** | MIX **50** |
-| DELAY REPEAT 70 | 1 | 2 | **11** | **70** | REPEAT **70** |
-| DELAY MIX 25 | 5 | 3 | **52** | **25** | MIX **25** |
-| DIGI feedback 30 | 5 | 2 | **51** | **30** | F.BACK **30** |
-| DIGI time about 400 ms | 5 | 3 | **52** | **62** | TIME **398 ms** (nearest selectable value) |
-| IR VOL 80 | 4 | 1 | **40** | **80** | VOL **80** |
-| CHORUS rate 1.00 Hz | 6 | 1 | **60** | **24** | RATE **1.00 Hz** |
-| SPACE mode Plate | 6 | 4 | **63** | **2** | MODE **PLATE** |
+| DELAY MIX 25 | 1 | 2 | **12** | **25** | MIX **25** |
+| DELAY MIX 50 | 1 | 2 | **12** | **50** | MIX **50** |
+| DELAY REPEAT 70 | 1 | 1 | **11** | **70** | REPEAT **70** |
+| DELAY MIX 25 | 5 | 2 | **52** | **25** | MIX **25** |
+| DIGI feedback 30 | 5 | 1 | **51** | **30** | F.BACK **30** |
+| DIGI time about 400 ms | 5 | 2 | **52** | **62** | TIME **398 ms** (nearest selectable value) |
+| IR VOL 80 | 4 | 0 | **40** | **80** | VOL **80** |
+| CHORUS rate 1.00 Hz | 6 | 0 | **60** | **24** | RATE **1.00 Hz** |
+| SPACE mode Plate | 6 | 3 | **63** | **2** | MODE **PLATE** |
 
 ## Load a preset
 
@@ -477,171 +477,171 @@ track and the section. Without a CC 42 for 2.5 s the pedal goes back to normal.
 
 Only documented commands have a performance function. Notes, pitch bend and
 active sensing are ignored. All CC numbers use Frost's custom mapping;
-CC 114–127 are ignored. Rapid parameter changes are combined
+CC 112–127 are ignored. Rapid parameter changes are combined
 into the latest desired value; the DSP may not apply every intermediate message.
 A parameter that the addressed block does not have is ignored.
 
 ## Effect control lookup
 
 Find the effect's label below; the [Effects list](Effects%20list.md) describes
-each effect. **1, 2, 3… are control positions, not CC
-numbers or MIDI values.** Use those positions with the block table above.
+each effect. **0, 1, 2… are parameter indices, not CC
+numbers or MIDI values.** Use those indices with the block table above.
 Ranges are pedal values; named choices appear in selection order.
-For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
+For example, DELAY **2 MIX** is the third control, so use the **Parameter 2** row.
 
 ### Overdrive
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SCREAM | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 MODEL** (CLASSIC / BRIGHT) |
-| BLUESY | **1 GAIN** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
-| HORSE | **1 GAIN** (0–100); **2 TREBLE** (0–100); **3 OUTPUT** (0–100) |
-| BREAK | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100); **4 MODE** (OD / BOOST / DIST) |
-| OBSESS | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100); **4 PEAK** (LP / HP) |
-| YELLOW | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
-| DRIVE | **1 GAIN** (0–100); **2 TONE** (0–100); **3 VOL** (0–100) |
-| RANGER | **1 BOOST** (0–100); **2 RANGE** (0–100); **3 LEVEL** (0–100) |
-| BOOST | **1 GAIN** (0–20 dB); **2 BRIGHT** (OFF / ON) |
-| TAPESAT | **1 DRIVE** (0–100); **2 BIAS** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
-| CLEARDRV | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (CLEAR / ASYM / RAY) |
-| BASSDRV | **1 PRESENCE** (0–100); **2 HIGH** (0–100); **3 MID** (0–100); **4 LOW** (0–100); **5 DRIVE** (0–100); **6 LEVEL** (0–100) |
+| SCREAM | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 MODEL** (CLASSIC / BRIGHT) |
+| BLUESY | **0 GAIN** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100) |
+| HORSE | **0 GAIN** (0–100); **1 TREBLE** (0–100); **2 OUTPUT** (0–100) |
+| BREAK | **0 GAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 MODE** (OD / BOOST / DIST) |
+| OBSESS | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 PEAK** (LP / HP) |
+| YELLOW | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100) |
+| DRIVE | **0 GAIN** (0–100); **1 TONE** (0–100); **2 VOL** (0–100) |
+| RANGER | **0 BOOST** (0–100); **1 RANGE** (0–100); **2 LEVEL** (0–100) |
+| BOOST | **0 GAIN** (0–20 dB); **1 BRIGHT** (OFF / ON) |
+| TAPESAT | **0 DRIVE** (0–100); **1 BIAS** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 LEVEL** (0–100) |
+| CLEARDRV | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (CLEAR / ASYM / RAY) |
+| BASSDRV | **0 PRESENCE** (0–100); **1 HIGH** (0–100); **2 MID** (0–100); **3 LOW** (0–100); **4 DRIVE** (0–100); **5 LEVEL** (0–100) |
 
 ### Distortion
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| ORANGE | **1 DIST** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
-| MOUSE | **1 DIST** (0–100); **2 FILTER** (0–100); **3 VOLUME** (0–100); **4 CLIP** (STD / TURBO / DIRTY) |
-| PLUS | **1 DIST** (0–100); **2 OUTPUT** (0–100) |
-| MEGA | **1 DIST** (0–100); **2 LOW** (-15–15 dB); **3 MIDDLE** (-15–15 dB); **4 MID FREQ** (200–5000 hz); **5 HIGH** (-15–15 dB); **6 LEVEL** (0–100) |
-| SAW | **1 DIST** (0–100); **2 LOW** (0–100); **3 HIGH** (0–100); **4 LEVEL** (0–100) |
-| FACE | **1 FUZZ** (0–100); **2 VOL** (0–100); **3 BIAS** (0–100) |
-| BIG PI | **1 SUSTAIN** (0–100); **2 TONE** (0–100); **3 VOLUME** (0–100) |
-| BLAST | **1 GAIN** (0–100); **2 BASS** (0–100); **3 TREBLE** (0–100); **4 LEVEL** (0–100); **5 MODE** (BOOST / I / II) |
-| CLIPPER | **1 DRIVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 TYPE** (TANH / CLIP / HEAVY) |
-| OCTAVIA | **1 DRIVE** (0–100); **2 OCTAVE** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100) |
-| CRUSH | **1 BITS** (2–16); **2 RATE** (1–44.1 khz); **3 MIX** (0–100) |
-| FRACTURE | **1 DRIVE** (0–100); **2 FRACTURE** (OFF / 1 / 2 / 3 / 4); **3 THRESH** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 LEVEL** (0–100) |
+| ORANGE | **0 DIST** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100) |
+| MOUSE | **0 DIST** (0–100); **1 FILTER** (0–100); **2 VOLUME** (0–100); **3 CLIP** (STD / TURBO / DIRTY) |
+| PLUS | **0 DIST** (0–100); **1 OUTPUT** (0–100) |
+| MEGA | **0 DIST** (0–100); **1 LOW** (-15–15 dB); **2 MIDDLE** (-15–15 dB); **3 MID FREQ** (200–5000 hz); **4 HIGH** (-15–15 dB); **5 LEVEL** (0–100) |
+| SAW | **0 DIST** (0–100); **1 LOW** (0–100); **2 HIGH** (0–100); **3 LEVEL** (0–100) |
+| FACE | **0 FUZZ** (0–100); **1 VOL** (0–100); **2 BIAS** (0–100) |
+| BIG PI | **0 SUSTAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100) |
+| BLAST | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (BOOST / I / II) |
+| CLIPPER | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 TYPE** (TANH / CLIP / HEAVY) |
+| OCTAVIA | **0 DRIVE** (0–100); **1 OCTAVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
+| CRUSH | **0 BITS** (2–16); **1 RATE** (1–44.1 khz); **2 MIX** (0–100) |
+| FRACTURE | **0 DRIVE** (0–100); **1 FRACTURE** (OFF / 1 / 2 / 3 / 4); **2 THRESH** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 
 ### Delay
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| DIGI | **1 E.LEVEL** (0–100); **2 F.BACK** (0–100); **3 TIME** (13–800 ms); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / HOLD); **6 TAIL** (OFF / ON) |
-| BBD | **1 RATE** (20–300 ms); **2 ECHO** (0–100); **3 INTENS** (0–100); **4 TAIL** (OFF / ON) |
-| DELAY | **1 TIME** (1–500 ms); **2 REPEAT** (0–100); **3 MIX** (0–100) |
-| TAPE | **1 TIME** (20–800 ms); **2 REPEAT** (0–100); **3 MIX** (0–100); **4 WOW** (0–100); **5 AGE** (0–100); **6 DRIVE** (0–100); **7 TAIL** (OFF / ON); **8 QUALITY** (HQ / STD) |
-| PING | **1 TIME** (20–400 ms); **2 F.BACK** (0–100); **3 E.LEVEL** (0–100); **4 WIDTH** (0–100); **5 TAIL** (OFF / ON) |
-| DUALECHO | **1 TIME A** (20–1000 ms); **2 TIME B** (20–1000 ms); **3 FBACK A** (0–100); **4 FBACK B** (0–100); **5 TONE** (0–100); **6 MIX** (0–100); **7 TAIL** (OFF / ON); **8 QUALITY** (STD / HQ) |
-| PITCHDLY | **1 TIME** (0–100); **2 REGEN** (0–100); **3 FREQ** (0–100); **4 RESO** (0–100); **5 PITCH** (0–100); **6 MIX** (0–100) |
+| DIGI | **0 E.LEVEL** (0–100); **1 F.BACK** (0–100); **2 TIME** (13–800 ms); **3 HOLD** (OFF / ON); **4 FOOT** (BYPASS / HOLD); **5 TAIL** (OFF / ON) |
+| BBD | **0 RATE** (20–300 ms); **1 ECHO** (0–100); **2 INTENS** (0–100); **3 TAIL** (OFF / ON) |
+| DELAY | **0 TIME** (1–500 ms); **1 REPEAT** (0–100); **2 MIX** (0–100) |
+| TAPE | **0 TIME** (20–800 ms); **1 REPEAT** (0–100); **2 MIX** (0–100); **3 WOW** (0–100); **4 AGE** (0–100); **5 DRIVE** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (HQ / STD) |
+| PING | **0 TIME** (20–400 ms); **1 F.BACK** (0–100); **2 E.LEVEL** (0–100); **3 WIDTH** (0–100); **4 TAIL** (OFF / ON) |
+| DUALECHO | **0 TIME A** (20–1000 ms); **1 TIME B** (20–1000 ms); **2 FBACK A** (0–100); **3 FBACK B** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
+| PITCHDLY | **0 TIME** (0–100); **1 REGEN** (0–100); **2 FREQ** (0–100); **3 RESO** (0–100); **4 PITCH** (0–100); **5 MIX** (0–100) |
 
 ### Reverb
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SPACE | **1 MIX** (0–100); **2 TONE** (0–100); **3 TIME** (0–100); **4 MODE** (ROOM / HALL / PLATE / MOD); **5 TAIL** (OFF / ON) |
-| SPRING | **1 DWELL** (0–100); **2 MIX** (0–100); **3 TONE** (0–100); **4 TAIL** (OFF / ON) |
-| REVERB | **1 DECAY** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 QUALITY** (STD / HQ) |
-| FREEZE | **1 HOLD** (OFF / ON); **2 RISE** (0–100); **3 FALL** (0–100); **4 TONE** (0–100); **5 LEVEL** (0–100); **6 FOOT** (BYPASS / LATCH / MOMENT); **7 STACK** (OFF / ON) |
-| REVERSE | **1 TIME** (100–700 ms); **2 SHAPE** (0–100); **3 MIX** (0–100); **4 TONE** (0–100); **5 QUALITY** (STD / HQ) |
-| LOFI | **1 DECAY** (0–100); **2 WEAR** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 SIZE** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
-| VERBITY2 | **1 SIZE** (0–100); **2 DECAY** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 TAIL** (OFF / ON); **6 QUALITY** (HQ / STD) |
-| DUCKVERB | **1 DECAY** (0–100); **2 TONE** (0–100); **3 DUCK** (0–100); **4 RELEASE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON) |
-| CLEARCOAT | **1 SELECT** (0–16: 96 ROOM, 107 CLUB, 135 CLUB, 143 CLUB, 166 CLUB, 189 CLUB, 225 CLUB, 252 CLUB, 255 CLUB, 323 CLUB, 427 THTR, 470 THTR, 606 THTR, 643 THTR, 809 HALL, 984 HALL, 1541 HALL); **2 MIX** (0–100); **3 TAIL** (OFF / ON); **4 QUALITY** (STD / HQ) |
-| SHIMMER | **1 DECAY** (0–100); **2 SHIMMER** (0–100); **3 MIX** (0–100); **4 TONE** (0–100); **5 SIZE** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) ; **8 CLOUD** (OFF / ON) |
+| SPACE | **0 MIX** (0–100); **1 TONE** (0–100); **2 TIME** (0–100); **3 MODE** (ROOM / HALL / PLATE / MOD); **4 TAIL** (OFF / ON) |
+| SPRING | **0 DWELL** (0–100); **1 MIX** (0–100); **2 TONE** (0–100); **3 TAIL** (OFF / ON) |
+| REVERB | **0 DECAY** (0–100); **1 TONE** (0–100); **2 MIX** (0–100); **3 QUALITY** (STD / HQ) |
+| FREEZE | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON) |
+| REVERSE | **0 TIME** (100–700 ms); **1 SHAPE** (0–100); **2 MIX** (0–100); **3 TONE** (0–100); **4 QUALITY** (STD / HQ) |
+| LOFI | **0 DECAY** (0–100); **1 WEAR** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 SIZE** (0–100); **5 TAIL** (OFF / ON); **6 QUALITY** (STD / HQ) |
+| VERBITY2 | **0 SIZE** (0–100); **1 DECAY** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 TAIL** (OFF / ON); **5 QUALITY** (HQ / STD) |
+| DUCKVERB | **0 DECAY** (0–100); **1 TONE** (0–100); **2 DUCK** (0–100); **3 RELEASE** (0–100); **4 MIX** (0–100); **5 TAIL** (OFF / ON) |
+| CLEARCOAT | **0 SELECT** (0–16: 96 ROOM, 107 CLUB, 135 CLUB, 143 CLUB, 166 CLUB, 189 CLUB, 225 CLUB, 252 CLUB, 255 CLUB, 323 CLUB, 427 THTR, 470 THTR, 606 THTR, 643 THTR, 809 HALL, 984 HALL, 1541 HALL); **1 MIX** (0–100); **2 TAIL** (OFF / ON); **3 QUALITY** (STD / HQ) |
+| SHIMMER | **0 DECAY** (0–100); **1 SHIMMER** (0–100); **2 MIX** (0–100); **3 TONE** (0–100); **4 SIZE** (0–100); **5 TAIL** (OFF / ON); **6 QUALITY** (STD / HQ) ; **7 CLOUD** (OFF / ON) |
 
 ### Modulation
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| PHASE | **1 SPEED** (0.1–10 hz); **2 VOICE** (SCRIPT / BLOCK) |
-| WARM | **1 RATE** (0.1–8 hz); **2 DEPTH** (0–100); **3 MIX** (0–100, 50 = the classic blend) |
-| DOUBLER | **1 TIGHT** (0–100); **2 DETUNE** (0–100); **3 MIX** (0–100); **4 WIDTH** (0–100) |
-| SLICER | **1 PATTERN** (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER); **2 RATE** (0.5–5 hz); **3 DEPTH** (0–100); **4 SHAPE** (0–100); **5 WIDTH** (0–100) |
-| LADY | **1 RATE** (0.02–2 hz); **2 RANGE** (0–100); **3 COLOR** (0–100); **4 MATRIX** (OFF / ON) |
-| JET | **1 MANUAL** (0–100); **2 WIDTH** (0–100); **3 SPEED** (0.05–5 hz); **4 REGEN** (0–100) |
-| VIBE | **1 SPEED** (0.3–10 hz); **2 INTENS** (0–100); **3 MODE** (CHORUS / VIBRATO); **4 VOLUME** (0–100) |
-| WARBLE | **1 RATE** (0.1–10 hz); **2 DEPTH** (0–100); **3 RISE** (150–5000 ms); **4 MODE** (LATCH / UNLATCH) |
-| TREM | **1 RATE** (0.3–12 hz); **2 WAVE** (0–100); **3 DEPTH** (0–100) |
-| H-TREM | **1 RATE** (0.3–12 hz); **2 DEPTH** (0–100); **3 LEVEL** (0–100) |
-| ROTARY | **1 SPEED** (SLOW / FAST); **2 DEPTH** (0–100); **3 BALANCE** (0–100); **4 LEVEL** (0–100) |
-| RING | **1 FREQ** (20–2000 hz); **2 MIX** (0–100) |
-| CHORUS | **1 RATE** (0.05–5 hz); **2 DEPTH** (0–100); **3 MIX** (0–100) |
-| FLANGE | **1 RATE** (0.05–5 hz); **2 DEPTH** (0–100); **3 RESO** (-100–100) |
-| ENVWAH | **1 SENS** (0–100); **2 MANUAL** (0–100); **3 DECAY** (10–1000 ms); **4 MODE** (UP / DOWN / SHARP / HUMAN / TEMPO); **5 VOWEL 1** (A / E / I / O / U); **6 VOWEL 2** (A / E / I / O / U); **7 RATE** (0.25–5 hz); **8 MIX** (0–100) |
-| BASSWAH | **1 SENS** (0–100); **2 FREQ** (80–600 hz); **3 RES** (0–100); **4 DECAY** (40–600 ms); **5 BLEND** (0–100) |
-| WAH | **1 PEDAL** (0–100, heel to toe); **2 Q** (0–100); **3 LEVEL** (0–100); **4 EXP** (OFF, ON) |
-| FOXY | **1 SPEED** (0.05–8 hz); **2 DEPTH** (0–100); **3 REGEN** (0–100); **4 STAGES** (6 STAGE / 10 STAGE); **5 MANUAL** (0–100); **6 MODE** (AUTO / MANUAL); **7 MIX** (0–100) |
-| STUTTER | **1 HOLD** (OFF / ON); **2 RATE** (0–100); **3 DUTY** (0–100); **4 SLEW** (0–100); **5 MODE** (STEADY / RAMP UP / RAMP DN); **6 FOOT** (BYPASS / LATCH / MOMENT) |
-| TAPESTOP | **1 HOLD** (OFF / ON); **2 STOP** (40–1200 ms); **3 START** (0–1000 ms); **4 TONE** (0–100); **5 CURVE** (VINYL / LINEAR); **6 FOOT** (BYPASS / LATCH / MOMENT) |
-| GLITCH | **1 HOLD** (OFF / ON); **2 SIZE** (8–90 ms); **3 PITCH** (0–100); **4 SLIP** (0–100); **5 MIX** (0–100); **6 FOOT** (BYPASS / LATCH / MOMENT) |
-| AUTOPAN | **1 RATE** (0.05–10 hz); **2 DEPTH** (0–100); **3 PHASE** (0–100); **4 DRIFT** (0–100) |
-| RICOCHET | **1 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **2 RISE** (20–1500 ms); **3 FALL** (20–1500 ms); **4 MIX** (0–100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
-| FILTRAMP | **1 SWEEP** (0–100); **2 RES** (0–100); **3 SPEED** (25–1200 ms); **4 MODE** (WAH / LOWPASS / HIGHPASS); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
-| FORMANT | **1 VOWEL** (0–100: A 0, E 25, I 50, O 75, U 100); **2 TARGET** (0–100); **3 GLIDE** (10–2000 ms); **4 RES** (0–100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT); **7 SHIFT** (-12–12 semitones); **8 MODE** (MORPH / ENGAGE / TOUCH); **9 MIX** (0–100); **10 LEVEL** (0–100) |
-| HAVOC | **1 TIME** (20–90 ms); **2 CHAOS** (0–100); **3 TONE** (0–100); **4 TAIL** (0–100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
-| ENSEMBLE | **1 SPEED** (0–100); **2 DEPTH** (0–100); **3 MIX** (0–100) |
-| FLUTTER | **1 FLUTTER** (0–100); **2 SPEED** (0–100); **3 MIX** (0–100) |
+| PHASE | **0 SPEED** (0.1–10 hz); **1 VOICE** (SCRIPT / BLOCK) |
+| WARM | **0 RATE** (0.1–8 hz); **1 DEPTH** (0–100); **2 MIX** (0–100, 50 = the classic blend) |
+| DOUBLER | **0 TIGHT** (0–100); **1 DETUNE** (0–100); **2 MIX** (0–100); **3 WIDTH** (0–100) |
+| SLICER | **0 PATTERN** (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER); **1 RATE** (0.5–5 hz); **2 DEPTH** (0–100); **3 SHAPE** (0–100); **4 WIDTH** (0–100) |
+| LADY | **0 RATE** (0.02–2 hz); **1 RANGE** (0–100); **2 COLOR** (0–100); **3 MATRIX** (OFF / ON) |
+| JET | **0 MANUAL** (0–100); **1 WIDTH** (0–100); **2 SPEED** (0.05–5 hz); **3 REGEN** (0–100) |
+| VIBE | **0 SPEED** (0.3–10 hz); **1 INTENS** (0–100); **2 MODE** (CHORUS / VIBRATO); **3 VOLUME** (0–100) |
+| WARBLE | **0 RATE** (0.1–10 hz); **1 DEPTH** (0–100); **2 RISE** (150–5000 ms); **3 MODE** (LATCH / UNLATCH) |
+| TREM | **0 RATE** (0.3–12 hz); **1 WAVE** (0–100); **2 DEPTH** (0–100) |
+| H-TREM | **0 RATE** (0.3–12 hz); **1 DEPTH** (0–100); **2 LEVEL** (0–100) |
+| ROTARY | **0 SPEED** (SLOW / FAST); **1 DEPTH** (0–100); **2 BALANCE** (0–100); **3 LEVEL** (0–100) |
+| RING | **0 FREQ** (20–2000 hz); **1 MIX** (0–100) |
+| CHORUS | **0 RATE** (0.05–5 hz); **1 DEPTH** (0–100); **2 MIX** (0–100) |
+| FLANGE | **0 RATE** (0.05–5 hz); **1 DEPTH** (0–100); **2 RESO** (-100–100) |
+| ENVWAH | **0 SENS** (0–100); **1 MANUAL** (0–100); **2 DECAY** (10–1000 ms); **3 MODE** (UP / DOWN / SHARP / HUMAN / TEMPO); **4 VOWEL 1** (A / E / I / O / U); **5 VOWEL 2** (A / E / I / O / U); **6 RATE** (0.25–5 hz); **7 MIX** (0–100) |
+| BASSWAH | **0 SENS** (0–100); **1 FREQ** (80–600 hz); **2 RES** (0–100); **3 DECAY** (40–600 ms); **4 BLEND** (0–100) |
+| WAH | **0 PEDAL** (0–100, heel to toe); **1 Q** (0–100); **2 LEVEL** (0–100); **3 EXP** (OFF, ON) |
+| FOXY | **0 SPEED** (0.05–8 hz); **1 DEPTH** (0–100); **2 REGEN** (0–100); **3 STAGES** (6 STAGE / 10 STAGE); **4 MANUAL** (0–100); **5 MODE** (AUTO / MANUAL); **6 MIX** (0–100) |
+| STUTTER | **0 HOLD** (OFF / ON); **1 RATE** (0–100); **2 DUTY** (0–100); **3 SLEW** (0–100); **4 MODE** (STEADY / RAMP UP / RAMP DN); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| TAPESTOP | **0 HOLD** (OFF / ON); **1 STOP** (40–1200 ms); **2 START** (0–1000 ms); **3 TONE** (0–100); **4 CURVE** (VINYL / LINEAR); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| GLITCH | **0 HOLD** (OFF / ON); **1 SIZE** (8–90 ms); **2 PITCH** (0–100); **3 SLIP** (0–100); **4 MIX** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| AUTOPAN | **0 RATE** (0.05–10 hz); **1 DEPTH** (0–100); **2 PHASE** (0–100); **3 DRIFT** (0–100) |
+| RICOCHET | **0 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **1 RISE** (20–1500 ms); **2 FALL** (20–1500 ms); **3 MIX** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| FILTRAMP | **0 SWEEP** (0–100); **1 RES** (0–100); **2 SPEED** (25–1200 ms); **3 MODE** (WAH / LOWPASS / HIGHPASS); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| FORMANT | **0 VOWEL** (0–100: A 0, E 25, I 50, O 75, U 100); **1 TARGET** (0–100); **2 GLIDE** (10–2000 ms); **3 RES** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 SHIFT** (-12–12 semitones); **7 MODE** (MORPH / ENGAGE / TOUCH); **8 MIX** (0–100); **9 LEVEL** (0–100) |
+| HAVOC | **0 TIME** (20–90 ms); **1 CHAOS** (0–100); **2 TONE** (0–100); **3 TAIL** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| ENSEMBLE | **0 SPEED** (0–100); **1 DEPTH** (0–100); **2 MIX** (0–100) |
+| FLUTTER | **0 FLUTTER** (0–100); **1 SPEED** (0–100); **2 MIX** (0–100) |
 
 ### Dynamics / Eq
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SQUASH | **1 OUTPUT** (0–100); **2 SENS** (0–100) |
-| BLEND | **1 SUSTAIN** (0–100); **2 LEVEL** (0–100); **3 BLEND** (0–100); **4 TONE** (0–100); **5 PICKUP** (SINGLE / HUMBKR) |
-| EQ-9 | **1 62.5** (-15–15 dB); **2 125** (-15–15 dB); **3 250** (-15–15 dB); **4 500** (-15–15 dB); **5 1K** (-15–15 dB); **6 2K** (-15–15 dB); **7 4K** (-15–15 dB); **8 8K** (-15–15 dB); **9 16K** (-15–15 dB); **10 LEVEL** (-15–15 dB) |
-| CALIEQ | **1 80** (-12–12 dB); **2 240** (-12–12 dB); **3 750** (-12–12 dB); **4 2.2K** (-12–12 dB); **5 6.6K** (-12–12 dB); **6 LEVEL** (-12–12 dB) |
-| NOISE | **1 THRESH** (0–100); **2 DECAY** (0–100); **3 MODE** (REDUCE / MUTE) |
-| NOISEX | **1 THRESH** (0–100); **2 DECAY** (0–100); **3 DAMP** (0–100); **4 MODE** (REDUCE / GATE / MUTE) |
-| MB-CMP | **1 LOW THR** (-60–0 dB); **2 MID THR** (-60–0 dB); **3 HI THR** (-60–0 dB); **4 RATIO** (1–10); **5 ATTACK** (1–100 ms); **6 RELEASE** (20–1000 ms); **7 MIX** (0–100); **8 LEVEL** (0–100) |
-| SWELL | **1 ATTACK** (50–3000 ms); **2 SENS** (0–100); **3 LEVEL** (0–100) |
-| OPTO | **1 PEAK** (0–100); **2 GAIN** (-6–18 dB); **3 MIX** (0–100); **4 WARMTH** (0–100) |
-| DEESS | **1 FREQ** (0–100); **2 THRESH** (0–100); **3 DEPTH** (0–100); **4 MODE** (SPLIT / WIDE) |
-| EXCITER | **1 TUNE** (0–100); **2 DRIVE** (0–100); **3 MIX** (0–100); **4 MODE** (AIR / CRISP) |
-| POINT | **1 POINT** (-100–100); **2 SPEED** (0–100); **3 LEVEL** (0–100) |
-| GATELOPE | **1 THRESH** (0–100); **2 TREBLE** (0–100); **3 BASS** (0–100); **4 ATTACK** (0–100); **5 MIX** (0–100) |
-| POWERSAG | **1 RANGE** (0–100); **2 SAG** (-100–100); **3 LEVEL** (0–100) |
+| SQUASH | **0 OUTPUT** (0–100); **1 SENS** (0–100) |
+| BLEND | **0 SUSTAIN** (0–100); **1 LEVEL** (0–100); **2 BLEND** (0–100); **3 TONE** (0–100); **4 PICKUP** (SINGLE / HUMBKR) |
+| EQ-9 | **0 62.5** (-15–15 dB); **1 125** (-15–15 dB); **2 250** (-15–15 dB); **3 500** (-15–15 dB); **4 1K** (-15–15 dB); **5 2K** (-15–15 dB); **6 4K** (-15–15 dB); **7 8K** (-15–15 dB); **8 16K** (-15–15 dB); **9 LEVEL** (-15–15 dB) |
+| CALIEQ | **0 80** (-12–12 dB); **1 240** (-12–12 dB); **2 750** (-12–12 dB); **3 2.2K** (-12–12 dB); **4 6.6K** (-12–12 dB); **5 LEVEL** (-12–12 dB) |
+| NOISE | **0 THRESH** (0–100); **1 DECAY** (0–100); **2 MODE** (REDUCE / MUTE) |
+| NOISEX | **0 THRESH** (0–100); **1 DECAY** (0–100); **2 DAMP** (0–100); **3 MODE** (REDUCE / GATE / MUTE) |
+| MB-CMP | **0 LOW THR** (-60–0 dB); **1 MID THR** (-60–0 dB); **2 HI THR** (-60–0 dB); **3 RATIO** (1–10); **4 ATTACK** (1–100 ms); **5 RELEASE** (20–1000 ms); **6 MIX** (0–100); **7 LEVEL** (0–100) |
+| SWELL | **0 ATTACK** (50–3000 ms); **1 SENS** (0–100); **2 LEVEL** (0–100) |
+| OPTO | **0 PEAK** (0–100); **1 GAIN** (-6–18 dB); **2 MIX** (0–100); **3 WARMTH** (0–100) |
+| DEESS | **0 FREQ** (0–100); **1 THRESH** (0–100); **2 DEPTH** (0–100); **3 MODE** (SPLIT / WIDE) |
+| EXCITER | **0 TUNE** (0–100); **1 DRIVE** (0–100); **2 MIX** (0–100); **3 MODE** (AIR / CRISP) |
+| POINT | **0 POINT** (-100–100); **1 SPEED** (0–100); **2 LEVEL** (0–100) |
+| GATELOPE | **0 THRESH** (0–100); **1 TREBLE** (0–100); **2 BASS** (0–100); **3 ATTACK** (0–100); **4 MIX** (0–100) |
+| POWERSAG | **0 RANGE** (0–100); **1 SAG** (-100–100); **2 LEVEL** (0–100) |
 
 ### Utility / Cab
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| GAIN | **1 GAIN** (-24–24 dB); **2 BRIGHT** (OFF / ON) |
-| GATE | **1 THRESH** (0–100) |
-| EQ | **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100) |
-| IR | **1 VOL** (0–100); **2 LOW CUT** (0–400 hz); **3 HIGH CUT** (1000–20000 hz) |
-| HLPF | **1 HP FREQ** (20–18000 hz); **2 HP Q** (0.5–2); **3 LP FREQ** (20–18000 hz); **4 LP Q** (0.5–2); **5 HP SLOPE** (12 DB / 24 DB); **6 LP SLOPE** (12 DB / 24 DB) |
-| LPF | **1 FREQ** (20–18000 hz); **2 Q** (0.5–2); **3 SLOPE** (12 DB / 24 DB) |
-| ACOUST | **1 BODY** (0–100); **2 TOP** (0–100); **3 MODE** (STANDARD / JUMBO / PIEZO / ENHANCE); **4 MIX** (0–100); **5 LEVEL** (0–100) |
-| LINESEL | **1 FX LEVEL** (0–150); **2 OUT LEVEL** (0–150) |
-| RAINSEL | **1 DRY** (0–150); **2 WET** (0–150) |
-| SPLIT | **1 AMP A** (0–150); **2 AMP B** (0–150); **3 WIDTH** (0–100) |
+| GAIN | **0 GAIN** (-24–24 dB); **1 BRIGHT** (OFF / ON) |
+| GATE | **0 THRESH** (0–100) |
+| EQ | **0 BASS** (0–100); **1 MID** (0–100); **2 TREBLE** (0–100) |
+| IR | **0 VOL** (0–100); **1 LOW CUT** (0–400 hz); **2 HIGH CUT** (1000–20000 hz) |
+| HLPF | **0 HP FREQ** (20–18000 hz); **1 HP Q** (0.5–2); **2 LP FREQ** (20–18000 hz); **3 LP Q** (0.5–2); **4 HP SLOPE** (12 DB / 24 DB); **5 LP SLOPE** (12 DB / 24 DB) |
+| LPF | **0 FREQ** (20–18000 hz); **1 Q** (0.5–2); **2 SLOPE** (12 DB / 24 DB) |
+| ACOUST | **0 BODY** (0–100); **1 TOP** (0–100); **2 MODE** (STANDARD / JUMBO / PIEZO / ENHANCE); **3 MIX** (0–100); **4 LEVEL** (0–100) |
+| LINESEL | **0 FX LEVEL** (0–150); **1 OUT LEVEL** (0–150) |
+| RAINSEL | **0 DRY** (0–150); **1 WET** (0–150) |
+| SPLIT | **0 AMP A** (0–150); **1 AMP B** (0–150); **2 WIDTH** (0–100) |
 
 ### Amp / Capture
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| US-DLX | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 BRIGHT** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| US-DBL | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 BRIGHT** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| CHIME | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 CUT** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| JAZZ | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 BRIGHT** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| UK-800 | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 PRESENCE** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| CALI | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 PRESENCE** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| BROWN | **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 PRESENCE** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
-| SL-100 | **1 MODE** (CLEAN / CLEAN BRT / CRUNCH / CRUNCH BRT / LEAD); **2 GAIN** (0–100); **3 BASS** (0–100); **4 MID** (0–100); **5 TREBLE** (0–100); **6 PRESENCE** (0–100); **7 MASTER** (0–100); **8 LEVEL** (0–100) |
-| BASSAMP | **1 DRIVE** (0–100); **2 BLEND** (0–100); **3 BASS** (0–100); **4 MID** (0–100); **5 TREBLE** (0–100); **6 LEVEL** (0–100) |
-| NAM | **1 MODEL** (0–63); **2 GAIN** (-12–12 dB); **3 LEVEL** (0–100); **4 BASS**, **5 MIDDLE**, **6 TREBLE** (-12–12 dB each); **7 QUALITY** (0 ENHANCED, 1 STANDARD) |
+| US-DLX | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 BRIGHT** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| US-DBL | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 BRIGHT** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| CHIME | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 CUT** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| JAZZ | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 BRIGHT** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| UK-800 | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 PRESENCE** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| CALI | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 PRESENCE** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| BROWN | **0 GAIN** (0–100); **1 BASS** (0–100); **2 MID** (0–100); **3 TREBLE** (0–100); **4 PRESENCE** (0–100); **5 MASTER** (0–100); **6 LEVEL** (0–100) |
+| SL-100 | **0 MODE** (CLEAN / CLEAN BRT / CRUNCH / CRUNCH BRT / LEAD); **1 GAIN** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 PRESENCE** (0–100); **6 MASTER** (0–100); **7 LEVEL** (0–100) |
+| BASSAMP | **0 DRIVE** (0–100); **1 BLEND** (0–100); **2 BASS** (0–100); **3 MID** (0–100); **4 TREBLE** (0–100); **5 LEVEL** (0–100) |
+| NAM | **0 MODEL** (0–63); **1 GAIN** (-12–12 dB); **2 LEVEL** (0–100); **3 BASS**, **4 MIDDLE**, **5 TREBLE** (-12–12 dB each); **6 QUALITY** (0 ENHANCED, 1 STANDARD) |
 
 ### Pitch
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| DROP | **1 DROP** (1/2 STEP / 1 STEP / 3/2 STEP / 2 STEP / 5/2 STEP / 3 STEP); **2 MIX** (0–100) |
-| OCTAVE | **1 DRY** (0–100); **2 SUB OCT** (0–100); **3 OCT UP** (0–100) |
-| SUBOCT | **1 DIRECT** (0–100); **2 OCT 1** (0–100); **3 OCT 2** (0–100); **4 TONE** (0–100) |
-| BASS | **1 SUB** (0–100); **2 DRY** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100) |
-| FREQOUT | **1 GAIN** (0–100); **2 ONSET** (0–100); **3 TYPE** (SUB / 1ST / 2ND / 3RD / 5TH / NAT LO / NAT HI); **4 DRY** (ON / OFF) |
-| NASTY | **1 INTERVAL** (-12–12); **2 BEND** (-100–100); **3 GRIND** (0–100); **4 FEEDBACK** (0–100); **5 MIX** (0–100); **6 LEVEL** (0–100) |
+| DROP | **0 DROP** (1/2 STEP / 1 STEP / 3/2 STEP / 2 STEP / 5/2 STEP / 3 STEP); **1 MIX** (0–100) |
+| OCTAVE | **0 DRY** (0–100); **1 SUB OCT** (0–100); **2 OCT UP** (0–100) |
+| SUBOCT | **0 DIRECT** (0–100); **1 OCT 1** (0–100); **2 OCT 2** (0–100); **3 TONE** (0–100) |
+| BASS | **0 SUB** (0–100); **1 DRY** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
+| FREQOUT | **0 GAIN** (0–100); **1 ONSET** (0–100); **2 TYPE** (SUB / 1ST / 2ND / 3RD / 5TH / NAT LO / NAT HI); **3 DRY** (ON / OFF) |
+| NASTY | **0 INTERVAL** (-12–12); **1 BEND** (-100–100); **2 GRIND** (0–100); **3 FEEDBACK** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 
 ## Raw MIDI examples (advanced)
 
@@ -652,17 +652,17 @@ editors normally construct USB packets themselves.
 |---|---|
 | `C0 00` | Load preset 01 |
 | `B0 01 7F` / `B0 01 00` | Block 1 on / off |
-| `B0 34 32` | Block 5 parameter 3 to 50 (CC 52, value 50) |
+| `B0 34 32` | Block 5 Parameter 2 to 50 (CC 52, value 50) |
 | `B0 64 7F` | Full overall volume |
 | `B0 68 7F` | One tap-tempo press |
 | `B0 69 7F` / `B0 69 00` | Tuner on / off |
-| `B0 6A 7F` / `B0 6B 7F` | Next / previous preset |
-| `B0 6C 2F` | Scene mask 47 |
+| `C0 64` / `C0 65` | Previous / next preset |
+| `B0 6A 2F` | Scene mask 47 |
 | `B0 00 7F` / `B0 00 00` | Global bypass on / off |
-| `B0 6E 7F`, then `F8` ticks | Enable and receive MIDI Clock |
-| `B0 6F 7F` / `B0 6F 00` | Footswitch tap tempo on / off |
-| `B0 70 01` | Tap note dotted 1/8 |
-| `B0 71 7F` / `B0 71 00` | Footswitch tap target global / selected |
+| `B0 6C 7F`, then `F8` ticks | Enable and receive MIDI Clock |
+| `B0 6D 7F` / `B0 6D 00` | Footswitch tap tempo on / off |
+| `B0 6E 01` | Tap note dotted 1/8 |
+| `B0 6F 7F` / `B0 6F 00` | Footswitch tap target global / selected |
 
 USB-MIDI examples on cable 0: PC 0 = `0C C0 00 00`, block 1 on =
 `0B B0 01 7F`, clock = `0F F8 00 00`. Frost's website SysEx protocol remains
