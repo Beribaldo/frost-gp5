@@ -65,7 +65,7 @@ class NewConnectionTests(unittest.TestCase):
     """frost_ble_conn_fresh: what the last connection left half done is not carried into the next one."""
     @classmethod
     def setUpClass(cls):
-        cls.lib=ct.CDLL(str(build(ROOT/('build/media_bluetooth.dll' if os.name=='nt' else 'build/media_bluetooth.so'),ROOT/'tests/media_bluetooth_host.c')))
+        cls.lib=BluetoothDriverTests.lib if hasattr(BluetoothDriverTests,'lib') else ct.CDLL(str(build(ROOT/('build/media_bluetooth.dll' if os.name=='nt' else 'build/media_bluetooth.so'),ROOT/'tests/media_bluetooth_host.c')))   # one copy: Windows cannot rebuild a loaded DLL
     def test_half_built_reply_and_messages_are_dropped(self):
         c=self.lib;c.stale();c.fresh()
         self.assertEqual([c.parser(i) for i in range(5)],[0,0,0,0,0])
