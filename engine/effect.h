@@ -68,6 +68,7 @@
 #include "../effects/nasty/nasty.h"
 #include "../effects/ensemble/ensemble.h"
 #include "../effects/flutter/flutter.h"
+#include "../effects/formant/formant.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -169,6 +170,7 @@ typedef union {
     FrostNasty nasty;      /* effects/nasty (buf first: the modulation ring) */
     FrostEnsemble ensemble;   /* effects/ensemble (buf first: the modulation ring) */
     FrostFlutter flutter;    /* effects/flutter (buf first: the modulation ring) */
+    FrostFormant formant;     /* effects/formant */
 
 } FrostEffectState;
 typedef struct {

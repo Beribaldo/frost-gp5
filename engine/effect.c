@@ -553,6 +553,15 @@ FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float *p){return frost_flutter_sample(&s->flutter,x,p);}
 #endif
+/* effects/formant: lives in FILTRAMP's overlay module (the filter family, like EXCITER in DEESS's), the same wrapper pattern. */
+FROST_XCODE void frost_x_formant_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_formant_reset(FrostEffectState *s){frost_formant_reset(&s->formant);}
+FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->formant,x,p,FROST_FORMANT);}
+#else
+FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float *p){return frost_formant_sample(&s->formant,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -850,6 +859,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_NASTY,"NASTY",0,FROST_LIB_NASTY,0,frost_x_nasty,sizeof(FrostNasty),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_ENSEMBLE,"ENSEMBLE",0,FROST_LIB_ENSEMBLE,0,frost_x_ensemble,sizeof(FrostEnsemble),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_FLUTTER,"FLUTTER",0,FROST_LIB_FLUTTER,0,frost_x_flutter,sizeof(FrostFlutter),sizeof(FrostModulation)),
+    FROST_LIB_ENTRY(FROST_FORMANT,"FORMANT",0,FROST_LIB_FORMANT,0,frost_x_formant,sizeof(FrostFormant),0),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }

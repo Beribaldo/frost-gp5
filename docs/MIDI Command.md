@@ -580,6 +580,7 @@ For example, DELAY **3 MIX** is the third control, so use the **Param 3** row.
 | AUTOPAN | **1 RATE** (0.05–10 hz); **2 DEPTH** (0–100); **3 PHASE** (0–100); **4 DRIFT** (0–100) |
 | RICOCHET | **1 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **2 RISE** (20–1500 ms); **3 FALL** (20–1500 ms); **4 MIX** (0–100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
 | FILTRAMP | **1 SWEEP** (0–100); **2 RES** (0–100); **3 SPEED** (25–1200 ms); **4 MODE** (WAH / LOWPASS / HIGHPASS); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
+| FORMANT | **1 VOWEL** (0–100: A 0, E 25, I 50, O 75, U 100); **2 TARGET** (0–100); **3 GLIDE** (10–2000 ms); **4 RES** (0–100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT); **7 SHIFT** (-12–12 semitones); **8 MODE** (MORPH / ENGAGE / TOUCH); **9 MIX** (0–100); **10 LEVEL** (0–100) |
 | HAVOC | **1 TIME** (20–90 ms); **2 CHAOS** (0–100); **3 TONE** (0–100); **4 TAIL** (0–100); **5 HOLD** (OFF / ON); **6 FOOT** (BYPASS / LATCH / MOMENT) |
 | ENSEMBLE | **1 SPEED** (0–100); **2 DEPTH** (0–100); **3 MIX** (0–100) |
 | FLUTTER | **1 FLUTTER** (0–100); **2 SPEED** (0–100); **3 MIX** (0–100) |

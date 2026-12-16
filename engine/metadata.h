@@ -65,6 +65,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_NASTY,     /* effects/nasty: sampler-style pitch shifter, +/-12 semitones (Airwindows PitchNasty, modulation ring) */
        FROST_ENSEMBLE,  /* effects/ensemble: four-voice chorus (Airwindows ChorusEnsemble, modulation ring) */
        FROST_FLUTTER,   /* effects/flutter: tape wow and flutter (Airwindows Flutter2, modulation ring) */
+       FROST_FORMANT,   /* effects/formant: vowel formant filter, momentary glide (FILTRAMP's overlay module) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.

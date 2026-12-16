@@ -117,5 +117,6 @@ export const ICONS = {
   POWERSAG: `<path d="M6 14 L18 14 Q26 14 30 30 L42 34" fill="none"/><path d="M22 6 L18 16 L24 16 L20 26" fill="none"/>`,
   NASTY: `<path d="M6 34 L14 34 L14 24 L22 24 L22 14 L30 14" fill="none"/><path d="M30 14 L42 8" fill="none" stroke-dasharray="2 2"/><path d="M36 30 L42 24 L36 18" fill="none"/>`,
   ENSEMBLE: `<path d="M6 16 Q15 8 24 16 T42 16" fill="none"/><path d="M6 24 Q15 16 24 24 T42 24" fill="none"/><path d="M6 32 Q15 24 24 32 T42 32" fill="none"/><path d="M6 40 Q15 32 24 40 T42 40" fill="none" stroke-dasharray="2 2"/>`,
-  FLUTTER: `<circle cx="14" cy="20" r="8" fill="none"/><circle cx="34" cy="20" r="8" fill="none"/><path d="M6 36 Q11 32 16 36 T26 36 T34 34 T42 37" fill="none"/>`
+  FLUTTER: `<circle cx="14" cy="20" r="8" fill="none"/><circle cx="34" cy="20" r="8" fill="none"/><path d="M6 36 Q11 32 16 36 T26 36 T34 34 T42 37" fill="none"/>`,
+  FORMANT: `<path d="M8 24 Q24 6 40 24 Q24 42 8 24 Z" fill="none"/><path d="M14 24 Q24 16 34 24 Q24 30 14 24" fill="none"/><path d="M6 40 Q12 34 18 40 Q24 32 30 40 Q36 36 42 40" fill="none"/>`
 };
