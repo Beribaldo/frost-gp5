@@ -10,39 +10,50 @@ wireless control, not Bluetooth audio; firmware installation remains USB-only.
 See [Build Firmware](Build%20Firmware.md) for the profile and qualification status.
 You can use these instructions in a controller editor without typing raw MIDI bytes.
 
-Start here: [Global bypass](#global-bypass) ·
+Start here: [Load a preset](#load-a-preset) ·
 [Switch effects on/off](#switch-an-effect-on-or-off) ·
-[Setting a block parameter](#setting-a-block-parameter) ·
+[Set a block parameter](#set-a-block-parameter) ·
 [Choose the MIDI value](#choose-the-midi-value) ·
 [All effect controls](#effect-control-lookup) ·
 [Connect your controller](#connect-a-controller).
 
-## Global bypass
+## Load a preset
 
-Use **CC 0**, channel **1**, to bypass the whole effect chain:
+Choose **PC / Program Change**, channel **1**. PC selects a saved preset or
+navigates between stored presets. CC changes controls and performance settings.
 
-| Action | CC number | MIDI value |
-|---|---|---|
-| Global bypass ON (dry sound) | **0** | **127** |
-| Global bypass OFF (processed sound) | **0** | **0** |
+| Saved preset / action | Program number sent over MIDI |
+|---|---|
+| 01 | **0** |
+| 02 | **1** |
+| 03 | **2** |
+| 10 | **9** |
+| 20 | **19** |
+| 60 | **59** |
+| Previous preset | **100** |
+| Next preset | **101** |
 
-Global bypass crossfades the processed output to the dry input. It keeps
-each block's on/off state and IR transport running; turning it off restores
-the processed sound. It remains active across preset changes until turned
-off or the pedal restarts, and is not stored in presets.
+Some controller editors show program numbers as 1–128 while others show 0–127.
+The table gives the actual number sent over MIDI. If your editor starts at 1,
+its displayed program 1 normally sends MIDI program 0. Empty preset positions
+and programs 60–99 and 102–127 are ignored.
 
-Input gain, global output EQ, master output controls and safety mutes still
-apply. Software bypass consumes the chain's normal DSP budget and does not
-recover a DSP overload or numeric fault. See the
-[User Guide troubleshooting table](User%20Guide.md#troubleshooting) for fault recovery.
+While a custom IR is loading, a new Program Change queues the latest selected
+preset and cancels obsolete upload work at a safe boundary. Changed IRs still
+take time to load, and preset changes include a silent gap with no tail spillover.
+
+For navigation buttons, use **PC 100** for the previous stored preset,
+or **PC 101** for the next one, on channel 1. Navigation skips empty positions
+and wraps at the end. Send one Program Change per press; no release message is needed.
 
 ## Switch an effect on or off
 
-Use **CC**, channel **1**. These commands switch the whole block; they do not
-change LEVEL, MIX or any other control.
+Use **CC**, channel **1**. CC 0 bypasses the whole chain; CC 1–9 switch
+individual blocks without changing LEVEL, MIX or any other control.
 
-| Block position | CC number | MIDI value to turn OFF | MIDI value to turn ON |
+| Block / action | CC number | MIDI value to turn OFF | MIDI value to turn ON |
 |---|---|---|---|
+| Global bypass | **0** | **0** (processed) | **127** (dry) |
 | 1 | **1** | **0** | **127** |
 | 2 | **2** | **0** | **127** |
 | 3 | **3** | **0** | **127** |
@@ -62,30 +73,29 @@ keeps the effect on; Frost does not invert the state with each message.
 Values 0–63 mean off and 64–127 mean on, but using 0/127 is simplest.
 Empty blocks cannot be enabled.
 
-## Setting a block parameter
+**Global bypass (CC 0)** crossfades the processed output to the dry input. It keeps
+each block's on/off state and IR transport running; turning it off restores
+the processed sound. It remains active across preset changes until turned
+off or the pedal restarts, and is not stored in presets.
 
-Send **CC / Control Change** on **channel 1**. The CC number selects a
-parameter by the block's position in the chain and the control's 0-based index.
+Input gain, global output EQ, master output controls and safety mutes still
+apply. Software bypass consumes the chain's normal DSP budget and does not
+recover a DSP overload or numeric fault. See the
+[User Guide troubleshooting table](User%20Guide.md#troubleshooting) for fault recovery.
 
-The **block number** determines the CC range: block 1 uses the **10s**,
-block 2 uses the **20s**, and so on through block 9 in the **90s**.
-Add the control's **0-based index**, counting from left to right:
-first control = **0**, second = **1**, third = **2**, up to tenth = **9**.
+## Set a block parameter
 
-**CC = block number × 10 + control index**
+Send **CC / Control Change** on **channel 1**. Use the block number followed
+by the parameter index (0–9):
 
-For example:
+- **Block 2 Param 0 = CC 20**
+- **Block 2 Param 2 = CC 22**
+- **Block 5 Param 9 = CC 59**
 
-- **DELAY is block 2**, so its parameter CCs are in the **20s**.
-- **MIX is the third control from the left**, so its 0-based index is **2**.
-- The final CC is **20 + 2 = 22**.
-
-Send **CC 22, value 25** to set MIX to **25**. Save the preset on the pedal
-to keep the change. Moving a block changes its CC numbers.
-
-The [effect control lookup](#effect-control-lookup) lists each control's
-0-based parameter index. In the table below, use the parameter's row
-(Param 0 is the first control) and the block's column:
+Find the parameter index in the [effect control lookup](#effect-control-lookup).
+For example, DELAY MIX is **Param 2**. In block 2, send **CC 22, value 25**
+to set MIX to **25**. Moving the effect to another block changes its CC numbers.
+Save the preset on the pedal to keep the change.
 
 | Parameter | Block 1 | Block 2 | Block 3 | Block 4 | Block 5 | Block 6 | Block 7 | Block 8 | Block 9 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -162,33 +172,6 @@ CC = block position × 10 + parameter index.
 | CHORUS rate 1.00 Hz | 6 | 0 | **60** | **24** | RATE **1.00 Hz** |
 | SPACE mode Plate | 6 | 3 | **63** | **2** | MODE **PLATE** |
 
-## Load a preset
-
-Choose **PC / Program Change**, channel **1**. PC selects a saved preset or
-navigates between stored presets. CC changes controls and performance settings.
-
-| Saved preset shown on Frost | Program number sent over MIDI |
-|---|---|
-| 01 | **0** |
-| 02 | **1** |
-| 03 | **2** |
-| 10 | **9** |
-| 20 | **19** |
-| 60 | **59** |
-
-Some controller editors show program numbers as 1–128 while others show 0–127.
-The table gives the actual number sent over MIDI. If your editor starts at 1,
-its displayed program 1 normally sends MIDI program 0. Empty preset positions
-and programs 60–99 and 102–127 are ignored.
-
-While a custom IR is loading, a new Program Change queues the latest selected
-preset and cancels obsolete upload work at a safe boundary. Changed IRs still
-take time to load, and preset changes include a silent gap with no tail spillover.
-
-For navigation buttons, use **PC 100** for the previous stored preset,
-or **PC 101** for the next one, on channel 1. Navigation skips empty positions
-and wraps at the end. Send one Program Change per press; no release message is needed.
-
 ## Other performance buttons
 
 Choose **CC**, channel **1**:
@@ -208,11 +191,12 @@ Choose **CC**, channel **1**:
 | Tap note 1/4 / dotted 1/8 / 1/8 | **110** | **0** / **1** / **2** |
 | Footswitch tap target | **111** | **0** SELECTED / **127** GLOBAL |
 | Utility CC range | **100–127** | Assigned actions as listed above |
-| Unassigned utilities | **114–127** | Ignored |
+| Unassigned utilities | **112–127** | Ignored |
 
 Set tuner toggle buttons to alternate **127 / 0**.
-Set tap tempo and preset-navigation buttons to send **127 on press** and
-nothing, or **0**, on release.
+Set tap tempo buttons to send **127 on press** and nothing, or **0**, on
+release. Preset-navigation buttons send **PC 100** or **PC 101** once per press,
+with no release message.
 
 ## Assign an expression pedal
 
