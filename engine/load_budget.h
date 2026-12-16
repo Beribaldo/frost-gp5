@@ -287,7 +287,14 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * estimated cycles, at RAT's 36,789 measured cycles for 10,289, rounded up (placeholders were 16,000). */
      13800,
      18600,
-     12800
+     12800,
+     /* 105 NASTY, 106 ENSEMBLE, 107 FLUTTER: NOT measured (no emulator or pedal here). Static count of the
+      * Cortex-M4 -O2 sample loop (no division, no call): about 137, 278 and 170 instructions with every
+      * branch, times 64 samples at 4 cycles each (above RAT's 3.6), rounded up. Measure with
+      * tools/block_arm_bench.py and on the pedal before trusting them. */
+     36000,
+     72000,
+     44000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

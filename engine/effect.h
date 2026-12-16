@@ -65,6 +65,9 @@
 #include "../effects/point/point.h"
 #include "../effects/gatelope/gatelope.h"
 #include "../effects/powersag/powersag.h"
+#include "../effects/nasty/nasty.h"
+#include "../effects/ensemble/ensemble.h"
+#include "../effects/flutter/flutter.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -163,6 +166,9 @@ typedef union {
     FrostPoint point;         /* effects/point */
     FrostGatelope gatelope;   /* effects/gatelope */
     FrostPowersag powersag;   /* effects/powersag */
+    FrostNasty nasty;      /* effects/nasty (buf first: the modulation ring) */
+    FrostEnsemble ensemble;   /* effects/ensemble (buf first: the modulation ring) */
+    FrostFlutter flutter;    /* effects/flutter (buf first: the modulation ring) */
 
 } FrostEffectState;
 typedef struct {
