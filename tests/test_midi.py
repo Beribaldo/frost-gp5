@@ -272,18 +272,18 @@ class MidiTests(live_tests.LiveHostTests):
         self.assertEqual(self.host([0x7e,0x1e]),b'\x7e\x1e\x01FROST_FW:'+build_version().encode()+b'\x00')
     def test_scene_is_one_revision_and_replays_after_lost_reply(self):
         before=self.chain()[3];enabled=self.chain()[2]
-        expected=[int(t!=255 and bool(21&(1<<s))) if s<6 else enabled[s] for s,t in enumerate(self.chain()[0])]   # CC 108: blocks 1..6 only
-        self.c.ge_drop(1,1);self.cc(108,21);self.settle()
+        expected=[int(t!=255 and bool(21&(1<<s))) if s<6 else enabled[s] for s,t in enumerate(self.chain()[0])]   # CC 106: blocks 1..6 only
+        self.c.ge_drop(1,1);self.cc(106,21);self.settle()
         self.assertEqual(self.chain()[3],before+1)
         self.assertEqual(self.chain()[2],expected)
         self.assertEqual([self.c.ge_actual_enabled(s) for s in range(N)],expected)
-        before=self.chain();self.cc(108,64);self.settle();self.assertEqual(self.chain(),before)
+        before=self.chain();self.cc(106,64);self.settle();self.assertEqual(self.chain(),before)
     def test_blocks_7_to_9_have_their_own_ccs(self):
-        """Nine slots: on/off CC 7..9, knobs CC 70..99, scene CC 109;
+        """Nine slots: on/off CC 7..9, knobs CC 70..99, scene CC 107;
         the six-block CCs leave them alone."""
         if N<9:
             before=self.chain()
-            for cc,v in ((7,0),(70,127),(90,127),(109,0)):self.cc(cc,v)
+            for cc,v in ((7,0),(70,127),(90,127),(107,0)):self.cc(cc,v)
             self.settle();self.assertEqual(self.chain(),before);return
         GATE,BOOST,DROP=1,57,34
         for slot,t in ((6,GATE),(7,BOOST),(8,DROP)):
@@ -297,11 +297,11 @@ class MidiTests(live_tests.LiveHostTests):
                 self.cc(cc,midi);self.settle(40)
                 self.assertEqual(self.slot(slot)['values'][param],self.c.ge_human_meta(self.c.ge_actual_type(slot),param,field),(cc,midi))
         early=[self.c.ge_actual_enabled(s) for s in range(6)]
-        self.cc(109,0b101);self.settle()                                               # blocks 7 and 9 on, 8 off
+        self.cc(107,0b101);self.settle()                                               # blocks 7 and 9 on, 8 off
         self.assertEqual([self.c.ge_actual_enabled(s) for s in range(N)],early+[1,0,1])
-        self.cc(108,0);self.settle()                                                    # blocks 1..6 off, 7..9 kept
+        self.cc(106,0);self.settle()                                                    # blocks 1..6 off, 7..9 kept
         self.assertEqual([self.c.ge_actual_enabled(s) for s in range(N)],[0]*6+[1,0,1])
-        before=self.chain();self.cc(109,8);self.settle();self.assertEqual(self.chain(),before)   # out of range
+        before=self.chain();self.cc(107,8);self.settle();self.assertEqual(self.chain(),before)   # out of range
     def test_program_change_mailbox_website_recall_and_navigation_write_flash_once_settled(self):
         """Quick switching never writes flash (a write pauses the IR link); beta.11:
         the preset you stop on is written once after 2 s and is the boot preset."""
@@ -311,9 +311,9 @@ class MidiTests(live_tests.LiveHostTests):
         self.pc(2);self.pc(5);quick();self.assertEqual(self.c.ge_current_preset(),5)
         self.assertEqual(self.c.ge_flash_ops(),writes)
         self.pc(127);quick();self.assertEqual(self.c.ge_current_preset(),5)
-        self.cc(106,127);quick();self.assertEqual(self.c.ge_current_preset(),9)
-        self.cc(106,0);quick();self.assertEqual(self.c.ge_current_preset(),9)
-        self.cc(107,127);quick();self.assertEqual(self.c.ge_current_preset(),5)
+        self.pc(101);quick();self.assertEqual(self.c.ge_current_preset(),9)
+        self.pc(102);quick();self.assertEqual(self.c.ge_current_preset(),9)
+        self.pc(100);quick();self.assertEqual(self.c.ge_current_preset(),5)
         self.assertEqual(self.host([0x7e,0x1d,2]),b'\x7e\x1d\x01');quick()
         status=self.host([0x7e,0x1c]);self.assertEqual(status[3:7],bytes([2,255,0,0]))
         self.assertEqual(self.host([0x7e,0x1d,60]),b'\x7e\x1d\x00')
@@ -321,6 +321,26 @@ class MidiTests(live_tests.LiveHostTests):
         self.settle();self.assertGreater(self.c.ge_flash_ops(),writes);self.assertEqual(self.c.ge_global(6),2)
         once=self.c.ge_flash_ops();self.settle();self.assertEqual(self.c.ge_flash_ops(),once)
         self.c.ge_reboot();self.settle();self.assertEqual(self.c.ge_current_preset(),2)
+    def test_navigation_programs_wrap_queue_and_work_from_footswitches(self):
+        c=self.c
+        for preset in (2,5,9):
+            self.assertEqual(c.ge_flash_save(preset),1);self.settle()
+        record=(ct.c_uint8*512)()
+        stored=[i for i in range(60) if c.ge_preset_record(i,record)]
+        self.pc(stored[0]);self.settle()
+        self.pc(100);self.settle();self.assertEqual(c.ge_current_preset(),stored[-1])
+        self.pc(101);self.settle();self.assertEqual(c.ge_current_preset(),stored[0])
+        self.pc(5);self.settle()
+        for program in (101,100,101):self.pc(program)
+        self.settle();self.assertEqual(c.ge_current_preset(),9)
+        for program in (60,99,102,127):self.pc(program)
+        c.ge_midi(12,0xc1,100,0)  # Navigation only accepts channel 1.
+        self.cc(106,127);self.cc(107,127)  # Old navigation messages are invalid scene masks.
+        self.settle();self.assertEqual(c.ge_current_preset(),9)
+        self.fsw_press(0,tap=(2,100,0,0));self.fsw_release(0);self.settle()
+        self.assertEqual(c.ge_current_preset(),5)
+        self.fsw_press(0,tap=(2,101,0,0));self.fsw_release(0);self.settle()
+        self.assertEqual(c.ge_current_preset(),9)
     def test_tuner_bypass_and_preserved_effect_states(self):
         before=self.chain()[2]
         self.cc(114,127);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,0)
@@ -343,32 +363,32 @@ class MidiTests(live_tests.LiveHostTests):
         self.cc(104,127);self.c.ge_advance(500);self.cc(104,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],500)
         self.assertEqual(self.slot(5)['values'][0],200)
-        self.cc(110,127)
+        self.cc(108,127)
         for _ in range(25):self.c.ge_advance(21);self.c.ge_midi(15,0xf8,0,0)
         self.settle();self.assertEqual(self.c.ge_midi_tempo(),504)
         self.c.ge_midi(15,0xfc,0,0)
         for _ in range(25):self.c.ge_advance(12);self.c.ge_midi(15,0xf8,0,0)
         self.assertEqual(self.c.ge_midi_tempo(),504)
-        self.cc(110,0);self.c.ge_midi(15,0xfa,0,0)
+        self.cc(108,0);self.c.ge_midi(15,0xfa,0,0)
         self.assertEqual(self.c.ge_midi_tempo(),504)
     def test_tap_tempo_settings_and_tap_note(self):
         c=self.c
         for slot,effect in ((4,5),(5,6)):
             self.assertEqual(self.host([0x7e,0x17,slot,effect])[2],1);self.settle()
-        self.cc(111,127);self.cc(113,127);self.cc(112,1)
+        self.cc(109,127);self.cc(111,127);self.cc(110,1)
         self.assertEqual((c.ge_tap_tempo_on(),c.ge_tap_target_on(),c.ge_tap_note_value()),(1,1,1))
         self.assertEqual(c.ge_tap_saved(),0)                           # overrides only: the saved settings are untouched
         self.cc(104,127);c.ge_advance(500);self.cc(104,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],375)                # dotted eighth of a 500 ms beat
         self.assertEqual(self.slot(5)['values'][0],267)                # one cycle per 375 ms
-        self.cc(112,3);self.assertEqual(c.ge_tap_note_value(),1)        # out of range: ignored
-        self.cc(112,2);self.cc(104,127);c.ge_advance(400);self.cc(104,127);self.settle()
+        self.cc(110,3);self.assertEqual(c.ge_tap_note_value(),1)        # out of range: ignored
+        self.cc(110,2);self.cc(104,127);c.ge_advance(400);self.cc(104,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],200)                # eighth of a 400 ms beat
-        self.cc(111,0);self.cc(113,0);self.cc(112,0)
+        self.cc(109,0);self.cc(111,0);self.cc(110,0)
         self.assertEqual((c.ge_tap_tempo_on(),c.ge_tap_target_on(),c.ge_tap_note_value()),(0,0,0))
         self.cc(104,127);c.ge_advance(500);self.cc(104,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],500)                # MIDI tap works with TAP TEMPO OFF
-        self.cc(111,127);c.ge_reboot();self.settle();self.assertEqual(c.ge_tap_tempo_on(),0)   # restart drops the override
+        self.cc(109,127);c.ge_reboot();self.settle();self.assertEqual(c.ge_tap_tempo_on(),0)   # restart drops the override
 
 class WebsiteRecallTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')

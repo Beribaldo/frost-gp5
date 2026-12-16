@@ -171,7 +171,7 @@ static unsigned fsw_has(const FrostFsw *s,unsigned g){return s->def[4u*g]!=0u &&
 static unsigned fsw_tap_tempo(const FrostFsw *s){return s->def[0]==1u && s->def[1]==104u;}
 /* CCs that edit the chain or the view: like PARA, they wait while the pedal is busy (a preset load, a settings
  * sync after a bypass...) instead of being lost; fsw_service runs them as soon as it is idle. */
-static unsigned fsw_waits(unsigned kind,unsigned a){return kind==5u || (kind!=2u && (a==105u || a==108u || a==109u || (a>=1u && a<=9u) || midi_knob(a)>=0));}
+static unsigned fsw_waits(unsigned kind,unsigned a){return kind==5u || (kind!=2u && (a==105u || a==106u || a==107u || (a>=1u && a<=9u) || midi_knob(a)>=0));}
 /* kind 5: the CTL group of the preset playing now (foot_release in slot_editor.h does the same for the GP-5's own footswitch). */
 static void fsw_ctl(void)
 {
@@ -324,7 +324,13 @@ void fw_midi_event(const uint8_t *packet)
     midi_log_add(packet,now);
     if(cin==0x0fu && status>=0xf8u){midi_clock(status);return;}
     if(cin==0x0bu && status==0xbfu && cc<128u && value<128u){fsw_midi(cc,value,now);return;}   /* channel 16: footswitch gestures */
-    if(cin==0x0cu && status==0xc0u && cc<128u){(void)midi_load(cc);return;}
+    if(cin==0x0cu && status==0xc0u && cc<128u){
+        if(cc==100u || cc==101u){
+            unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
+            unsigned next=preset_step(from,cc==101u?1:-1);if(next!=255u)(void)midi_load(next);
+        }else (void)midi_load(cc);
+        return;
+    }
     if(cin!=0x0bu || status!=0xb0u || cc>=128u || value>=128u)return;
     if(cc==100u){midi_volume=value;return;}
     if(cc==102u){if(value<FROST_SLOT_COUNT){midi_expression_slot=value;midi_expression_assigned=1;}return;}
@@ -344,26 +350,22 @@ void fw_midi_event(const uint8_t *packet)
         return;
     }
     {int k=midi_knob(cc);if(k>=0){(void)midi_parameter((unsigned)k/10u,(unsigned)k%10u,value,0u);return;}}
-    if(cc==110u){midi_clock_enabled=value>=64u;midi_clock_running=midi_clock_enabled;midi_clock_ticks=0;return;}
+    if(cc==108u){midi_clock_enabled=value>=64u;midi_clock_running=midi_clock_enabled;midi_clock_ticks=0;return;}
     /* Tap tempo settings: volatile overrides, like every MIDI command never saved. */
-    if(cc==111u){midi_tap_tempo=value>=64u;if(!midi_tap_tempo)tap_mode=0;++generation;return;}
-    if(cc==112u){if(value<3u){midi_tap_note=value;if(midi_clock_enabled && midi_tempo)midi_tempo_pending=1;++generation;}return;}
-    if(cc==113u){midi_tap_target=value>=64u;++generation;return;}
+    if(cc==109u){midi_tap_tempo=value>=64u;if(!midi_tap_tempo)tap_mode=0;++generation;return;}
+    if(cc==110u){if(value<3u){midi_tap_note=value;if(midi_clock_enabled && midi_tempo)midi_tempo_pending=1;++generation;}return;}
+    if(cc==111u){midi_tap_target=value>=64u;++generation;return;}
     if(cc==104u && value>=64u){
         unsigned ms=now-midi_tap_mark;if(midi_tap_mark && ms>=200u && ms<=2000u)midi_tempo_apply(ms);
         midi_tap_mark=now;return;
-    }
-    if((cc==106u || cc==107u) && value>=64u){
-        unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
-        unsigned next=preset_step(from,cc==106u?1:-1);if(next!=255u)(void)midi_load(next);return;
     }
     if(cc==0u){midi_bypass=value>=64u;global_client.next_check=now;++generation;return;}
     if(!midi_editable())return;
     if(cc>=1u && cc<=9u){
         if(cc<=FROST_MIDI_BLOCKS && editor_queue_enable(&editor,editor.order[cc-1u],value>=64u)){changed=1;++generation;}return;
     }
-    if((cc==108u && value<64u) || (cc==109u && value<8u && FROST_MIDI_BLOCKS>6u)){
-        if(midi_scene(cc==108u?0u:6u,cc==108u?6u:3u,value)){changed=1;++generation;}return;
+    if((cc==106u && value<64u) || (cc==107u && value<8u && FROST_MIDI_BLOCKS>6u)){
+        if(midi_scene(cc==106u?0u:6u,cc==106u?6u:3u,value)){changed=1;++generation;}return;
     }
     if(cc==105u){
         if(value>=64u && view!=TUNER){tuner_home=is_home_view(view)?view:home_view();view=TUNER;tuner_client.have=0;tuner_ref_unlocked=0;}
