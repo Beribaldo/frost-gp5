@@ -62,6 +62,9 @@
 #include "../effects/havoc/havoc.h"
 #include "../effects/bassdrv/bassdrv.h"
 #include "../effects/freqout/freqout.h"
+#include "../effects/point/point.h"
+#include "../effects/gatelope/gatelope.h"
+#include "../effects/powersag/powersag.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -157,6 +160,9 @@ typedef union {
     FrostHavoc havoc;
     FrostBassdrv bassdrv;     /* effects/bassdrv */
     FrostFreqout freqout;     /* effects/freqout */
+    FrostPoint point;         /* effects/point */
+    FrostGatelope gatelope;   /* effects/gatelope */
+    FrostPowersag powersag;   /* effects/powersag */
 
 } FrostEffectState;
 typedef struct {

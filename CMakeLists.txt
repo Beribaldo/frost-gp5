@@ -61,6 +61,9 @@ add_library(frost_dsp STATIC
   effects/havoc/havoc.c
   effects/bassdrv/bassdrv.c
   effects/freqout/freqout.c
+  effects/point/point.c
+  effects/gatelope/gatelope.c
+  effects/powersag/powersag.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

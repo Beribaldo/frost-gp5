@@ -682,6 +682,27 @@
       "folder": "effects/freqout",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "point",
+      "type_id": 102,
+      "folder": "effects/point",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "gatelope",
+      "type_id": 103,
+      "folder": "effects/gatelope",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "powersag",
+      "type_id": 104,
+      "folder": "effects/powersag",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }
