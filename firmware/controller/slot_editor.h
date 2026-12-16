@@ -178,13 +178,13 @@ static unsigned picker_type(unsigned category,unsigned index)
  * block: DD-3 FOOT=HOLD (momentary HOLD) and VB-2 MODE=UNLATCH (enabled only
  * while held). FREEZE FOOT=LATCH (3): a press of any length toggles its HOLD (no
  * tuner from the footswitch, 2026-12-16); FOOT=MOMENT (4): HOLD is on while the footswitch is down.
- * The momentary effects (STUTTER .. HAVOC) take the same FOOT (sixth) as FREEZE and work the same way; their HOLD
- * is the first parameter (STUTTER, TAPESTOP, GLITCH) or the fifth (RICOCHET, FILTRAMP, HAVOC).
+ * The momentary effects (STUTTER .. HAVOC, and FORMANT) take the same FOOT (sixth) as FREEZE and work the same way; their HOLD
+ * is the first parameter (STUTTER, TAPESTOP, GLITCH) or the fifth (RICOCHET, FILTRAMP, HAVOC, FORMANT).
  * Every other block keeps the selected-only bypass toggle. */
 static int foot_parameter(unsigned slot,unsigned type,unsigned p)
 {return frost_control_from_dsp(type,p,editor_float(editor.desired[slot][p]));}
-static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_HAVOC);}
-static unsigned hold_index(unsigned type){return type>=FROST_RICOCHET && type<=FROST_HAVOC?4u:0u;}
+static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_HAVOC) || type==FROST_FORMANT;}
+static unsigned hold_index(unsigned type){return (type>=FROST_RICOCHET && type<=FROST_HAVOC) || type==FROST_FORMANT?4u:0u;}
 static int foot_latch(unsigned slot){return hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1;}
 static unsigned foot_mode(void)
 {

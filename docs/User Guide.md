@@ -386,6 +386,26 @@ that keeps growing while held. **TIME** is the loop length (20 to 90 ms),
 rings out after you let go. It uses the delay memory, so it cannot share a
 chain with a delay, TAPE STOP or another effect that uses it.
 
+**FORMANT** (VOWEL FILTER) makes the guitar talk: three resonant filters at
+the formants of a sung vowel. **VOWEL** and **TARGET** pick two vowels on the
+same scale (A at 0, E at 25, I at 50, O at 75, U at 100, and every point in
+between is a blend), and while HOLD is ON the sound glides from VOWEL to
+TARGET in **GLIDE** ms (10 to 2000), then back when you let go. **RES** sets
+how sharp the vowels are, **SHIFT** moves every formant up or down by up to
+an octave (a smaller or larger mouth), **MIX** 100 is only the vowel and
+**LEVEL** 50 is unity. **MODE** chooses how it plays:
+
+| MODE | What it does |
+|---|---|
+| MORPH (default) | Always on: you hear VOWEL, and holding glides to TARGET |
+| ENGAGE | The guitar is untouched until you hold; then the vowel fades in and glides to TARGET, and fades out when you let go |
+| TOUCH | Picking harder moves toward TARGET, like an envelope filter; holding goes all the way to TARGET |
+
+FOOT works as on the other momentary effects (MOMENT by default, LATCH or
+BYPASS). A tone that is mostly its fundamental, like a neck pickup played
+clean, sounds a little quieter through it, since no vowel has a formant that
+low; raise LEVEL or lower MIX. It needs no delay or modulation memory.
+
 ### Reverse
 
 **REVERSE** (REVERB) is a reverse reverb, the dream-pop and shoegaze sound:
@@ -626,6 +646,32 @@ memory, so it takes the chain's one delay place.
 - It needs OUTPUT MODE **STEREO**; in mono only the level moves (PHASE 100
   is the one setting that still sounds like a tremolo there).
 - As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
+
+### Nasty pitch, chorus ensemble and tape flutter
+
+**NASTY** (PITCH) is adapted from Airwindows PitchNasty: a pitch shifter
+that sounds like an old sampler, seams and all. **INTERVAL** moves the note
+-12 to +12 semitones (7 is a fifth up, 12 an octave), **BEND** adds a smooth
++/-12 on top (100 = an octave up), so an expression pedal on BEND makes it a
+whammy. **GRIND** is the length of the loop it reads: low values are smoother
+but slightly late, high values buzz. **FEEDBACK** sends the shifted sound
+back in, so it climbs (or falls) again with each pass. **MIX** 50 is half
+guitar, half shifted; **LEVEL** 50 is unity. Single notes track best.
+
+**ENSEMBLE** (MODULATION) is adapted from Airwindows ChorusEnsemble: four
+chorus voices instead of one, at one, two, three and four times a base
+delay, for a thick, string-machine chorus. **SPEED** 50 is about 0.9 Hz,
+100 about 7 Hz; **DEPTH** spreads the voices; **MIX** 0 is dry, 100 only
+the voices.
+
+**FLUTTER** (MODULATION) is adapted from Airwindows Flutter2: the wobble of
+a worn tape on its own, with no echo or reverb. **FLUTTER** is how far it
+wobbles, **SPEED** the fastest it goes (each cycle picks a new, slower or
+faster, rate at random, so it never sounds like a steady vibrato) and
+**MIX** 100 is only the wobbled guitar.
+
+All three use one of the modulation memories, so they can share a chain with
+a delay or a reverb.
 
 ### Slicer
 

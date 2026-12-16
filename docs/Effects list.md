@@ -133,7 +133,10 @@ including with TAIL ON.
 | GLITCH | Micro Loop Glitch (momentary, HOLD): loops the last 8-90 ms; uses a modulation memory | HOLD, SIZE, PITCH, SLIP, MIX, FOOT (BYPASS / LATCH / MOMENT) | — |
 | RICOCHET | Pitch Dive (momentary, HOLD): glides the pitch away and back; uses a modulation memory | PITCH (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT), RISE, FALL, MIX, HOLD, FOOT | DigiTech Ricochet |
 | FILTRAMP | Filter Ramp (momentary, HOLD): a filter sweep you hold | SWEEP, RES, SPEED, MODE (WAH / LOWPASS / HIGHPASS), HOLD, FOOT | — |
+| FORMANT | Vowel Filter (momentary, HOLD): three resonant formant filters on a vowel scale (A 0, E 25, I 50, O 75, U 100); while held it glides from VOWEL to TARGET in GLIDE ms. MODE MORPH is always on, ENGAGE only while held, TOUCH follows the picking. SHIFT moves the formants ±12 semitones; LEVEL 50 is unity | VOWEL, TARGET, GLIDE, RES, HOLD, FOOT, SHIFT, MODE (MORPH / ENGAGE / TOUCH), MIX, LEVEL | — |
 | HAVOC | Feedback Havoc (momentary, HOLD): runaway-feedback noise wash; uses the delay memory | TIME, CHAOS, TONE, TAIL, HOLD, FOOT | — |
+| ENSEMBLE | Chorus Ensemble: adapted from Airwindows ChorusEnsemble; four chorus voices at one to four times a base delay, swept a radian apart, for a thick string-machine chorus. SPEED 0.9 Hz at 50, 7 Hz at 100; DEPTH spreads the voices (base delay up to 400 samples, 9 ms); MIX 0 dry, 100 voices only. Uses a modulation memory | SPEED, DEPTH, MIX | Airwindows ChorusEnsemble |
+| FLUTTER | Tape Flutter: adapted from Airwindows Flutter2; the wobble of a worn tape transport on its own, without echo or reverb. FLUTTER is the depth (up to 4 ms), SPEED the fastest rate, and each cycle picks a new random rate below it; MIX 0 dry, 100 wobble only. Uses a modulation memory | FLUTTER, SPEED, MIX | Airwindows Flutter2 |
 
 ## Dynamics / EQ
 
@@ -207,6 +210,7 @@ octave. Compare both settings by ear.
 | DROP | Drop Tune | DROP, MIX | — |
 | BASS | Bass Simulator: a bass line from the guitar, one octave down, as analog octave dividers do it; SUB is the octave below, DRY the guitar, TONE rounds it. Single notes only | SUB, DRY, TONE, LEVEL | Boss OC-2 style octave divider |
 | SUBOCT | Analog Sub Octave: one and two octaves down from a flip-flop divider, like the analog pedals; DIRECT is the clean bass, OCT 1 and OCT 2 the two sub levels, TONE from a round sub (0) to a square one (100). Single notes only | DIRECT, OCT 1, OCT 2, TONE | — |
+| NASTY | Nasty Pitch: adapted from Airwindows PitchNasty; a pitch shifter that sounds like an old sampler, with the loop's seam left in. INTERVAL -12 to +12 semitones, BEND a smooth extra +/-12 (for an expression pedal: a whammy), GRIND the loop (0 smoother and echoey, 100 a buzz), FEEDBACK shifts each pass again, MIX 0 dry / 100 shifted, LEVEL 50 unity. Single notes track best. Uses a modulation memory | INTERVAL, BEND, GRIND, FEEDBACK, MIX, LEVEL | Airwindows PitchNasty |
 
 ## Common controls
 
