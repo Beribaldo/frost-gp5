@@ -50,6 +50,14 @@ class MediaPlatformTests(unittest.TestCase):
         self.assertNotIn('radio_start(',adapter)
         self.assertNotIn('gp5_bt_start(',adapter)
         self.assertIn('void gp5_bt_set_enabled(int on);',(app/'bt/ble.h').read_text())
+    def test_bluetooth_names_itself_frost_and_starts_each_connection_clean(self):
+        driver=(self.stage/'platform/nds32/bt/ble.c').read_text()
+        self.assertIn('static const char dev_name[] = "Frost";',driver)
+        self.assertNotIn('"OpenGP5"',driver)
+        self.assertIn("0x06, 0x09, 'F', 'r', 'o', 's', 't'",(self.stage/'platform/nds32/bt/gp5_bt.c').read_text())
+        start=driver[driver.index('static void conn_start(const uint8_t *p)\n{'):driver.index('static void conn_end(int reason)\n{')]
+        self.assertLess(start.index('frost_ble_conn_fresh();'),start.index('ble.state = BLE_CONNECTED'))
+        self.assertLess(driver.index('static void frost_ble_conn_fresh(void);'),driver.index('static void conn_start('))
 
     def test_interleaved_usb_ble_sysex_and_usb_only_loader(self):
         s=(self.stage/'platform/nds32/proto.c').read_text()
