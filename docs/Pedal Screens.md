@@ -312,7 +312,7 @@ User Guide.
 <p align="center"><img src="../assets/docs/screen-tuner.png" alt="Tuner" width="330"><br><sub>The tuner</sub></p>
 
 Push and hold the footswitch on a home screen to open the tuner (DISPLAY → **HOLD** = **TUNER**, the default). The tuner shows the note and the difference in cents. The bar is
-green when the string is in tune. Push the footswitch to close the tuner.
+green when the string is in tune. Push the footswitch to close the tuner: the sound fades back in from silence over about a third of a second.
 
 ## 10. Screen colours
 

@@ -1034,6 +1034,11 @@ footswitch on a home screen. Holding never switches the selected block: bypass
 happens only when a short tap is released. Tap the
 footswitch to exit. In the tuner, press PARA to unlock reference adjustment,
 turn to choose 425–450 Hz, and press to lock again; the usual reference is 440 Hz.
+The output is silent while you tune. When you close the tuner, the effects start
+again from silence (delay and reverb tails do not come back) and the sound fades
+in over about a third of a second. On FREEZE or a momentary effect with FOOT set
+to LATCH or MOMENT, the footswitch plays the effect instead: select another
+block to open the tuner.
 
 ### MIDI performance control
 

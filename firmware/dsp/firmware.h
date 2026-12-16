@@ -776,7 +776,10 @@ FROST_LARGE_ONLY FROST_NOINLINE void frost_route_write_large(const uint8_t *p,ui
  * gain were frozen where the tuner found them and came back at once after its 3 ms fade.
  * And the input level goes straight back to the volume pedal's: the tuner listens at full
  * level, and the glide down from there let the first ~20 ms through at full volume with the
- * pedal at heel. Dsp-data flash tail, called far: fw_command (just before audio_poll) keeps its size. */
+ * pedal at heel. And whatever the chain plays first comes back under the master output's own
+ * ~370 ms ramp from silence (the one the output opens with), so nothing can come back at full
+ * level at once: a user still heard a loud burst with FREEZE, SHIMMER and VERBITY2 (2026-12-16).
+ * Dsp-data flash tail, called far: fw_command (just before audio_poll) keeps its size. */
 void frost_tuner_ring_back(void);
 FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_ring_back(void)
 {
@@ -785,6 +788,9 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_ring_back(void)
     frost_delay_reset(&frost_delay_workspace);
     for(i=0;i<FROST_SLOTS;++i)frost_instance_reset_history(&frost_chain.slots[i]);   /* delay blocks first need theirs: the ring is new */
     frost_in_gain=frost_in_gain_target*r*r;   /* = fw_process's target without the tuner */
+#ifdef FROST_LINE_TEST
+    line_output.gain=0u;   /* safety net: the master output ramps back up from silence over ~370 ms (frost_line_render) */
+#endif
 }
 static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 {
