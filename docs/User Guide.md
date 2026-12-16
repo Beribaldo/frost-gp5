@@ -127,10 +127,12 @@ and the footswitch still goes back in menus. MIDI tempo controls remain availabl
 With FOOTSW set to **A/B**, a tap on the chain loads the preset you had before
 the current one, and the next tap brings the current one back: for example a
 clean and a lead sound. It does not matter how you loaded them (PARA, MIDI or
-the website): the pair is always the last two. After switching on there is no
-previous preset yet, so the first tap goes to the next stored preset. As with
-any preset change, knob changes you did not save are lost. A hold keeps its
-DISPLAY → HOLD function.
+the website): the pair is always the last two, and the pedal remembers it when
+you switch it off. With no previous preset yet, the first tap goes to the next
+stored preset. The footswitch light shows which side you are on: the LED ON
+colour on the lower-numbered preset of the pair (A), the LED OFF colour on the
+other one (B). As with any preset change, knob changes you did not save are
+lost. A hold keeps its DISPLAY → HOLD function.
 
 ### Tap tempo with the footswitch
 

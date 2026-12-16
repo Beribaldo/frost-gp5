@@ -929,7 +929,7 @@ void fw_init(void)
 #endif
     globals_load();globals_apply_direct_monitor();globals_apply_bluetooth();setlist_init();global_client_init(&global_client,gp5_ms());globals_apply_backlight();
     settings_menu=settings_pos=0;settings_row=settings_dirty=settings_confirm=para_down=para_long=last_preset_dirty=boot_load_done=0;current_preset=globals.last_preset;
-    ab_preset=255u;ctl_mask=recall_ctl_mask=ctl_pending=0;{unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=FROST_EMPTY;}
+    ab_preset=globals.ab_preset;ctl_mask=recall_ctl_mask=ctl_pending=0;{unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=FROST_EMPTY;}
 #if FROST_SLOT_COUNT>6u
     store_migrate_done=store_migrate_group=0;   /* check the storage upgrade at every start */
 #endif
@@ -996,6 +996,8 @@ unsigned fw_active(void)
 {
     unsigned on=editor.desired_enabled[selected],slot=tap_mode?tap_slot:selected,beat;uint32_t now;
     if(loop_state){now=gp5_ms();if((uint32_t)(now-loop_state_ms)<FROST_LOOP_KEEP_MS)return loop_light(now);loop_state=0;}
+    if(globals.footswitch_ctl==FOOT_AB && view==CHAIN && !tap_mode)   /* A/B: LED ON on the lower preset of the pair (A), LED OFF on B or with no pair yet */
+        return led_colour(ab_preset<FROST_PRESETS && current_preset<ab_preset);
     if(editor.types[selected]==FROST_EMPTY && !tap_mode && view!=SETTINGS_VALUE && !(globals.footswitch_ctl==FOOT_CTL && view==CHAIN))
         return GP5_LED(0,0,0);                                          /* an empty block: no light */
     if(foot_mode()>=3u)on=on && foot_parameter(selected,editor.types[selected],hold_index(editor.types[selected]))==1;   /* HOLD LATCH/MOMENT: lit while held */
@@ -1049,7 +1051,7 @@ static int capture_client_store(unsigned preset,const uint32_t *words)
     ctl_sync();store_ctl_mask=ctl_mask;
     if(!store_save_preset(preset,words,gp5_ms()))return 0;
     {unsigned before=current_preset;current_preset=preset;ab_note(before);}
-    if(globals.last_preset!=preset){globals.last_preset=preset;last_preset_dirty=globals_save(gp5_ms())?0u:1u;}
+    if(globals.last_preset!=preset){globals.last_preset=preset;globals.ab_preset=ab_preset;last_preset_dirty=globals_save(gp5_ms())?0u:1u;}
     else last_preset_dirty=0; /* Explicit SAVE only; no duplicate global write. */
     return 1;
 }
@@ -1139,17 +1141,17 @@ static unsigned last_preset_loud(void){return 0;}
 #endif
 static void last_preset_service(uint32_t now)
 {
-    unsigned old;
+    unsigned old,old_ab;
     if(last_preset_loud())last_preset_quiet=now;
     if(current_preset!=last_preset_seen){last_preset_seen=current_preset;last_preset_since=now;}
     if(!last_preset_dirty || !boot_load_done || recall_pending || !fw_editor_ready())return;
-    if(current_preset>=FROST_PRESETS || current_preset==globals.last_preset){last_preset_dirty=0;return;}
+    if(current_preset>=FROST_PRESETS || (current_preset==globals.last_preset && ab_preset==globals.ab_preset)){last_preset_dirty=0;return;}
     if((uint32_t)(now-last_preset_since)<FROST_LAST_PRESET_HOLD_MS ||
        (uint32_t)(now-last_preset_quiet)<FROST_LAST_PRESET_QUIET_MS ||
        (int32_t)(now-last_preset_next)<0)return;
-    old=globals.last_preset;globals.last_preset=current_preset;
+    old=globals.last_preset;old_ab=globals.ab_preset;globals.last_preset=current_preset;globals.ab_preset=ab_preset;   /* the A/B pair rides along */
     if(globals_save(now))last_preset_dirty=0;
-    else {globals.last_preset=old;last_preset_next=now+FROST_LAST_PRESET_RETRY_MS;}
+    else {globals.last_preset=old;globals.ab_preset=old_ab;last_preset_next=now+FROST_LAST_PRESET_RETRY_MS;}
 }
 /* Expression pedal -> WAH position or input volume (firmware/protocol/expression_wire.h):
  * the latest CC 11 value is sent on its own light command, at most one in flight, the

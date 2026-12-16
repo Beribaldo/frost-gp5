@@ -90,9 +90,19 @@ class CtlTests(unittest.TestCase):
         self.assertEqual([tap() for _ in range(3)],[5,2,5])
         c.ge_foot_hold();self.settle();self.assertEqual(c.ge_view(),14);self.assertEqual(c.ge_current_preset(),5)   # a hold: the tuner
         c.ge_foot();self.settle();self.assertEqual((c.ge_view(),c.ge_current_preset()),(0,5))
+        c.ge_pump(150)                                                  # the power-cycle write waits 2 s on the preset
         c.ge_reboot();self.settle();c.ge_paint();self.settle()
         self.assertEqual((c.ge_ctl_mode(),c.ge_current_preset()),(2,5))
-        self.assertEqual([tap() for _ in range(3)],[0,5,0])            # none yet: the next stored one (5 is the last, so 0)
+        self.assertEqual([tap() for _ in range(3)],[2,5,2])            # 2026-12-16: the pair survives a power cycle
+    def test_ab_light_tells_a_from_b(self):
+        """2026-12-16: on A/B the light is LED ON on the lower preset of the pair (A) and LED OFF on the other (B)."""
+        c=self.lib
+        for i in (1,4):self.assertEqual(c.ge_flash_save(i),1);self.settle()
+        self.mode(on=2);off=c.ge_led()                                # B of the pair the two saves made (4, then 1)
+        self.assertEqual(c.ge_flash_load(4),1);self.settle();self.assertEqual(c.ge_flash_load(1),1);self.settle()
+        a=c.ge_led();c.ge_foot();self.settle();self.assertEqual(c.ge_current_preset(),4);b=c.ge_led()
+        self.assertNotEqual(a,b);self.assertEqual(b,off)
+        c.ge_foot();self.settle();self.assertEqual((c.ge_current_preset(),c.ge_led()),(1,a))
     def test_ab_mode_without_presets_and_quick_taps(self):
         c=self.lib;self.mode(on=2);before=self.states();c.ge_foot();self.settle();self.assertEqual(self.states(),before)
         for i in (0,1):self.assertEqual(c.ge_flash_save(i),1);self.settle()
