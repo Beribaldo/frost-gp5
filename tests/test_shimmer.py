@@ -37,10 +37,10 @@ class ShimmerTests(unittest.TestCase):
         (c.ne_render_shimmer_block if block else c.ne_render)(a,b,len(x))
         y=list(b);self.assertTrue(all(math.isfinite(v) and abs(v)<=8.0 for v in y));return y
     def test_registry(self):
-        c=self.c;self.assertEqual(c.lib_name(SHIMMER),b'SHIMMER');self.assertEqual(c.lib_parameter_count(SHIMMER),7)
-        self.assertEqual([c.lib_parameter_name(SHIMMER,p) for p in range(7)],[b'DECAY',b'SHIMMER',b'MIX',b'TONE',b'SIZE',b'TAIL',b'QUALITY'])
-        self.assertEqual([c.lib_bound(SHIMMER,p,2) for p in range(7)],[60.,50.,35.,50.,80.,0.,0.])   # QUALITY starts at STD
-        self.assertEqual(c.lib_bound(SHIMMER,6,1),1.)
+        c=self.c;self.assertEqual(c.lib_name(SHIMMER),b'SHIMMER');self.assertEqual(c.lib_parameter_count(SHIMMER),8)
+        self.assertEqual([c.lib_parameter_name(SHIMMER,p) for p in range(8)],[b'DECAY',b'SHIMMER',b'MIX',b'TONE',b'SIZE',b'TAIL',b'QUALITY',b'CLOUD'])
+        self.assertEqual([c.lib_bound(SHIMMER,p,2) for p in range(8)],[60.,50.,35.,50.,80.,0.,0.,0.])   # QUALITY starts at STD, CLOUD off
+        self.assertEqual(c.lib_bound(SHIMMER,6,1),1.);self.assertEqual(c.lib_bound(SHIMMER,7,1),1.)
         self.assertEqual(c.lib_workspace(SHIMMER),c.lib_workspace(TAPE))      # the delay ring, one delay per chain
         self.assertEqual(c.lib_category(SHIMMER),c.lib_category(RV6))         # REVERB
     def test_dry_while_the_ring_clears_then_reverb(self):
@@ -142,4 +142,59 @@ class ShimmerTests(unittest.TestCase):
         x=[.2*math.sin(2*math.pi*440*i/FS) for i in range(8192)]
         f32=[struct.unpack('f',struct.pack('f',v))[0] for v in x]
         self.assertEqual(self.render(x,{2:0.}),f32)
+    # CLOUD (parameter 7): the octave off, the tank's movement deeper and its output diffused again.
+    # Off by default: a preset saved before it had no parameter 7 (0, OFF) and sounds as before
+    # (checked bit for bit against the previous build when CLOUD was added).
+    def test_cloud_has_no_octave(self):
+        """SHIMMER 100 with CLOUD on: the tail stays at 330 Hz like SHIMMER 0 (no octaves)."""
+        n=int(.3*FS);x=[0.]*CLEAR+[.3*math.sin(2*math.pi*330*i/FS) for i in range(n)]+[0.]*int(2.5*FS)
+        for q in (0.,1.):
+            a,b,cc=late_bands(self.render(x,{0:85.,1:100.,2:100.,3:100.,4:80.,6:q,7:1.}))
+            a1,b1,c1=late_bands(self.render(x,{0:85.,1:100.,2:100.,3:100.,4:80.,6:q}))
+            self.assertGreater(a,4*max(b,cc),q)
+            self.assertGreater(b1+c1,5*(b+cc),q)   # the same knobs without CLOUD: the octaves are there
+    def test_cloud_is_its_own_sound(self):
+        x=[.4*math.sin(2*math.pi*196*i/FS)*(1 if (i//9000)%2==0 else 0) for i in range(30000)]
+        p={0:80.,1:0.,2:100.,3:30.,4:50.}
+        plain=self.render(x,p);cloud=self.render(x,{**p,7:1.})
+        self.assertGreater(rms([u-v for u,v in zip(plain[CLEAR:],cloud[CLEAR:])]),.1*rms(plain[CLEAR:]))
+        self.assertGreater(rms(cloud[FS//2:]),.3*rms(plain[FS//2:]))   # about as loud: allpasses only
+        self.assertLess(rms(cloud[FS//2:]),3*rms(plain[FS//2:]))
+        deep=self.render(x,{**p,1:100.,7:1.})   # SHIMMER sets how far the cloud drifts
+        self.assertGreater(rms([u-v for u,v in zip(deep[CLEAR:],cloud[CLEAR:])]),.05*rms(cloud[CLEAR:]))
+    def test_cloud_block_matches_sample(self):
+        x=[.4*math.sin(2*math.pi*196*i/FS)*(1 if (i//9000)%2==0 else 0) for i in range(30000)]
+        for p in ({0:80.,1:60.,3:30.,4:50.,7:1.},{0:80.,1:60.,3:30.,4:50.,6:1.,7:1.}):
+            a,b=self.render(x,p,True),self.render(x,p,False)
+            self.assertLess(max(abs(u-v) for u,v in zip(a,b)),1e-4)
+    def test_cloud_extremes_stay_bounded_and_die_away(self):
+        x=[.9 if (i//60)%2 else -.9 for i in range(20000)]+[0.]*int(14*FS)
+        for decay,sh in ((60.,0.),(100.,100.),(100.,0.)):
+            y=self.render(x,{0:decay,1:sh,2:100.,3:100.,4:100.,7:1.})
+            self.assertLess(max(abs(v) for v in y),5.0)
+            self.assertLess(rms(y[-FS:]),.25*rms(y[20000:20000+FS]),(decay,sh))
+        y=self.render(x,{0:60.,1:100.,2:100.,3:100.,4:100.,7:1.})
+        self.assertLess(rms(y[-FS:]),1e-3)
+    def test_cloud_change_clears_the_ring(self):
+        c=self.c;c.ne_reset(SHIMMER)
+        for i,v in {0:80.,2:100.}.items():c.ne_set(i,v)
+        x=[.3*math.sin(2*math.pi*220*i/FS) for i in range(FS)]
+        a=(ct.c_float*FS)(*x);b=(ct.c_float*FS)()
+        c.ne_render_shimmer_block(a,b,FS//2)
+        c.ne_set(7,1.)
+        a2=(ct.c_float*(FS//2))(*x[FS//2:]);b2=(ct.c_float*(FS//2))()
+        c.ne_render_shimmer_block(a2,b2,FS//2);y=list(b2)
+        for i in range(CLEAR):self.assertAlmostEqual(y[i],0.,places=6)
+        self.assertGreater(rms(y[FS//4:]),.02)
+    def test_cloud_stereo_is_wide_and_sums_to_the_mono_output(self):
+        c=self.c;x=[0.]*CLEAR+[.3*math.sin(2*math.pi*196*i/FS) for i in range(int(.3*FS))]+[0.]*FS
+        p={0:80.,1:70.,2:60.,3:60.,4:80.,7:1.}
+        mono=self.render(x,p,False)
+        c.ne_stereo(1,1);c.ne_reset(SHIMMER)
+        for i,v in p.items():c.ne_set(i,v)
+        a=(ct.c_float*len(x))(*x);l=(ct.c_float*len(x))();r=(ct.c_float*len(x))()
+        c.ne_render_stereo(a,l,r,len(x));L,R=list(l),list(r)
+        self.assertLess(max(abs(u+v-2*m) for u,v,m in zip(L,R,mono)),1e-5)
+        tail=slice(int(.6*FS),int(1.2*FS))
+        self.assertGreater(rms([u-v for u,v in zip(L[tail],R[tail])]),.3*rms([u+v for u,v in zip(L[tail],R[tail])]))
 if __name__=='__main__':unittest.main()

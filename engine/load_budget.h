@@ -328,6 +328,8 @@ static const uint32_t frost_load_fcm_quality[2] FROST_XDATA={78000,40600};
  * 11,314, HQ 11,570 (STEREO 14,200) against TAPE's 8,266 = 28,200 cycles, so HQ 28,200 x 1.400
  * = 39,500, rounded up. */
 static const uint32_t frost_load_shimmer_quality[2] FROST_XDATA={41800,41900};
+/* SHIMMER CLOUD ON (parameter 7) skips the octave (its grains and filters) and runs only the octave's four
+ * diffusers on the tank output: no more work than CLOUD OFF, so it keeps the QUALITY cost (NOT pedal-measured). */
 /* REVERB (type 8) by QUALITY 0 = STD (half-rate FDN), 1 = HQ (full-rate
  * FDN, the flat table value). Emulator (tools/reverb_arm_bench.py, Unicorn
  * Cortex-M4, settled 64-sample blocks): STD max 22,565 vs HQ max 37,793

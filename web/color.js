@@ -49,9 +49,9 @@ export function colorLayout(eff, graphicEq) {
   if (toggles.length === 3) toggles.sort((a, b) => onOff(params[a]) === onOff(params[b]) ? a - b : onOff(params[a]) ? -1 : 1);
   const choices = selectors.map(i => ({ name: leverName(params[i]), labels: params[i].labels }));
   // the NAM capture: its model is picked on a wide screen at the top of the pedal (live.js colorKit), not in the popover
-  // five or six knobs and no screen (CALIEQ, SHIMMER, MEGA, TAPESAT): the narrow box, the knobs in the delays' grid
+  // five or six knobs and no screen (CALIEQ, MEGA, TAPESAT): the narrow box, the knobs in the delays' grid
   // (three over three, as on TAPE) at the top of the pedal, where the screen would be; up to two switches under them
-  // (SHIMMER: TAIL and QUALITY STD / HQ)
+  // (SHIMMER, with TAIL, QUALITY and CLOUD, is wide instead: two switches and the CLOUD lever)
   const stack = display < 0 && eff?.short !== 'NAM' && eff?.category !== 7 && (knobs.length === 5 || knobs.length === 6) && toggles.length <= 2 && !choices.length;
   return { knobs, toggles, rest, selectors, choices, sliders: [], size: display >= 0 || pick >= 0 ? (choices.length > 1 || knobs.length > 6 ? 'W' : 'N') : stack ? 'N' : knobs.length > 4 ? 'W' : knobs.length === 1 && toggles.length <= 1 ? 'S' : 'N', display, pick, model: eff?.short === 'NAM', stack };
 }

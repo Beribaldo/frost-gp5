@@ -17,6 +17,11 @@ void frost_shimmer_reset(FrostShimmer *s)
 #define SH_MA 211u                 /* first tank allpasses, +/- SH_EXC samples */
 #define SH_MB 283u
 #define SH_EXC 6u                  /* 0.5 ms: about 5 cents of detune at the LFO's steepest */
+/* CLOUD: the first tank allpasses swing further, SH_CEX0 + SH_CEXK * SHIMMER (8..24 samples, 0.7..2.2 ms):
+ * the tail drifts and smears instead of ringing (reserved in their lines, so B_END grows 36 words). */
+#define SH_CEX0 8u
+#define SH_CEXK 16u
+#define SH_CEXM (SH_CEX0+SH_CEXK)
 #define SH_DA1 1567u
 #define SH_AA 577u                 /* second tank allpasses */
 #define SH_DA2 1321u
@@ -29,11 +34,11 @@ void frost_shimmer_reset(FrostShimmer *s)
 #define B_I1 0u
 #define B_I2 (B_I1+SH_I1+2u)
 #define B_MA (B_I2+SH_I2+2u)
-#define B_DA1 (B_MA+SH_MA+SH_EXC+2u)
+#define B_DA1 (B_MA+SH_MA+SH_CEXM+2u)
 #define B_AA (B_DA1+SH_DA1+2u)
 #define B_DA2 (B_AA+SH_AA+SH_EXC+2u)
 #define B_MB (B_DA2+SH_DA2+2u)
-#define B_DB1 (B_MB+SH_MB+SH_EXC+2u)
+#define B_DB1 (B_MB+SH_MB+SH_CEXM+2u)
 #define B_AB (B_DB1+SH_DB1+2u)
 #define B_DB2 (B_AB+SH_AB+SH_EXC+2u)
 #define B_END (B_DB2+SH_DB2+2u)
@@ -148,7 +153,7 @@ static inline __attribute__((always_inline)) float sh_tri(float *lfo,float *dir,
 #ifndef SH_NTAP
 #define SH_NTAP 4
 #endif
-typedef struct { float dec,sh,air,tko,damp,ain,lo,hit,hia,pre,img,dc; unsigned la1,la2,lb1,lb2,tp[14]; } ShimK;
+typedef struct { float dec,sh,air,tko,damp,ain,lo,hit,hia,pre,img,dc,exc,gi1,gi2; unsigned la1,la2,lb1,lb2,tp[14]; } ShimK;
 static inline __attribute__((always_inline)) float sh_tap(const int16_t *b,unsigned bd,unsigned t){return frost_unpcm16(b[(bd-t)&SH_M]);}
 /* One quarter-rate tank step. u: the dry input, up: the octave for the tank (already scaled).
  * z: input band limit, the two damping low-passes. *pn: the branch ends, for the pitch buffer. */
@@ -159,14 +164,14 @@ static inline __attribute__((always_inline)) float shimmer_tank(int16_t *b,float
     /* input: band-limited dry, low-cut at SH_DCF (no DC or rumble into the loop: the
      * output taps' signs do not cancel it), through two diffusers */
     u-=frost_lp(&z[3],u,k->dc);
-    in=sh_ap(b,B_I1,t,SH_I1,u,0.7f);
-    in=sh_ap(b,B_I2,t,SH_I2,in,0.625f);
+    in=sh_ap(b,B_I1,t,SH_I1,u,k->gi1);
+    in=sh_ap(b,B_I2,t,SH_I2,in,k->gi2);
     /* each branch is fed by the other's last delay, plus the octave */
     da2=sh_rd(b,B_DA2,t,k->la2);db2=sh_rd(b,B_DB2,t,k->lb2);*pn=da2+db2;
     fa=in+up+k->dec*db2;
     fb=in+up+k->dec*da2;
-    va=sh_ap_mod(b,B_MA,t,(float)SH_MA+(float)SH_EXC*l1,fa,-0.65f);
-    vb=sh_ap_mod(b,B_MB,t,(float)SH_MB+(float)SH_EXC*l2,fb,-0.65f);
+    va=sh_ap_mod(b,B_MA,t,(float)SH_MA+k->exc*l1,fa,-0.65f);
+    vb=sh_ap_mod(b,B_MB,t,(float)SH_MB+k->exc*l2,fb,-0.65f);
     sh_wr(b,B_DA1,t,va);sh_wr(b,B_DB1,t,vb);
     va=k->dec*frost_lp(&z[1],sh_rd(b,B_DA1,t,k->la1),k->damp);
     vb=k->dec*frost_lp(&z[2],sh_rd(b,B_DB1,t,k->lb1),k->damp);
@@ -224,12 +229,24 @@ static inline __attribute__((always_inline)) float shimmer_oct(int16_t *h,int16_
     *os+=frost_lp(&z[2],g,k->hit);
     return k->air*g;
 }
+/* CLOUD, one half-rate step instead of the octave: the tank's output (mid w, side *sw) through
+ * the octave's own four diffusers (idle without the octave), the second one swept: about 35 ms
+ * more smear, so the plate's echoes blur into one soft wash. Allpasses: the level stays. */
+static inline __attribute__((always_inline)) float shimmer_cloud(int16_t *hd,unsigned t2,float w,float *sw,unsigned st,float l)
+{
+    w=sh_apm(hd,D_1,t2,SH_D1,w,0.6f,D_M);
+    w=sh_ap_modm(hd,D_2,t2,(float)SH_D2+(float)SH_DEXC*l,w,0.55f,D_M);
+    if(st){float d=sh_apm(hd,D_S1,t2,SH_S1,*sw,0.6f,D_M);*sw=sh_apm(hd,D_S2,t2,SH_S2,d,0.55f,D_M);}
+    return w;
+}
 FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostShimmer *s=(FrostShimmer *)state;FrostDelay *m=s->ring;unsigned i;ShimK k;
     const float mix=p[2]*0.01f,size=0.55f+0.0045f*p[4],shr=p[1]*0.01f;
     const unsigned st=frost_side_on();   /* stereo output: also write the side (engine/stereo.h) */
     const unsigned hq=p[6]>0.5f;         /* QUALITY: 0 STD, 1 HQ */
+    const unsigned cl=p[7]>0.5f;         /* CLOUD: no octave; deeper movement, more diffusion */
+    const unsigned md=hq|cl<<1;          /* both, as one mode word (s->hq): a change clears the rings */
     (void)p_start;
     /* DECAY: tank gain 0.45 at 0, 0.92 at 78, 0.96 at 100 (a curve, so most of the knob
      * is in the long, pad-like range). SHIMMER, the whole knob: the plain reverb stays the
@@ -240,6 +257,8 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
     k.sh=0.5f*SH_FB*shr;            /* the sum of two half-rate octave steps per tank step */
     k.air=SH_AIR*shr;
     k.tko=SH_TAPG*(1.0f-SH_TKO*shr);   /* per-tap gain */
+    k.exc=(float)SH_EXC;k.gi1=0.7f;k.gi2=0.625f;
+    if(cl){k.sh=k.air=0.0f;k.tko=SH_TAPG;k.exc=(float)SH_CEX0+(float)SH_CEXK*shr;k.gi1=0.75f;k.gi2=0.7f;}   /* SHIMMER: how far it drifts */
     k.damp=SH_QPOLE(frost_onepole(1200.0f+40.0f*p[3]));
     k.ain=SH_HPOLE(frost_onepole(SH_AIN));
     k.pre=SH_HPOLE(frost_onepole(SH_PRE));
@@ -268,7 +287,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
     /* After a reset the ring holds another effect's words: clear both rings in pieces over
      * the first 1,024 samples (16 blocks, 23 ms; 11 32-bit words per sample, so the block
      * and sample entries finish together), silent wet meanwhile. */
-    if(hq!=s->hq){s->hq=hq;s->clear=0;}   /* QUALITY changed: clear again (23 ms without wet) */
+    if(md!=s->hq){s->hq=md;s->clear=0;}   /* QUALITY or CLOUD changed: clear again (23 ms without wet) */
     if(s->clear<1024u){
         uint32_t *w=(uint32_t *)(void *)m->line.pcm;unsigned c=s->clear+n,b,e;
         if(c>1024u)c=1024u;
@@ -305,8 +324,9 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
              * poles at SH_IMG hold them down (the tank has little above 4 kHz anyway). */
             for(j=0;j<SH_IMGN;++j)wet=frost_lp(&zi[j],wet,k.img);
             if(st)for(j=0;j<SH_IMGN;++j)sw=frost_lp(&zi[3u+j],sw,k.img);
-            wet+=shimmer_oct(h,hd,hq,zo,t2,pin,&k,&os,st,&sv,sh_par(lfo[2]),jt);
-            sv+=sw;
+            if(cl){wet=shimmer_cloud(hd,t2,wet,&sw,st,sh_par(lfo[2]));sv=sw;}
+            else{wet+=shimmer_oct(h,hd,hq,zo,t2,pin,&k,&os,st,&sv,sh_par(lfo[2]),jt);
+                 sv+=sw;}
             ++t2;
         }
         wet=frost_dr_out(rt.a,wet,odd);
