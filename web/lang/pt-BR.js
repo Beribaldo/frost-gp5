@@ -569,6 +569,8 @@ export default {
     'Support Frost': 'Apoie o Frost',
     'Frost is free. If it makes your GP-5 better, you can support its development.': 'O Frost é gratuito. Se ele melhorou a sua GP-5, você pode apoiar o desenvolvimento.',
     '♥ Support on Ko-fi': '♥ Apoiar no Ko-fi',
+    'Frost on GitHub': 'Frost no GitHub',
+    'Special thanks for the redesigned pedal screens, the website\'s skins and preset library, dozens of new effects, the A/B footswitch mode and lighter DSP code.': 'Agradecimento especial pelo redesenho das telas do pedal, pelos skins e pela biblioteca de presets do site, dezenas de efeitos novos, o modo A/B do footswitch e um código DSP mais leve.',
     'Credits': 'Créditos',
     'The open platform Frost runs on, its audio link, and the web flasher used on this page (MIT, the OpenGP5 contributors).': 'A plataforma aberta sobre a qual o Frost roda, a ligação de áudio dela e o gravador de firmware usado nesta página (MIT, os colaboradores do OpenGP5).',
     'The A2 model format the converter reads (MIT).': 'O formato de modelo A2 que o conversor lê (MIT).',

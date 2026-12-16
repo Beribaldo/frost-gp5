@@ -113,4 +113,10 @@ Frost builds on **[OpenGP5](https://github.com/OpenGP5/OpenGP5)**. Thank you to
 its contributors for the GP-5 platform, hardware interfaces, USB firmware
 tools and shared research that made Frost possible.
 
+Special thanks to **[ignapams-lang](https://github.com/ignapams-lang)** for a
+large share of Frost's recent work: the redesigned pedal screens, the website's
+skins and preset library, dozens of new effects (from FREEZE, SHIMMER and the
+new reverbs to the bass pack, the momentary effects and the Airwindows ports),
+the A/B footswitch mode, lighter DSP code and the frost-screen test builds.
+
 Thanks also to everyone testing Frost and reporting reproducible issues.

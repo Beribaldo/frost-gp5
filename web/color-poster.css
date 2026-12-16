@@ -909,3 +909,9 @@ html[data-palette="poster"] .fx-dialog .fx-info small { display: none; }
 html[data-palette="poster"] .fx-dialog .fx-card { gap: 12px; padding-bottom: 10px; }
 html[data-palette="poster"] .fx-dialog .fx-mini { box-shadow: none; }
 html[data-palette="poster"] .fx-dialog .fx-mini svg { filter: drop-shadow(0 2px 3px #0000002e); }
+/* GitHub link (index.html #github-link): a round pill like its neighbours, inked like them on the sheet and white over the live editor's photo */
+html[data-palette="poster"] .topright .ghlink { width: 38px; height: 38px; border: 0; box-shadow: 0 0 0 1.5px var(--pp-ink); color: var(--pp-ink); background: none; }
+html[data-palette="poster"] .topright .ghlink:hover { background: var(--pp-ink); color: var(--pp-cream); }
+html[data-palette="poster"] .topright .ghlink:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: 2px; }
+html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright .ghlink { color: #fff; background: #ffffff12; box-shadow: 0 0 0 1px #ffffff3d; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright .ghlink:hover { background: #ffffff2e; color: #fff; }

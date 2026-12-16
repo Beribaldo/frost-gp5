@@ -1672,3 +1672,7 @@ button.presetnavname:disabled { cursor:default; opacity:.6; }
 /* Guitar input icon: neon glow (bright core, blue bloom) */
 .chainend .guitaricon { color:#b8f3ff; filter:drop-shadow(0 0 1px #e6fbff) drop-shadow(0 0 3px #4ec3ff) drop-shadow(0 0 8px #4ec3ffcc) drop-shadow(0 0 16px #2a9fffaa); }
 .chainend:has(.guitaricon) span { text-shadow:0 0 6px #4ec3ff99; }
+/* GitHub link at the end of the top bar (index.html #github-link): an icon-only link, named by aria-label. */
+.ghlink { display: inline-flex; flex: none; order: 6; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--stroke2); border-radius: 50%; color: inherit; text-decoration: none; transition: background-color .15s, color .15s, border-color .15s; }
+.ghlink:hover { background: rgba(255, 255, 255, .08); }
+.ghlink:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
