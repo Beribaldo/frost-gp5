@@ -47,6 +47,7 @@ class OverlayPlannerTest(unittest.TestCase):
         effects = new.symbols["frost_load_cost"]["size"] // 4
         old_rows = layouts[old].rows
         family = {66, 85, 86, 87, 89, 90}   # 2026-12-14: BASS's module also holds BASSAMP, SUBOCT, BASSWAH (bigger on purpose); DEESS's module holds EXCITER
+        # 2026-12-16: FORMANT (108) has its own module again and FILTRAMP's (98) shrank: both count as rebuilt below
         shape = lambda rs: {(row[0], row[2] - row[1], row[3] - row[1]) for row in rs}
         family |= {kind for kind, _size, _entry in shape(rows) ^ shape(old_rows)}   # modules added, gone or rebuilt to another size
         index = bytearray(effects)

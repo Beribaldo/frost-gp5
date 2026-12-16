@@ -34,9 +34,18 @@ class Layout:
         self.compact = "frost_ovl_units" not in sym
         if self.compact:
             capacity = sym["frost_ovl_kernel"]["size"] // 4
-            modules = count if capacity == self.effects else define("FROST_MODULE_CAPACITY", count)
             self.index = cache
             self.modules = cache + align(capacity, 2)
+            if capacity == self.effects:
+                modules = count
+            else:
+                # Each build has its own row capacity (80 until 2026-12-16, then 108), so this source's define can be
+                # wrong for an older ELF. After boot, `first` (just after the rows) holds the module count: use the
+                # capacity whose `first` does. Read before any route load.
+                modules = next((c for c in dict.fromkeys((define("FROST_MODULE_CAPACITY", count), 108, 80, count)) if c >= count
+                                and struct.unpack("<I", self.mem(align(self.modules + 8 * c, 4), 4))[0] == count), None)
+                if modules is None:
+                    raise ValueError("cannot tell the module capacity of this build")
             self.mask_bytes = 4 * define("FROST_OVL_MASK_WORDS", 2)
             first = align(self.modules + 8 * modules, 4)
             self.placed = first + 4 if self.mask_bytes > 8 else align(first + 4, 8)

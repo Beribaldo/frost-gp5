@@ -21,8 +21,6 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
     for(i=FROST_BASSAMP;i<=FROST_BASSWAH;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_BASS];
     /* and EXCITER shares DEESS's (frost_ovl_type) */
     for(i=FROST_DEESS;i<=FROST_EXCITER;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_DEESS];
-    /* and FORMANT shares FILTRAMP's (frost_ovl_type) */
-    frost_ovl_plan_cache.index[FROST_FORMANT]=frost_ovl_plan_cache.index[FROST_FILTRAMP];
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
 #if defined(FROST_LOAD_ADMIT) && defined(__arm__) && defined(GP5_FIRMWARE)
     /* Retain the original flash tables and their addresses. */
@@ -162,9 +160,6 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
             }
             if(o->type==FROST_DEESS){   /* the voice family: one module, an entry per type (its block entry follows in frost_ovl_map_blocks) */
                 frost_ovl_kernel[FROST_EXCITER]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_exciter_sample-start));
-            }
-            if(o->type==FROST_FILTRAMP){   /* the filter family: one module, an entry per type (its block entry follows in frost_ovl_map_blocks) */
-                frost_ovl_kernel[FROST_FORMANT]=(FrostOvlKernel)(uintptr_t)(at_pos+((uintptr_t)frost_formant_sample-start));
             }
             if(o->type==FROST_FCM)frost_fcm_block_kernel=(FrostFcmBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_fcm_block-start));
             if(o->type==FROST_SL100)frost_sl100_block_kernel=(FrostBlockFn)(uintptr_t)(at_pos+((uintptr_t)frost_sl100_block-start));

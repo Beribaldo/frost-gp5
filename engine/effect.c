@@ -553,7 +553,7 @@ FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float *p){return frost_flutter_sample(&s->flutter,x,p);}
 #endif
-/* effects/formant: lives in FILTRAMP's overlay module (the filter family, like EXCITER in DEESS's), the same wrapper pattern. */
+/* effects/formant: its own overlay module (2026-12-16; it lived in FILTRAMP's until the module table grew), the same wrapper pattern. */
 FROST_XCODE void frost_x_formant_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_formant_reset(FrostEffectState *s){frost_formant_reset(&s->formant);}
 FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float *p);

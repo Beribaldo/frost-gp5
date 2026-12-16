@@ -13,10 +13,11 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from overlay_layout import Layout   # noqa: E402
+from overlay_layout import Layout, define   # noqa: E402
 SOURCE = (Path(__file__).resolve().parents[1] / "firmware/dsp/firmware.h").read_text(encoding="utf-8")
 BASS = 66   # effects/bass: its module also holds BASSAMP, SUBOCT and BASSWAH (85..87)
 VOICE = 89   # effects/voice: DEESS's module also holds EXCITER (90)
+FILTRAMP, FORMANT = 98, 108   # 2026-12-16: FORMANT has its own module (row 81), no longer FILTRAMP's
 POOL, POOL2 = (int(re.search(r"#define %s (\d+)u" % name, SOURCE).group(1)) for name in ("FROST_OVL_POOL", "FROST_OVL_POOL2"))
 
 
@@ -59,6 +60,9 @@ class OverlayAdmissionTest(unittest.TestCase):
         expected_sizes[85:88] = [expected_sizes[BASS]] * 3   # and BASSAMP, SUBOCT, BASSWAH share BASS's
         expected_sizes[90] = expected_sizes[VOICE]   # and EXCITER shares DEESS's
         self.assertEqual(list(sizes), expected_sizes)
+        self.assertLessEqual(len(rows), define("FROST_MODULE_CAPACITY", 0))   # the RAM rows (FrostOvlPlanCache.modules)
+        if any(kind == FORMANT for kind, *_row in rows):
+            self.assertNotEqual(sizes[FORMANT], sizes[FILTRAMP])
 
         def canonical(kind):
             return 45 if 45 <= kind <= 51 else BASS if 85 <= kind <= 87 else VOICE if kind == 90 else kind
