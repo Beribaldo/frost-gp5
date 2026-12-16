@@ -436,6 +436,33 @@ FROST_XCODE float frost_x_bassdrv_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_bassdrv_sample(FrostEffectState *s,float x,const float *p){return frost_bassdrv_sample(&s->bassdrv,x,p);}
 #endif
+/* effects/point (Airwindows port): its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_point_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_point_reset(FrostEffectState *s){frost_point_reset(&s->point);}
+FROST_XCODE float frost_x_point_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_point_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->point,x,p,FROST_POINT);}
+#else
+FROST_XCODE float frost_x_point_sample(FrostEffectState *s,float x,const float *p){return frost_point_sample(&s->point,x,p);}
+#endif
+/* effects/gatelope (Airwindows port): its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_gatelope_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_gatelope_reset(FrostEffectState *s){frost_gatelope_reset(&s->gatelope);}
+FROST_XCODE float frost_x_gatelope_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_gatelope_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->gatelope,x,p,FROST_GATELOPE);}
+#else
+FROST_XCODE float frost_x_gatelope_sample(FrostEffectState *s,float x,const float *p){return frost_gatelope_sample(&s->gatelope,x,p);}
+#endif
+/* effects/powersag (Airwindows port): its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_powersag_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_powersag_reset(FrostEffectState *s){frost_powersag_reset(&s->powersag);}
+FROST_XCODE float frost_x_powersag_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_powersag_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->powersag,x,p,FROST_POWERSAG);}
+#else
+FROST_XCODE float frost_x_powersag_sample(FrostEffectState *s,float x,const float *p){return frost_powersag_sample(&s->powersag,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -720,6 +747,9 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_AUTOPAN,"AUTOPAN",0,FROST_LIB_AUTOPAN,0,frost_x_autopan,sizeof(FrostAutopan),0),
     FROST_LIB_ENTRY(FROST_PITCHDLY,"PITCHDLY",0,FROST_LIB_PITCHDLY,0,frost_x_pitchdly,sizeof(FrostPitchdly),sizeof(FrostDelay)),
     FROST_LIB_ENTRY(FROST_BASSDRV,"BASSDRV",0,FROST_LIB_BASSDRV,0,frost_x_bassdrv,sizeof(FrostBassdrv),0),
+    FROST_LIB_ENTRY(FROST_POINT,"POINT",0,FROST_LIB_POINT,0,frost_x_point,sizeof(FrostPoint),0),
+    FROST_LIB_ENTRY(FROST_GATELOPE,"GATELOPE",0,FROST_LIB_GATELOPE,0,frost_x_gatelope,sizeof(FrostGatelope),0),
+    FROST_LIB_ENTRY(FROST_POWERSAG,"POWERSAG",0,FROST_LIB_POWERSAG,0,frost_x_powersag,sizeof(FrostPowersag),0),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }

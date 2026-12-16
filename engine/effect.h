@@ -55,6 +55,9 @@
 #include "../effects/autopan/autopan.h"
 #include "../effects/pitchdly/pitchdly.h"
 #include "../effects/bassdrv/bassdrv.h"
+#include "../effects/point/point.h"
+#include "../effects/gatelope/gatelope.h"
+#include "../effects/powersag/powersag.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
 #include "stereo.h"
@@ -143,6 +146,9 @@ typedef union {
     FrostAutopan autopan;     /* effects/autopan */
     FrostPitchdly pitchdly;   /* effects/pitchdly (ring in the delay workspace) */
     FrostBassdrv bassdrv;     /* effects/bassdrv */
+    FrostPoint point;      /* effects/point */
+    FrostGatelope gatelope;   /* effects/gatelope */
+    FrostPowersag powersag;   /* effects/powersag */
 
 } FrostEffectState;
 typedef struct {

@@ -257,6 +257,15 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      30000,
      /* 94 BASSDRV: NOT measured. Per sample four bands of three second-order sections (one bank),
       * five polynomial sine clips; about TAPESAT's work, rounded up. */
+     16000,
+     /* 95 POINT: NOT measured. Per sample two one-pole followers (one bank), a reciprocal by two
+      * Newton steps; under AUTOPAN's work, rounded up. */
+     16000,
+     /* 96 GATELOPE: NOT measured. Per sample a compare, two one-poles (one bank) and the corner
+      * update; about AUTOPAN's work, rounded up. */
+     16000,
+     /* 97 POWERSAG: NOT measured. Per sample one one-pole and a reciprocal by two Newton steps;
+      * light, rounded up. */
      16000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];

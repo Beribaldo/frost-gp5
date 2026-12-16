@@ -633,6 +633,27 @@
       "folder": "effects/bassdrv",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "point",
+      "type_id": 95,
+      "folder": "effects/point",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "gatelope",
+      "type_id": 96,
+      "folder": "effects/gatelope",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "powersag",
+      "type_id": 97,
+      "folder": "effects/powersag",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

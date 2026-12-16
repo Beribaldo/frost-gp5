@@ -483,6 +483,27 @@ soft one, CRISP brighter. Both effects have their own small state (they
 share the voice module, no workspace), so they can sit in the same
 chain as a delay or a reverb.
 
+**POINT** (DYNAMICS / EQ) is a transient shaper adapted from Airwindows
+Point: it brings the attack of the pick up or down without compressing.
+**POINT** above 0 lets the attack jump out, below 0 holds it back and lifts
+the tail, and 0 leaves the sound as it is. **SPEED** is how fast it reacts
+(past about 40 it starts to follow the wave itself and adds grit; low
+values make POINT reach further). **LEVEL** 50 is unity.
+
+**GATELOPE** (DYNAMICS / EQ) is a gate adapted from Airwindows Gatelope that
+closes by filtering instead of cutting: when you stop playing, the top
+rolls off and the bottom thins out until nothing is left. **THRESH** is
+where it opens (10 = -60 dB, 50 = -18 dB), **TREBLE** and **BASS** how long
+the top and the bottom hold, **ATTACK** how softly it opens (0 fastest)
+and **MIX** blends the dry guitar back in.
+
+**POWERSAG** (DYNAMICS / EQ) is adapted from Airwindows PowerSag2: a power
+supply running out of current, so loud playing sinks. **RANGE** sets how
+long it remembers (low: a few milliseconds, the wave itself gets chewed;
+high: a slow sag that starts from a lower level), **SAG** mixes it in
+(100 full, 0 dry, -100 only what the sag took away) and **LEVEL** 50 is
+unity. All three have their own small state (no workspace).
+
 ### Stereo and the ping-pong delay
 
 The GP-5 has a stereo output. With **GLOBAL SETTINGS → AUDIO → OUTPUT MODE**
