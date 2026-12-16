@@ -115,6 +115,29 @@ class SlotEditorTests(unittest.TestCase):
         self.home_bypass();self.assertEqual(c.ge_actual_enabled(4),1)
         self.assertEqual(c.ge_value_raw(4,0),0)   # new GAIN defaults to 0 dB
         self.assertEqual(c.ge_paint(),0)
+    def test_rainsel_picked_after_a_split_joins_the_paths_at_unity(self):
+        """2026-12-16: a RAINSEL chosen on the pedal after a SPLIT that nothing has joined yet is the JOIN of the two
+        paths: DRY (path A) and WET (path B) start at 100, so joining keeps SPLIT's levels. Anywhere else it keeps its
+        own 50 / 50, and a RAINSEL already in a stored chain keeps its values."""
+        SPLIT,RAINSEL=84,79
+        c=self.lib
+        for types,join in (((0,SPLIT,2,3,255,255),1),((0,1,2,3,255,255),0),((0,SPLIT,2,RAINSEL,255,255),0)):
+            c.ge_init();self.settle();self.remote_route(types=types);c.ge_pump(40);self.settle()
+            self.select(4);self.pick(6,8);self.settle()      # UTILITY / CAB: RAINSEL
+            for _ in range(4):c.ge_pump(10);self.settle()
+            self.assertEqual((c.ge_type(4),c.ge_actual_type(4)),(RAINSEL,RAINSEL),types)
+            want=100. if join else 50.
+            self.assertEqual((c.ge_actual_value(4,0),c.ge_actual_value(4,1)),(want,want),types)
+            self.assertEqual((c.ge_value(4,0),c.ge_value(4,1)),(int(want),int(want)),types)
+    def test_the_chain_shows_a_join_of_split_paths_as_a_plus_b(self):
+        """A RAINSEL that joins a SPLIT's paths reads A+B on the chain; before a SPLIT, or a second RAINSEL after the
+        join, it keeps its utility tag."""
+        SPLIT,RAINSEL=84,79
+        c=self.lib;c.ge_chain_tag.restype=ct.c_char_p
+        for types,tags in (((RAINSEL,SPLIT,2,RAINSEL,RAINSEL,255),(b'UTL',b'UTL',b'EQ',b'A+B',b'UTL')),
+                           ((SPLIT,RAINSEL,SPLIT,2,RAINSEL,255),(b'UTL',b'A+B',b'UTL',b'EQ',b'A+B'))):
+            c.ge_init();self.settle();self.remote_route(types=types);c.ge_pump(40);self.settle()
+            self.assertEqual(tuple(c.ge_chain_tag(s) for s in range(5)),tags,types)
     def test_position_reorders_display_but_keeps_stable_selected_identity(self):
         c=self.lib;self.settle();c.ge_press();c.ge_turn(1);c.ge_press();c.ge_turn(3);c.ge_press()   # POSITION: the first row after the knob
         self.settle()
