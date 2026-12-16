@@ -64,6 +64,9 @@ add_library(frost_dsp STATIC
   effects/point/point.c
   effects/gatelope/gatelope.c
   effects/powersag/powersag.c
+  effects/nasty/nasty.c
+  effects/ensemble/ensemble.c
+  effects/flutter/flutter.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

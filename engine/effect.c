@@ -526,6 +526,33 @@ FROST_XCODE float frost_x_bassdrv_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_bassdrv_sample(FrostEffectState *s,float x,const float *p){return frost_bassdrv_sample(&s->bassdrv,x,p);}
 #endif
+/* effects/nasty (Airwindows port): its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_nasty_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_nasty_reset(FrostEffectState *s){frost_nasty_reset(&s->nasty);}
+FROST_XCODE float frost_x_nasty_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_nasty_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->nasty,x,p,FROST_NASTY);}
+#else
+FROST_XCODE float frost_x_nasty_sample(FrostEffectState *s,float x,const float *p){return frost_nasty_sample(&s->nasty,x,p);}
+#endif
+/* effects/ensemble (Airwindows port): its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_ensemble_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_ensemble_reset(FrostEffectState *s){frost_ensemble_reset(&s->ensemble);}
+FROST_XCODE float frost_x_ensemble_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_ensemble_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->ensemble,x,p,FROST_ENSEMBLE);}
+#else
+FROST_XCODE float frost_x_ensemble_sample(FrostEffectState *s,float x,const float *p){return frost_ensemble_sample(&s->ensemble,x,p);}
+#endif
+/* effects/flutter (Airwindows port): its own overlay module, the same wrapper pattern. */
+FROST_XCODE void frost_x_flutter_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_flutter_reset(FrostEffectState *s){frost_flutter_reset(&s->flutter);}
+FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->flutter,x,p,FROST_FLUTTER);}
+#else
+FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float *p){return frost_flutter_sample(&s->flutter,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -820,12 +847,15 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_POINT,"POINT",0,FROST_LIB_POINT,0,frost_x_point,sizeof(FrostPoint),0),
     FROST_LIB_ENTRY(FROST_GATELOPE,"GATELOPE",0,FROST_LIB_GATELOPE,0,frost_x_gatelope,sizeof(FrostGatelope),0),
     FROST_LIB_ENTRY(FROST_POWERSAG,"POWERSAG",0,FROST_LIB_POWERSAG,0,frost_x_powersag,sizeof(FrostPowersag),0),
+    FROST_LIB_ENTRY(FROST_NASTY,"NASTY",0,FROST_LIB_NASTY,0,frost_x_nasty,sizeof(FrostNasty),sizeof(FrostModulation)),
+    FROST_LIB_ENTRY(FROST_ENSEMBLE,"ENSEMBLE",0,FROST_LIB_ENSEMBLE,0,frost_x_ensemble,sizeof(FrostEnsemble),sizeof(FrostModulation)),
+    FROST_LIB_ENTRY(FROST_FLUTTER,"FLUTTER",0,FROST_LIB_FLUTTER,0,frost_x_flutter,sizeof(FrostFlutter),sizeof(FrostModulation)),
 };
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }
 void frost_instance_init(FrostInstance *s,unsigned type,FrostIR *ir_workspace)
 {frost_instance_init_workspace(s,type,type==FROST_IR?ir_workspace:0);}
-typedef char frost_ring_at_start[(offsetof(FrostModulation,line)==0u && offsetof(FrostDelay,line)==0u)?1:-1];   /* RICOCHET, HAVOC: buf */
+typedef char frost_ring_at_start[(offsetof(FrostModulation,line)==0u && offsetof(FrostDelay,line)==0u)?1:-1];   /* RICOCHET, HAVOC, NASTY, ENSEMBLE, FLUTTER: buf */
 FROST_COLD void frost_instance_init_workspace(FrostInstance *s,unsigned type,void *workspace)
 {
     unsigned j;const FrostEffect *d=frost_effect_find(type);
@@ -864,7 +894,7 @@ const void *frost_instance_workspace(const FrostInstance *s)
     case FROST_POG:return s->state.octave.ring;
     case FROST_DROP:return s->state.drop.ring;
     case FROST_FCM:return s->state.fcm.ring;
-    case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_DOUBLER:case FROST_GLITCH:case FROST_RICOCHET:return s->state.mod.ring;
+    case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_DOUBLER:case FROST_GLITCH:case FROST_RICOCHET:case FROST_NASTY:case FROST_ENSEMBLE:case FROST_FLUTTER:return s->state.mod.ring;
     case FROST_REVERB:return s->state.reverb;
     case FROST_RV6:case FROST_SPRING:return s->state.reverb_model.ws;
     default:return 0;

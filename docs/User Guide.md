@@ -627,6 +627,32 @@ memory, so it takes the chain's one delay place.
   is the one setting that still sounds like a tremolo there).
 - As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
 
+### Nasty pitch, chorus ensemble and tape flutter
+
+**NASTY** (PITCH) is adapted from Airwindows PitchNasty: a pitch shifter
+that sounds like an old sampler, seams and all. **INTERVAL** moves the note
+-12 to +12 semitones (7 is a fifth up, 12 an octave), **BEND** adds a smooth
++/-12 on top (100 = an octave up), so an expression pedal on BEND makes it a
+whammy. **GRIND** is the length of the loop it reads: low values are smoother
+but slightly late, high values buzz. **FEEDBACK** sends the shifted sound
+back in, so it climbs (or falls) again with each pass. **MIX** 50 is half
+guitar, half shifted; **LEVEL** 50 is unity. Single notes track best.
+
+**ENSEMBLE** (MODULATION) is adapted from Airwindows ChorusEnsemble: four
+chorus voices instead of one, at one, two, three and four times a base
+delay, for a thick, string-machine chorus. **SPEED** 50 is about 0.9 Hz,
+100 about 7 Hz; **DEPTH** spreads the voices; **MIX** 0 is dry, 100 only
+the voices.
+
+**FLUTTER** (MODULATION) is adapted from Airwindows Flutter2: the wobble of
+a worn tape on its own, with no echo or reverb. **FLUTTER** is how far it
+wobbles, **SPEED** the fastest it goes (each cycle picks a new, slower or
+faster, rate at random, so it never sounds like a steady vibrato) and
+**MIX** 100 is only the wobbled guitar.
+
+All three use one of the modulation memories, so they can share a chain with
+a delay or a reverb.
+
 ### Slicer
 
 **SLICER** (MODULATION) cuts the guitar in a rhythm. PATTERN picks which
