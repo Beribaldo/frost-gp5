@@ -9,6 +9,49 @@ class WebModuleTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_ten_parameter_addresses_and_storage(self):
         subprocess.run(['node',str(ROOT/'tests/js/ten_parameters.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_bluetooth_transport(self):
+        subprocess.run(['node',str(ROOT/'tests/js/ble.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=30)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_drum_patterns(self):
+        """drum patterns render to loops (Drums page, looper)"""
+        subprocess.run(['node',str(ROOT/'tests/js/drum_patterns.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_metronome(self):
+        """metronome and loop scheduler"""
+        subprocess.run(['node',str(ROOT/'tests/js/metronome.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_tempo(self):
+        """one global tempo"""
+        subprocess.run(['node',str(ROOT/'tests/js/tempo.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_dsp_cost(self):
+        """DSP load estimate"""
+        subprocess.run(['node',str(ROOT/'tests/js/dsp_cost.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_effect_usage(self):
+        """effect usage counts kept in this browser"""
+        subprocess.run(['node',str(ROOT/'tests/js/effect_usage.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_gain_filters(self):
+        """gain filters"""
+        subprocess.run(['node',str(ROOT/'tests/js/gain_filters.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_audio_input(self):
+        """USB audio input"""
+        subprocess.run(['node',str(ROOT/'tests/js/audio_input.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_tuner_pedal(self):
+        """tuner pedal"""
+        subprocess.run(['node',str(ROOT/'tests/js/tuner_pedal.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_selected_block_workbench(self):

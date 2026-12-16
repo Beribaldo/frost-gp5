@@ -12,11 +12,15 @@ does not provide a supported Web MIDI connection.
 | model_library.js | Combined model/IR routing, file detection, search and explicit block selection |
 | live.js | Live chain, selected-block workbench, drawn-gear skins and preset recall/status |
 | pedal.js, store.js | USB-MIDI transport and packed pedal storage |
+| ble.js | The same editor protocol over Bluetooth LE MIDI (Web Bluetooth) |
 | setlist.js, setlist_view.js | Song library, performance order and browser drafts |
 | ir.js | WAV cabinet import and conversion |
 | convert_worker.js, converter/ | Browser-local capture conversion |
 | firmware.js, flasher/ | Image recognition and USB firmware installation |
 | sim.js | Demo pedal; no real device writes |
+| looper_*.js, metronome*.js, tempo.js, tuner_view.js | Looper, Drums page (click and loops), one shared tempo and the tuner |
+| drum_patterns.js | Built-in drum patterns, written for Frost and rendered with the looper's synthesized kit (no samples) |
+| dsp_cost.js, effect_usage.js, usage_view.js | DSP load estimate and effect usage counts kept in this browser only |
 | effects.json | Generated effect/control catalog |
 
 After changing effect metadata, regenerate effects.json with

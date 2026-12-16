@@ -42,15 +42,15 @@ html[data-palette="poster"] .main { display: flex; flex-direction: column; min-h
 html[data-palette="poster"] .main > .topbar { order: 0; }
 html[data-palette="poster"] .main > .container { order: 1; flex: 1 0 auto; }
 
-/* the top row: 38px tall logo and pills, 14px from the top, 28px from the sides (10px on the right, as on the Editor) */
+/* the top row: 32px tall logo and pills, 14px from the top, 28px from the sides (10px on the right, as on the Editor) */
 html[data-palette="poster"] .topbar { position: static; height: auto; min-height: 0; margin: 0 28px; padding: 14px 0; gap: 8px; background: none; border: 0; box-shadow: none; flex-wrap: nowrap; align-items: center; }
 html[data-palette="poster"] .studiobrand { position: static; height: auto; display: flex; }
-html[data-palette="poster"] .studiobrand img { height: 38px; width: auto; max-width: none; padding: 0; filter: invert(1) grayscale(1) contrast(1.4); }
-html[data-palette="poster"] .topright :is(.studiosearch, .status, .skinpick, .lang, #connect) { height: 38px; border-radius: 19px; font-size: 15px; font-weight: 700; }
+html[data-palette="poster"] .studiobrand img { height: 32px; width: auto; max-width: none; padding: 0; filter: invert(1) grayscale(1) contrast(1.4); }
+html[data-palette="poster"] .topright :is(.studiosearch, .status, .skinpick, .lang, #connect, [data-connect-ble]) { height: 32px; min-height: 32px; border-radius: 16px; font-size: 13px; font-weight: 700; }
 html[data-palette="poster"] .topright .studiosearch { width: 218px; padding: 0 6px 0 14px; gap: 8px; }
 html[data-palette="poster"] .topright .studiosearch kbd { margin-left: auto; font-size: 11px; }
-html[data-palette="poster"] .topright .status { padding: 0 14px; gap: 8px; max-width: none; }
-html[data-palette="poster"] .topright .status :is(b, #status-text) { font-size: 15px; font-weight: 700; }
+html[data-palette="poster"] .topright .status { padding: 0 11px; gap: 8px; max-width: none; }
+html[data-palette="poster"] .topright .status :is(b, #status-text) { font-size: 13px; font-weight: 700; }
 html[data-palette="poster"] .topright .skinpick { padding: 0 12px 0 16px; font-size: 15px; font-weight: 700; }
 html[data-palette="poster"] .topright .lang { padding: 0 8px 0 4px; }
 html[data-palette="poster"] .topright .lang select { font-size: 15px; font-weight: 700; }
@@ -59,19 +59,19 @@ html[data-palette="poster"] .topright .langicon { display: none; }
 /* ---- NAMs & IRs: the middle band printed on a solid colour, amp models and cabinet IRs side by side, in the sheet's
    style: black ink, bold headlines over a heavy rule, rows between hairlines, outlined pills. The band's colours are set
    on .main (so the top row takes them too); the docked sheet under it keeps the poster's own. ---- */
-html[data-palette="poster"] { --pp-band: #6CABFF; --pp-band2: #5C9EF7;   /* the GP-5 screen's compressor blue (#398DFF), lightened */ }
+html[data-palette="poster"] { --pp-band: #99B9ED; --pp-band2: #8AA7D5;   /* cornflower: the screen blue (#398DFF) picked soft, 9.7:1 in ink */ }
 /* the top row and the foot stay put on every page but the Editor; the middle scrolls between them */
 html[data-palette="poster"]:not(:has(#view-live:not([hidden]))) .main > .topbar { position: sticky; top: 0; z-index: 30; background: var(--pp-cream); }
 /* each page in the middle is printed on a colour of the GP-5's own screen (the tiles of its chain view) */
 html[data-palette="poster"] {
   &:has(#view-presets:not([hidden])) { --pp-band: #FFAE18; --pp-band2: #F2A00A; }      /* the pedals' yellow (Gold Horse) */
-  &:has(#view-setlists:not([hidden])) { --pp-band: #FF6929; --pp-band2: #F25B1A; }     /* the distortion orange */
+  &:has(#view-setlists:not([hidden])) { --pp-band: #FF9E74; --pp-band2: #E68E68; }     /* the distortion orange */
   &:has(#view-controller:not([hidden])) { --pp-band: #BDDE29; --pp-band2: #AFCF1E; }   /* the pitch green */
-  &:has(#view-firmware:not([hidden])) { --pp-band: #B39BFF; --pp-band2: #A68CF7; }     /* the reverb violet, lightened */
-  &:has(#view-about:not([hidden])) { --pp-band: #F67FD6; --pp-band2: #EE6FCB; }        /* the modulation pink, lightened */
-  &:has(#view-live:not([hidden]) > #live-panel[hidden]) { --pp-band: #18D6C5; --pp-band2: #12C7B6; }   /* the delay cyan */
+  &:has(#view-firmware:not([hidden])) { --pp-band: #C6BDF0; --pp-band2: #B2AAD8; }     /* the reverb violet, lightened */
+  &:has(#view-about:not([hidden])) { --pp-band: #F0B8D8; --pp-band2: #D8A6C2; }        /* the modulation pink, lightened */
+  &:has(#view-live:not([hidden]) > #live-panel[hidden]) { --pp-band: #99B9ED; --pp-band2: #8AA7D5; }   /* the dynamics / EQ blue (compressor #398DFF, lightened) */
 }
-html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main > .container { max-width: none; padding: 0; }
+html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main > .container { max-width: none; padding: 0; }
 /* with no pedal the sheet is the headline alone (no edit tools): FROST GP-5, as with no preset loaded; the pages keep their
    names (below) */
 html[data-palette="poster"]:not(:has(#live-panel:not([hidden]))) #view-live .editor-heading { grid-template-columns: minmax(0, 1fr); }
@@ -86,12 +86,12 @@ html[data-palette="poster"]:has(#view-firmware:not([hidden])) #view-live .editor
 html[data-palette="poster"]:has(#view-about:not([hidden])) #view-live .editor-heading .studiotitle { & > .stname { display: none; } &::before { content: attr(data-p-about); } &::after { content: "®"; } }
 html[data-palette="poster"] #view-live .editor-heading .studiotitle::before { color: var(--pp-ink); font-weight: 800; white-space: nowrap; text-transform: uppercase; }
 html[data-palette="poster"] #view-live .editor-heading .studiotitle::after { align-self: flex-start; color: var(--pp-ink); font-size: .3em; font-weight: 700; line-height: 1; position: relative; top: .15em; margin-left: .06em; letter-spacing: 0; }
-html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main {
+html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main {
   --pp-cream: var(--pp-band); --pp-cream2: var(--pp-band2); --pp-ink: #0E0E0E; --pp-ink2: #0E0E0EB3; --pp-line: #0E0E0E33;
   background: var(--pp-band); color: var(--pp-ink);
 }
-html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main :is(#view-live, .container > .footer) { --pp-cream: #ECE6D6; --pp-cream2: #E2DBC8; --pp-ink: #0E0E0E; --pp-ink2: #0E0E0EB3; --pp-line: #0E0E0E2E; }
-html[data-palette="poster"][data-tone="dark"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main :is(#view-live, .container > .footer) { --pp-cream: #111111; --pp-cream2: #1f1f1f; --pp-ink: #ECE6D6; --pp-ink2: #ECE6D6B3; --pp-line: #ECE6D62E; }
+html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main :is(#view-live, .container > .footer) { --pp-cream: #ECE6D6; --pp-cream2: #E2DBC8; --pp-ink: #0E0E0E; --pp-ink2: #0E0E0EB3; --pp-line: #0E0E0E2E; }
+html[data-palette="poster"][data-tone="dark"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]), #view-live:not([hidden]) > #live-panel[hidden]) .main :is(#view-live, .container > .footer) { --pp-cream: #111111; --pp-cream2: #1f1f1f; --pp-ink: #ECE6D6; --pp-ink2: #ECE6D6B3; --pp-line: #ECE6D62E; }
 html[data-palette="poster"][data-gear] #view-models:not([hidden]) {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(28px, 4vw, 72px); row-gap: 0; align-content: start;
   max-width: none; margin: 0; padding: 4px 28px 44px; color: var(--pp-ink); font-family: var(--pp-head);
@@ -127,17 +127,18 @@ html[data-palette="poster"][data-gear] #view-models:not([hidden]) {
   & .panelhead h2 { font: 800 18px/1.1 var(--pp-head); letter-spacing: -.02em; color: var(--pp-ink); }
   /* the rows as a gig list: the number in an outlined pill, the name in capitals, its line under it, a rule after each */
   & .library { margin: 0; padding: 0; }
-  & .library li, & .library li:last-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 9px 0; border: 0; border-bottom: 2px solid var(--pp-ink); border-radius: 0; background: none; }
+  & .library li, & .library li:last-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 0; border: 0; border-bottom: 1.5px solid var(--pp-ink); border-radius: 0; background: none; }
   & .library li.empty { display: block; color: var(--pp-ink2); font-size: 14px; }
-  & .library .libicon { width: auto; height: auto; min-width: 42px; margin: 0; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: var(--pp-ink); box-shadow: inset 0 0 0 2px var(--pp-ink); font: 800 15px/1.2 var(--pp-head); letter-spacing: .02em; }
+  & .library .libicon { width: auto; height: auto; min-width: 34px; margin: 0; padding: 2px 8px; border: 0; border-radius: 999px; background: none; color: var(--pp-ink); box-shadow: inset 0 0 0 1.5px var(--pp-ink); font: 800 12.5px/1.2 var(--pp-head); letter-spacing: .02em; }
   & .library li.current .libicon { background: var(--pp-ink); color: var(--pp-band); }
   & .library .info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  & .library .info b { color: var(--pp-ink); font: 600 clamp(17px, 2.1vh, 22px)/1.1 var(--pp-head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; text-transform: uppercase; }
+  & .library .info b { color: var(--pp-ink); font: 600 clamp(13px, 1.6vh, 16px)/1.1 var(--pp-head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; text-transform: uppercase; }
   & .library .info small { display: none; }
   & .library.queue .info small { display: block; color: var(--pp-ink2); font-size: 13px; }
   & .library li.current .info small { color: var(--pp-ink); }
   & .library .btns { display: flex; gap: 6px; margin: 0; }
-  & .library .btns .btn { height: 28px; padding: 0 12px; font-size: 13px; }
+  & .library .btns .btn { height: 22px; padding: 0 9px; font-size: 11px; }
+  & .upload-result { box-shadow: none !important; }
   & .import-panel, & .banner { border-top: 3px solid var(--pp-ink); }
   & .drop { background: none; border: 1.5px dashed var(--pp-ink); color: var(--pp-ink); border-radius: 14px; }
   & :is(.trainbox, .queuebox) { background: none; border: 1.5px solid var(--pp-ink); color: var(--pp-ink); border-radius: 14px; }
@@ -164,9 +165,9 @@ html[data-palette="poster"] .studiopreset #preset-nav:not([hidden]) { position: 
 html[data-palette="poster"] .studiopreset #preset-nav > .btn, html[data-palette="poster"] .studiopreset .presetnavname { color: var(--pp-ink); background: none; }
 html[data-palette="poster"] .studiopreset #preset-nav > .btn:hover:not(:disabled), html[data-palette="poster"] .studiopreset .presetnavname:hover { background: var(--pp-cream2); }
 html[data-palette="poster"] .topright { margin-left: auto; gap: 8px; }
-html[data-palette="poster"] :is(.studiosearch, .status, .skinpick, .lang, #connect, #install-start) { background: none; color: var(--pp-ink); border: 0; box-shadow: 0 0 0 1.5px var(--pp-ink); border-radius: 19px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-palette="poster"] :is(.studiosearch, .status, .skinpick, .lang, #connect, #install-start, [data-connect-ble]) { background: none; color: var(--pp-ink); border: 0; box-shadow: 0 0 0 1.5px var(--pp-ink); border-radius: 19px; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-palette="poster"] .lang select { color: var(--pp-ink); background: none; }
-html[data-palette="poster"] :is(.studiosearch, #connect, #install-start, .skinpick, .lang):hover { background: var(--pp-ink); color: var(--pp-cream); }
+html[data-palette="poster"] :is(.studiosearch, #connect, #install-start, .skinpick, .lang, [data-connect-ble]):hover { background: var(--pp-ink); color: var(--pp-cream); }
 html[data-palette="poster"] .lang:hover select { color: var(--pp-cream); }
 html[data-palette="poster"] .studiosearch kbd, html[data-palette="poster"] .studiosearch .kbd { background: none; color: inherit; box-shadow: 0 0 0 1px currentColor; }
 html[data-palette="poster"] .status, html[data-palette="poster"] .status b { color: var(--pp-ink); }
@@ -214,6 +215,15 @@ html[data-palette="poster"] #view-live .rig .block { --tagw: max(100%, 104px); -
 /* the dot on the tag is the category's colour on the pedal's screen (firmware frost_screen_rgb, live.js --pp-dot) */
 html[data-palette="poster"] #view-live .rig .block .block-model .block-dot { background: var(--pp-dot, var(--effect-color)); box-shadow: none; }
 html[data-palette="poster"] #view-live .rig .block .block-model .block-fam { overflow: hidden; white-space: nowrap; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+/* what the effect costs the DSP, at the right end of its tag (live.js paintDsp); it gives way where the tag is narrow */
+html[data-palette="poster"] #view-live .rig .block .block-model .block-dsp { margin-left: auto; padding-left: 8px; flex: none; white-space: pre; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pp-ink2); }
+html[data-palette="poster"] #view-live .rig .block .block-model.nounit .block-dspu, html[data-palette="poster"] #view-live .rig .block .block-model.nodsp .block-dsp { display: none; }
+html[data-palette="poster"] #view-live .rig .block .block-model.tight { padding: 0 8px; gap: 0; }
+html[data-palette="poster"] #view-live .rig .block .block-model.tight .block-dot { display: none; }
+html[data-palette="poster"] #view-live .rig .block .block-model.tight .block-dsp { padding-left: 4px; }
+/* under the free place: the chain's total (live.js paintTotal), red with less than 5 % left */
+html[data-palette="poster"] #view-live .rig .block .block-total { position: absolute; top: calc(100% + 14px); left: var(--tagx); width: var(--tagw); height: 28px; box-sizing: border-box; padding: 0 8px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: pre; background: var(--pp-cream); color: var(--pp-ink); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+html[data-palette="poster"] #view-live .rig .block .block-total.near .block-sum { color: #B3261E; }
 /* where even the code does not fit beside the dot (narrow window): the code alone, centred (live.js .short) */
 html[data-palette="poster"] #view-live .rig .block .block-model.short { justify-content: center; padding: 0 4px; }
 html[data-palette="poster"] #view-live .rig .block .block-model.short .block-dot { display: none; }
@@ -266,6 +276,11 @@ html[data-palette="poster"] #view-live .editor-heading .presetstate, html[data-p
 html[data-palette="poster"] #view-live .editor-heading .presetstate.dirty { color: #B3402A; }
 html[data-palette="poster"] #view-live .editor-heading #edit-tools { grid-column: 2; grid-row: 1; align-self: end; margin-bottom: 18px; }
 html[data-palette="poster"] #view-live .editor-heading #savebox { grid-column: 3; grid-row: 1; align-self: end; margin-bottom: 18px; }
+/* the tempo: a pill under the tools, as tall as they are */
+html[data-palette="poster"] #view-live .editor-heading .edtempo { grid-column: 2 / span 2; grid-row: 1; align-self: end; justify-self: start; height: 30px; margin: 42px 0 18px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--pp-ink); color: var(--pp-ink); font: 600 12px/1 var(--pp-head); text-transform: uppercase; }
+html[data-palette="poster"] #view-live .editor-heading .edtempo > * + * { border-left: 1.5px solid var(--pp-ink); }
+/* the tempo sits in the top-right pills on the Editor (live.js buildTempoControl); elsewhere it stays hidden */
+html[data-palette="poster"] .topright .edtempo { display: none; }
 html[data-palette="poster"] #edit-tools .btn { color: var(--pp-ink); }
 html[data-palette="poster"] #edit-tools .btn:hover:not(:disabled) { background: var(--pp-cream2); color: var(--pp-ink); }
 html[data-palette="poster"] #edit-tools #compare-saved { background: none; box-shadow: 0 0 0 1.5px var(--pp-ink); }
@@ -313,33 +328,47 @@ html[data-palette="poster"] .version { background: none; color: var(--pp-ink2); 
 html[data-palette="poster"] .topright :is(#connect, #install-start) { display: none; }
 html[data-palette="poster"] .topright:has(.status:is([data-kind="off"], [data-kind="error"])) #connect { display: inline-flex; }
 html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright { position: fixed; top: 14px; right: 18px; z-index: 30; margin: 0; }
-html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright :is(.studiosearch, .status, .skinpick, .lang, #connect) {
+html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright :is(.studiosearch, .status, .skinpick, .lang, #connect, .edtempo, [data-connect-ble]) {
   color: #fff; background: #ffffff12; box-shadow: 0 0 0 1px #ffffff3d; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright :is(.status b, .lang select, .skinpick) { color: #fff; }
 html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright .status #status-text { color: #ffffffb3; }
-html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright :is(.studiosearch, .skinpick, .lang, #connect):hover { background: #ffffff2e; color: #fff; }
+html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright :is(.studiosearch, .skinpick, .lang, #connect, [data-connect-ble]):hover { background: #ffffff2e; color: #fff; }
 html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) .topright .lang:hover select { color: #fff; }
 html[data-palette="poster"] .skinpick option, html[data-palette="poster"] .lang option { color: #0E0E0E; background: #fff; }
 /* the board's own line in its top left corner stays clear of them */
 html[data-palette="poster"] .rig .rigbar { padding-right: 520px; }
 
 
-/* ---- Editor, top of the board: the GP-5 logo in the left corner and the pills in the right one, all 38px tall ---- */
+/* ---- Editor, top of the board: the GP-5 logo in the left corner and the pills in the right one, all 32px tall ---- */
 html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) {
   & .topbar { padding: 0; }
   & .studiobrand { position: fixed; top: 14px; left: 28px; z-index: 30; }
-  & .studiobrand img { height: 38px; max-width: none; width: auto; filter: grayscale(1) contrast(1.25) brightness(1.35); }
+  & .studiobrand img { height: 32px; max-width: none; width: auto; filter: grayscale(1) contrast(1.25) brightness(1.35); }
   & .rig .rigbar #live-state { visibility: hidden; }
-  & .topright { top: 14px; right: 28px; gap: 8px; }
-  & .topright :is(.studiosearch, .status, .skinpick, .lang, #connect) { height: 38px; border-radius: 19px; font-size: 15px; font-weight: 700; }
+  & .topright { top: 14px; right: 28px; gap: 6px; }
+  & .topright :is(.studiosearch, .status, .skinpick, .lang, #connect, .edtempo, [data-connect-ble]) { height: 32px; min-height: 32px; border-radius: 16px; font-size: 13px; font-weight: 700; }
+  & .topright .edtempo { display: inline-flex; border: 0; text-transform: uppercase; }
+  & .topright .edtempo > * + * { border-left-color: #ffffff3d; }
+  & .topright .edtempo > * { padding: 0 9px; }
+  & .topright .edtempo input[type="number"] { background: none; box-shadow: none; color: inherit; font-size: 13px; width: 30px; border: 0; outline: none; }
+  & .topright .edtempo input[type="number"]:focus-visible { outline: none; }
+  & .topright .edtempo input[type="checkbox"] { width: 12px; height: 12px; }
+  & .topright :is(#skin, .lang select) { appearance: base-select; }
+  & .topright :is(#skin, .lang select)::picker-icon { color: #fff; }
+  /* their lists like the preset list (see .presetpick below): paper panel, ink picked bar, thin ink scrollbar */
+  & .topright select::picker(select) { border-radius: 16px; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--pp-ink) transparent; }
+  & .topright select::picker(select)::-webkit-scrollbar { width: 6px; }
+  & .topright select::picker(select)::-webkit-scrollbar-thumb { background: var(--pp-ink); border-radius: 3px; }
+  & .topright select option { padding: 7px 10px; border-radius: 8px; }
+  & .topright select option:checked { background: var(--pp-ink); color: var(--pp-cream); font-weight: 900; }
   & .topright .studiosearch { width: 218px; padding: 0 6px 0 14px; gap: 8px; }
   & .topright .studiosearch kbd { margin-left: auto; font-size: 11px; }
-  & .topright .status { padding: 0 14px; gap: 8px; max-width: none; }
-  & .topright .status :is(b, #status-text) { font-size: 15px; font-weight: 700; }
-  & .topright .skinpick { padding: 0 12px 0 16px; font-size: 15px; font-weight: 700; }
+  & .topright .status { padding: 0 11px; gap: 8px; max-width: none; }
+  & .topright .status :is(b, #status-text) { font-size: 13px; font-weight: 700; }
+  & .topright .skinpick { padding: 0 12px 0 16px; font-size: 13px; font-weight: 700; }
   & .topright .lang { padding: 0 8px 0 4px; }
-  & .topright .lang select { font-size: 15px; font-weight: 700; }
+  & .topright .lang select { font-size: 13px; font-weight: 700; }
   & .topright .langicon { display: none; }
 }
 
@@ -402,7 +431,7 @@ html[data-palette="poster"] :is(.topright, .posternav) :is(*, select, option) { 
 /* ---- the other pages on their colour, in the NAMs & IRs page's manner: black print, capitals, no boxes (rules
    instead), outlined pills, the black button filled. The Color skin's colours are variables (color-ui.css), so the page
    takes the band's: its panels go clear, its lines and text black. ---- */
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]),
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]),
 html[data-palette="poster"][data-gear] .main > .container > #view-live:not([hidden]):has(> #live-panel[hidden]) {
   --c-bg: var(--pp-band); --c-panel: transparent; --c-panel2: #0E0E0E14; --c-panel3: transparent; --c-line: #0E0E0E; --c-line2: #0E0E0E;
   --c-ink: #0E0E0E; --c-ink2: #0E0E0EB3; --c-steel: #0E0E0E; --c-steel-d: #0E0E0E; --c-ring: 0 0 0 2px #0E0E0E;
@@ -450,7 +479,7 @@ html[data-palette="poster"][data-gear] .main > .container > #view-live:not([hidd
   & .libtable tbody tr:is(.sel, .selected, [aria-selected="true"]) td { background: #0E0E0E1F; }
 }
 /* the docked headline always names the page: the page's own title goes (its buttons stay) */
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]) {
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]) {
   & > .heading > div:has(> h1), & > .libhead > h1 { display: none; }
   & > .heading:not(:has(> :not(div:has(> h1)))) { display: none; }
 }
@@ -467,7 +496,7 @@ html[data-palette="poster"][data-gear] .main > .container > #view-presets:not([h
   & .libcard svg { color: #0E0E0E; }
   & .libcard { padding-left: 0; }
 }
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]) {
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]) {
   /* a box's title is its column's headline, as on NAMs & IRs */
   & :is(.panel > h2, .panel > .paneltitle, .panel .panelhead > h2) { margin: 12px 0 14px; font: 800 clamp(26px, 4vh, 44px)/1 var(--pp-head); letter-spacing: -.035em; color: #0E0E0E; }
   & .btn.danger { background: none; color: #0E0E0E; box-shadow: inset 0 0 0 1.5px #0E0E0E; }
@@ -504,7 +533,7 @@ html[data-palette="poster"] #view-live .editor-heading .stname::first-letter { t
 
 /* the colour pages print in black only: no greys, no dimmed text, the chain's squares and lamps in ink (filled when
    the block plays, outlined when it is off or empty) */
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]) {
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]) {
   & :is(.liblast, .libdsub, .libicon, .libsub, .inputlabel, .why, .hint, .libnote, small, .libcardtext, .libcardtext *) { color: #0E0E0E !important; opacity: 1; }
   & :is(.libcard, .libcard.disabled, li.off) { opacity: 1 !important; }
   & .btn:disabled { opacity: .5; }
@@ -534,7 +563,7 @@ html[data-palette="poster"][data-gear] .main > .container > #view-firmware:not([
   & .help { margin-top: 12px; padding-top: 8px; border-top-width: 2px !important; }
   & .why { margin: 6px 0 0; }
 }
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]) :is(.help, .help *, .banner *, .paneltitle, .step *, .drop *, .credits *) { color: #0E0E0E !important; opacity: 1; }
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]) :is(.help, .help *, .banner *, .paneltitle, .step *, .drop *, .credits *) { color: #0E0E0E !important; opacity: 1; }
 html[data-palette="poster"][data-gear] .main > .container > #view-firmware:not([hidden]) { & .paneltitle { margin: 16px 0 10px; } & .step { padding: 8px 0; } & > .banner { margin-bottom: 20px; } }
 html[data-palette="poster"] #view-live .editor-heading .studiotitle .posterstep { display: none !important; }
 html[data-palette="poster"] #view-live:not([hidden]):has(> #live-panel[hidden]) > #live-empty :is(.onboarding-existing, #onboarding-existing) { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; text-align: left; max-width: 640px; }
@@ -667,7 +696,7 @@ html[data-palette="poster"] #view-controller .ctlswatch[aria-checked="true"] { o
 /* ---- Looper: on the setlist green of the GP-5's screen, printed like the preset list: black rules for boxes, outlined
    pills, black ink (no greys); the track's state keeps its colour (rec red, dub orange, play green) in the screen's
    palette ---- */
-html[data-palette="poster"] { &:has(#view-looper:not([hidden])) { --pp-band: #4ADA7B; --pp-band2: #3BCB6C; } }
+html[data-palette="poster"] { &:has(#view-looper:not([hidden])) { --pp-band: #7FD1A8; --pp-band2: #72BC97; } }   /* mint: the looper green, picked soft */
 html[data-palette="poster"]:has(#view-looper:not([hidden])) #view-live .editor-heading .studiotitle { & > .stname { display: none; } &::before { content: attr(data-p-looper); } &::after { content: "®"; } }
 html[data-palette="poster"][data-gear] .main > .container > #view-looper:not([hidden]) {
   & .lp { --mode-c: #0E0E0E; --rig-line: #0E0E0E; --rig-bg: transparent; --rig-floor: transparent; --ctl-ink: #0E0E0E; }
@@ -706,8 +735,36 @@ html[data-palette="poster"][data-gear] .main > .container > #view-looper:not([hi
   /* a button that cannot be pressed yet (no audio, no loop): drawn dashed, in full black, not dimmed to grey */
   & :is(.btn, .lpsection, .lpbtns button):disabled { opacity: 1 !important; color: #0E0E0E !important; background: none !important; box-shadow: none !important; border: 1.5px dashed #0E0E0E !important; cursor: not-allowed; }
   & .lpsection[aria-pressed="true"]:disabled { border-style: solid !important; }
+  /* the drum grid's steps: ink-tinted cells (the rig's white 6% vanishes on a bright band), the beat steps
+     stronger, the sounding step ringed in the band colour so it shows on its black cell */
+  & .lpstep { background: #0E0E0E14 !important; border: 1px solid #0E0E0E59 !important; }
+  & .lpstep.beat { background: #0E0E0E26 !important; }
+  & .lpstep.on { background: #0E0E0E !important; border-color: #0E0E0E !important; }
+  & .lpstep.now { box-shadow: 0 0 0 2px #0E0E0E inset !important; }
+  & .lpstep.on.now { box-shadow: 0 0 0 2px var(--pp-band) inset !important; }
+  & .lpgname { color: #0E0E0E !important; }
+  & .lpgname.inset { color: #0E0E0E !important; font-weight: 800; text-decoration: underline; }
 }
 
+
+/* ---- Drums: on pale gold (picked in the colour test: ink on it is 13.8:1, against 6.3:1 on the screen red
+   it replaced, and far calmer): the stage under a black rule, the beats as outlined discs (beat 1 thicker,
+   the beat sounding filled black with the page's colour as its number) ---- */
+html[data-palette="poster"] { &:has(#view-metronome:not([hidden])) { --pp-band: #EFD98A; --pp-band2: #D7C37C; } }
+html[data-palette="poster"]:has(#view-metronome:not([hidden])) #view-live .editor-heading .studiotitle { & > .stname { display: none; } &::before { content: attr(data-p-metronome); } &::after { content: "®"; } }
+html[data-palette="poster"][data-gear] .main > .container > #view-metronome:not([hidden]) {
+  & :is(.mtbpm, .mtbpmbig, .mtbeatlabel, .mtsettings label, .mtdrumloops label, .mtloopname, .mtloopmeta, .mtvol output, .ctlnote, .mtlibnum, .mtlibgroup) { color: #0E0E0E !important; opacity: 1; }
+  & .mtdrumloops.dragging { outline-color: #0E0E0E; }
+  & .mtloop { border-color: #0E0E0E; }
+  & .mtloop.on { box-shadow: inset 4px 0 0 #0E0E0E, inset 0 0 0 1.5px #0E0E0E; }
+  & .mtbeat { background: none !important; border: 0 !important; box-shadow: inset 0 0 0 1.5px #0E0E0E; color: #0E0E0E; }
+  & .mtbeat.first { box-shadow: inset 0 0 0 3px #0E0E0E; }
+  & .mtbeat.on { background: #0E0E0E !important; color: #fff !important; }
+  & :is(.mtcheck input, .mtdrumloops input, .mtvol input, .mtbpmrange input) { accent-color: #0E0E0E; }
+  & input[type="range"] { -webkit-appearance: none; appearance: none; height: 18px; background: linear-gradient(#0E0E0E, #0E0E0E) center / 100% 3px no-repeat !important; box-shadow: none !important; border-radius: 0; }
+  & input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #0E0E0E; border: 0; }
+  & input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #0E0E0E; border: 0; }
+}
 /* ---- the error and notice strip under the top row: a red bar of the GP-5's screen (the NAM red), square, black
    print, inside the page's 28px margins; on the Controller it sits over the right column (the photo keeps the left) ---- */
 html[data-palette="poster"] #notice.banner {
@@ -735,7 +792,7 @@ html[data-palette="poster"][data-gear] .main > .container > #view-presets:not([h
 }
 /* no greys on any colour page: what cannot be used yet stays full black, its pills dashed instead of dimmed (the
    Controller before a controller is found, the Looper before audio starts) */
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden]) {
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]) {
   & :is(.ctlpanel, .ctlswatch, .ctlnote, .ctlglow, .ctlhelp) { opacity: 1 !important; }
   & :is(.btn, .libact, .ctlswatch, select, input:not([type="checkbox"], [type="radio"], [type="range"])):disabled { opacity: 1 !important; color: #0E0E0E !important; background: none !important; box-shadow: none !important; border: 1.5px dashed #0E0E0E !important; cursor: not-allowed; }
   & .ctlglow .ctlswatch.ctlswatch:disabled { background: var(--c) !important; border: 0 !important; box-shadow: inset 0 0 0 1.5px #0E0E0E !important; }
@@ -766,7 +823,7 @@ html[data-palette="poster"]:has(#live-panel:not([hidden])) .studiopreset #preset
 
 /* the lower margin stays clean: a strip of the page's colour, 28px tall, rides over the content just above the docked
    sheet, so text scrolls under it and never touches the sheet (on the Controller, over the right column only) */
-html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-firmware, #view-about):not([hidden])) .main {
+html[data-palette="poster"]:has(:is(#view-models, #view-presets, #view-setlists, #view-controller, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden])) .main {
   padding-bottom: calc(var(--pp-foot, 134px) + var(--pp-sheet, 128px) + 28px);
   &::after { content: ""; position: fixed; left: 0; right: 0; bottom: calc(var(--pp-foot, 134px) + var(--pp-sheet, 128px)); height: 28px; z-index: 29; background: var(--pp-band); pointer-events: none; }
 }
@@ -851,7 +908,7 @@ html[data-palette="poster"] #view-live .editor-heading .saveas.saveas {
    cuts their tops) */
 html[data-palette="poster"][data-gear] .main > .container > #view-looper:not([hidden]) .lptabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 12px; padding: 2px 0; overflow: visible; }
 html[data-palette="poster"][data-gear] .main > .container > #view-looper:not([hidden]) .lptabs button { flex: 1 1 0; min-height: 32px; }
-html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-looper, #view-firmware, #view-about):not([hidden]) legend { background: #0E0E0E !important; color: var(--pp-band) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px; padding: 3px 12px; font-weight: 800; }
+html[data-palette="poster"][data-gear] .main > .container > :is(#view-presets, #view-setlists, #view-looper, #view-metronome, #view-firmware, #view-about):not([hidden]) legend { background: #0E0E0E !important; color: var(--pp-band) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px; padding: 3px 12px; font-weight: 800; }
 
 /* ---- Controller, right column: two colours (black, and the page's green on black) and two sizes: 15px for what is
    pressed or names a part (buttons, lists, the footswitch's tag), 13px for every line of text ---- */
@@ -900,15 +957,26 @@ html[data-palette="poster"] .fx-filter .fx-dot { display: inline-block; width: 8
 html[data-palette="poster"] .fx-dialog .fx-info strong { line-height: 1.15; min-height: 2.3em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; align-content: start; }
 /* messages: on the board, right-aligned just above the sheet (poster.js --pp-toast-bottom), over the line-up */
 html[data-palette="poster"] .toasts { bottom: var(--pp-toast-bottom, calc(var(--pp-foot, 0px) + 20px)); z-index: 40; }
+/* a toast shaped like the heading's pill buttons, its line the colour of its letters, its text centred */
+html[data-palette="poster"] .toast { border-radius: 999px; border-color: currentColor; text-align: center; }
 /* 00 New preset, first in the preset list, set off from the presets */
 html[data-palette="poster"] #preset-pick-list .picknew { border-bottom: 1px solid currentColor; }
 
 /* ---- the effects library's cards: no category under the name (the chips above say it), room between the pedal and its
    name, a light shadow under the pedal instead of the dark band ---- */
 html[data-palette="poster"] .fx-dialog .fx-info small { display: none; }
-html[data-palette="poster"] .fx-dialog .fx-card { gap: 12px; padding-bottom: 10px; }
+html[data-palette="poster"] .fx-dialog .fx-card { gap: 8px; padding-bottom: 8px; }
+/* what the effect costs the pedal's DSP, under its name (live.js, dsp_cost.js); red when it should not fit */
+html[data-palette="poster"] .fx-dialog .fx-load { color: #3A4240; text-transform: none; letter-spacing: 0; }
+html[data-palette="poster"] .fx-dialog .fx-load.tight { color: #B3261E; }
+html[data-palette="poster"][data-tone="dark"] .fx-dialog .fx-load { color: var(--c-ink2, #ECE6D6B3); }
+html[data-palette="poster"][data-tone="dark"] .fx-dialog .fx-load.tight { color: #FF8A80; }
 html[data-palette="poster"] .fx-dialog .fx-mini { box-shadow: none; }
 html[data-palette="poster"] .fx-dialog .fx-mini svg { filter: drop-shadow(0 2px 3px #0000002e); }
+
+/* ---- the tuner pedal (tuner_view.js): its tag without a list, the bin beside it ---- */
+html[data-palette="poster"] #view-live .rig .block.tunerpedal .tunertag { width: calc(var(--tagw) - 34px); cursor: default; justify-content: center; padding: 0 8px; font-weight: 800; }
+html[data-palette="poster"] #edit-tools #tuner-toggle[aria-pressed="true"] { background: var(--pp-ink); color: var(--pp-cream); }
 /* GitHub link (index.html #github-link): a round pill like its neighbours, inked like them on the sheet and white over the live editor's photo */
 html[data-palette="poster"] .topright .ghlink { width: 38px; height: 38px; border: 0; box-shadow: 0 0 0 1.5px var(--pp-ink); color: var(--pp-ink); background: none; }
 html[data-palette="poster"] .topright .ghlink:hover { background: var(--pp-ink); color: var(--pp-cream); }
