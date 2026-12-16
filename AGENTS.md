@@ -88,6 +88,12 @@ For the web pedal also add a pictogram to `web/color_icons.js` on `web/poster`.
   `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -u root -- bash -c "cd /mnt/<your worktree> && /root/frost-work/emu-venv/bin/python tools/shimmer_arm_bench.py --toolchain /root/frost-work/toolchains/arm/bin"`.
   Cost = 28,200 x (STEREO block max) / (TAPE's max in the same run), rounded up to
   hundreds, with a comment "NOT pedal-measured".
+  Which bench covers which effect (all share the helpers in `pitch_arm_bench.py`):
+  `shimmer_arm_bench` SHIMMER, REVERSE, LOFI, DUCKVERB, CLEARCOAT, DUALECHO (and new effects
+  against TAPE); `block_arm_bench` ACOUST, FACE, VIBE, BIG PI, BBD, SPRING, FREQOUT;
+  `verbity2_arm_bench` VERBITY2; `space_arm_bench` SPACE; `reverb_arm_bench` REVERB;
+  `pitch_arm_bench` DROP and OCTAVE. `block`, `space`, `reverb` and `pitch` compare the tree
+  with a Git revision; `shimmer` and `verbity2` scale from TAPE in the same tree.
 - Known failures that are not yours (2026-12-16, `integrate/pedal-a7f94235`): `test_headroom`
   on the user's PC, and `test_pages` when the repository sits in a folder it does not expect.
   A cloud run of the whole suite on that branch was clean (1,336 tests, 19 skipped).
