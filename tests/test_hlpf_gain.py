@@ -16,7 +16,7 @@ def sine(n,f):return [.3*math.sin(2*math.pi*f*i/FS) for i in range(n)]
 class HlpfGainTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        c=cls.c=ct.CDLL(str(build(ROOT/('build/doubler_tests.dll' if os.name=='nt' else 'build/doubler_tests.so'),ROOT/'tests/new_effects_host.c')))
+        c=cls.c=ct.CDLL(str(build(ROOT/('build/hlpf_gain_tests.dll' if os.name=='nt' else 'build/hlpf_gain_tests.so'),ROOT/'tests/new_effects_host.c')))
         c.ne_set.argtypes=[ct.c_uint,ct.c_float]
         for f in (c.ne_render,c.ne_render_hlpf_block,c.ne_render_gainboost_block):f.argtypes=[ct.POINTER(ct.c_float),ct.POINTER(ct.c_float),ct.c_uint]
         c.lib_name.restype=ct.c_char_p;c.lib_parameter_name.restype=ct.c_char_p
