@@ -7,7 +7,7 @@ body:
     attributes:
       label: Frost version
       description: Global Settings > SYSTEM > VERSION on the pedal, or the .bin file name.
-      placeholder: 0.2.1
+      placeholder: 0.3.0
     validations:
       required: true
   - type: dropdown
