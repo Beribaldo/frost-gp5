@@ -21,7 +21,7 @@ void frost_bassamp_reset(FrostBassAmp *s)
     s->eq.tag=0u;
 }
 /* RBJ shelves (S = 1) and peak; g = gain in dB, f = Hz. Runs only when a tone knob moves. */
-static FROST_NOINLINE FROST_OVL(bass) void ba_band(float *c,unsigned kind,float f,float g)
+static FROST_NOINLINE FROST_OVL(bassamp) void ba_band(float *c,unsigned kind,float f,float g)
 {
     float A=frost_db_to_gain(0.5f*g),sa=frost_db_to_gain(0.25f*g),ph=f*(1.0f/FROST_FS),
         cs=frost_sin01(ph+0.25f),sn=frost_sin01(ph),b0,b1,b2,a0,a1,a2,r;
@@ -34,7 +34,7 @@ static FROST_NOINLINE FROST_OVL(bass) void ba_band(float *c,unsigned kind,float 
 }
 /* One block: the knob-derived values are computed once. The per-sample entry
  * is a one-sample block, so both paths use the same arithmetic. */
-FROST_HOT FROST_NOINLINE FROST_OVL(bass) void frost_bassamp_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE FROST_OVL(bassamp) void frost_bassamp_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostBassAmp *s=(FrostBassAmp *)state;unsigned i;
     float c0,zz=BA_BIAS;
@@ -77,6 +77,6 @@ FROST_HOT FROST_NOINLINE FROST_OVL(bass) void frost_bassamp_block(void *state,co
     if(!on2)s->z[4]=s->z[5]=0.0f;
     s->hp=ba_flush(hp);s->pre=ba_flush(pre);s->aa=aa;s->post=ba_flush(post);s->dcx=dcx;s->dcy=ba_flush(dcy);s->lp1=ba_flush(lp1);s->lp2=ba_flush(lp2);
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(bass) float frost_bassamp_sample(FrostBassAmp *s,float x,const float *p)
+FROST_HOT FROST_NOINLINE FROST_OVL(bassamp) float frost_bassamp_sample(FrostBassAmp *s,float x,const float *p)
 {float y;frost_bassamp_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"

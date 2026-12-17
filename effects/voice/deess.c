@@ -11,7 +11,7 @@ void frost_deess_reset(FrostDeess *s){s->z0=s->z1=s->env=0.0f;}
  * and the only frost_exp2 / frost_onepole calls live here). The per-sample
  * entry is a one-sample block, so both paths use the same arithmetic. Hot
  * state lives in locals and is written back at the end. */
-FROST_HOT FROST_NOINLINE FROST_OVL(voice) void frost_deess_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE FROST_OVL(deess) void frost_deess_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostDeess *s=(FrostDeess *)state;unsigned i;
     const float fc=4000.0f*frost_exp2(1.32193f*frost_clampf(p[0],0.0f,100.0f)*0.01f),   /* FREQ: 4 .. 10 kHz */
@@ -35,6 +35,6 @@ FROST_HOT FROST_NOINLINE FROST_OVL(voice) void frost_deess_block(void *state,con
     }
     s->z0=ds_flush(z0);s->z1=ds_flush(z1);s->env=ds_flush(env);
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(voice) float frost_deess_sample(FrostDeess *s,float x,const float *p)
+FROST_HOT FROST_NOINLINE FROST_OVL(deess) float frost_deess_sample(FrostDeess *s,float x,const float *p)
 {float y;frost_deess_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"

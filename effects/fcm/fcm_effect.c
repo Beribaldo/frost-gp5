@@ -12,6 +12,10 @@
 #define FROST_FCM_OPT
 #endif
 #define FCMI_FN FROST_HOT FROST_OVL(fcm) FROST_FCM_OPT
+/* 2026-12-17: fcmi_reset (a model load, not every block) runs from dsp-data flash, after every established
+ * cold function, so it is not copied into the overlay pool with the module (-176 bytes); the module reaches it
+ * through an absolute far call. fcmi_set_lite stays: setup() calls it every block. */
+#define FCMI_COLD_FN FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_FCM_OPT
 #include "fcm_iir.c"
 #include "fcm_default_model.h"   /* frost_fcm_default_model (public, MIT-derived) */
 #if defined(__arm__) && defined(GP5_FIRMWARE)
@@ -58,7 +62,7 @@ FCMI_FN static FrostFcmWorkspace *setup(FrostFcm *s,const float *p)
          * (local-build/fcm-spectra-20261208); STANDARD plays it as one more post section.
          * A QUALITY change reloads the model, so the shelf starts from rest. */
         if((key>>8) && w->model.n_post<FCMI_MAX_SOS)w->model.post[w->model.n_post++]=frost_fcm_default_model.post[FCMI_MAX_SOS-1u];
-        fcmi_reset(&w->st,&w->model);w->tone[0]=w->tone[1]=0.0f;w->loaded=key;w->epoch=frost_fcm_rx.epoch;s->ring->valid=1u;
+        FROST_FAR(fcmi_reset)(&w->st,&w->model);w->tone[0]=w->tone[1]=0.0f;w->loaded=key;w->epoch=frost_fcm_rx.epoch;s->ring->valid=1u;
     }
     fcmi_set_lite(&w->st,lite);
     return w;

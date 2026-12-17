@@ -54,9 +54,12 @@ class OverlayPlannerTest(unittest.TestCase):
         for i, (kind, *_rest) in enumerate(rows):
             index[kind] = i + 1
         if layouts[new].compact:   # types that share a module have its index too
-            index[45:52] = [index[45]] * 7
-            index[85:88] = [index[66]] * 3
-            index[90] = index[89]   # EXCITER shares DEESS's module (the voice family)
+            # the amp heads always; BASSAMP..BASSWAH and EXCITER only in builds where they share BASS's and
+            # DEESS's module (before 2026-12-17: since then each has its own row)
+            for owner, members in ((45, range(46, 52)), (66, range(85, 88)), (89, (90,))):
+                for kind in members:
+                    if not index[kind]:
+                        index[kind] = index[owner]
         self.assertEqual(layouts[new].mem(layouts[new].index, effects), bytes(index))
 
         # Infer ARM instance stride from the linked boot defaults, rather than
@@ -83,6 +86,7 @@ class OverlayPlannerTest(unittest.TestCase):
         rng = random.Random(0x7f42)
         routes = [[255] * 9, list(range(45, 52)) + [255, 255],
                   [16, 33, 34] + [255] * 6, [16, 32, 17, 33] + [255] * 5]
+        routes = [route for route in routes if not family & set(route)]   # a rebuilt module packs differently (NAM, 2026-12-17)
         known = old.symbols["frost_load_cost"]["size"] // 4   # the baseline's types
         routes += [[kind] * 9 for kind in range(known) if kind not in family]
         choices = [k for k in range(known) if k not in family] + [255] * 12 + [0xffffffff]
@@ -197,6 +201,7 @@ class OverlayKeepTest(unittest.TestCase):
 
         layout = Layout(t)
         rows, count, effects = layout.rows, len(layout.rows), layout.effects
+        own = {row[0] for row in rows}   # types with a module row of their own
         pool, pool2, pool_size = sym["frost_ovl_pool"]["address"], sym["frost_ovl_pool2"]["address"], None
         for line in (Path(__file__).resolve().parents[1] / "firmware/dsp/firmware.h").read_text().splitlines():
             if line.startswith("#define FROST_OVL_POOL "):
@@ -234,7 +239,9 @@ class OverlayKeepTest(unittest.TestCase):
         second = 0
 
         def module_set(route):   # frost_ovl_type: amp heads share the DELUXE module
-            kinds = {deluxe if deluxe <= k <= last_amp else 66 if 85 <= k <= 87 else 89 if k == 90 else k for k in route if k < effects}   # and the bass and voice families
+            # and, in builds before 2026-12-17 (no rows of their own), the bass and voice families
+            kinds = {k if k in own else deluxe if deluxe <= k <= last_amp else 66 if 85 <= k <= 87 else 89 if k == 90 else k
+                     for k in route if k < effects}
             return {module_of[k] for k in kinds if k in module_of}
 
         def state():
@@ -284,13 +291,13 @@ class OverlayKeepTest(unittest.TestCase):
                 want_kernel = address_of(at[m]) + (entry - start)
                 if k:
                     self.assertEqual(k, want_kernel, (step, m))
-                if kind == 66:   # the bass family: each type its own entry in the same copy
+                if kind == 66 and 85 not in own:   # the bass family (builds before 2026-12-17): each type its own entry in the same copy
                     thumb = entry - sym["frost_bass_sample"]["address"]
                     for other, fn in ((85, "frost_bassamp_sample"), (86, "frost_suboct_sample"), (87, "frost_basswah_sample")):
                         k = struct.unpack("<I", t.uc.mem_read(kernels + 4 * other, 4))[0]
                         if k:
                             self.assertEqual(k, address_of(at[m]) + (sym[fn]["address"] + thumb - start), (step, other))
-                if kind == 89:   # the voice family: each type its own entry in the same copy
+                if kind == 89 and 90 not in own:   # the voice family (builds before 2026-12-17): each type its own entry in the same copy
                     thumb = entry - sym["frost_deess_sample"]["address"]
                     for other, fn in ((90, "frost_exciter_sample"),):
                         k = struct.unpack("<I", t.uc.mem_read(kernels + 4 * other, 4))[0]

@@ -384,7 +384,7 @@ FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *
 #else
 FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *p){return frost_timmy_sample(&s->timmy,x,p);}
 #endif
-/* effects/voice: DEESS and EXCITER share one overlay module (the voice family, like BASSWAH in BASS's), the same wrapper pattern (no workspace). */
+/* effects/voice: DEESS and EXCITER, each with its own overlay module since 2026-12-17 (they shared one before), the same wrapper pattern (no workspace). */
 FROST_XCODE void frost_x_deess_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_deess_reset(FrostEffectState *s){frost_deess_reset(&s->deess);}
 FROST_XCODE float frost_x_deess_sample(FrostEffectState *s,float x,const float *p);

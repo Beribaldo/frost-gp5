@@ -57,14 +57,21 @@ class OverlayAdmissionTest(unittest.TestCase):
         for index, (kind, *_row) in enumerate(rows):
             expected_sizes[kind] = index + 1
         expected_sizes[45:52] = [expected_sizes[45]] * 7   # the amp heads share one module
-        expected_sizes[85:88] = [expected_sizes[BASS]] * 3   # and BASSAMP, SUBOCT, BASSWAH share BASS's
-        expected_sizes[90] = expected_sizes[VOICE]   # and EXCITER shares DEESS's
+        # BASSAMP, SUBOCT, BASSWAH shared BASS's and EXCITER DEESS's until 2026-12-17; since then each has its own row
+        for owner, members in ((BASS, range(85, 88)), (VOICE, (90,))):
+            for kind in members:
+                if not expected_sizes[kind]:
+                    expected_sizes[kind] = expected_sizes[owner]
         self.assertEqual(list(sizes), expected_sizes)
         self.assertLessEqual(len(rows), define("FROST_MODULE_CAPACITY", 0))   # the RAM rows (FrostOvlPlanCache.modules)
         if any(kind == FORMANT for kind, *_row in rows):
             self.assertNotEqual(sizes[FORMANT], sizes[FILTRAMP])
 
-        def canonical(kind):
+        own = {kind for kind, *_row in rows}
+
+        def canonical(kind):   # the module a type plays from (BASSAMP..BASSWAH and EXCITER have their own since 2026-12-17)
+            if kind in own:
+                return kind
             return 45 if 45 <= kind <= 51 else BASS if 85 <= kind <= 87 else VOICE if kind == 90 else kind
 
         def need(route):
@@ -121,7 +128,7 @@ class OverlayAdmissionTest(unittest.TestCase):
                 self.assertTrue(old["returned"], old)
                 if same_modules:
                     self.assertEqual(result["r0"], old["r0"], route)
-                elif BASS in route and result["r0"] < old["r0"]:   # BASS's module now holds the bass family (648 -> ~4.2 KB)
+                elif BASS in route and result["r0"] < old["r0"]:   # a baseline from 2026-12-14..16, where BASS's module held the bass family (648 -> ~4.2 KB)
                     bass_refused.append(route)
                 else:
                     self.assertGreaterEqual(result["r0"], old["r0"], route)   # two pools never refuse what one took

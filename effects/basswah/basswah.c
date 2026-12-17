@@ -9,7 +9,7 @@ static inline __attribute__((always_inline)) float bw_flush(float v){return (v<1
 void frost_basswah_reset(FrostBassWah *s){s->env=s->lp=s->bp=0.0f;}
 /* One block: the knob-derived values are computed once. The per-sample entry
  * is a one-sample block, so both paths use the same arithmetic. */
-FROST_HOT FROST_NOINLINE FROST_OVL(bass) void frost_basswah_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE FROST_OVL(basswah) void frost_basswah_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostBassWah *s=(FrostBassWah *)state;unsigned i;
     const float sens=p[0]*0.01f,
@@ -30,6 +30,6 @@ FROST_HOT FROST_NOINLINE FROST_OVL(bass) void frost_basswah_block(void *state,co
     }
     s->env=bw_flush(env);s->lp=bw_flush(lp);s->bp=bw_flush(bp);
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(bass) float frost_basswah_sample(FrostBassWah *s,float x,const float *p)
+FROST_HOT FROST_NOINLINE FROST_OVL(basswah) float frost_basswah_sample(FrostBassWah *s,float x,const float *p)
 {float y;frost_basswah_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"
