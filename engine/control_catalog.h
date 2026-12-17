@@ -3,38 +3,40 @@
 #include "metadata.h"
 #include "human_controls.h"
 #include "library.h"
-/* Shared UI catalog contains data only, never DSP state or kernel pointers. */
+/* Shared UI catalog. Each parameter array has exactly count entries. */
 typedef struct {
     const char *short_name,*name;
     unsigned count;
-    FrostControlParameter p[FROST_PARAMETERS];
-    FrostParameter dsp[FROST_PARAMETERS];
+    const FrostControlParameter *p;
+    const FrostParameter *dsp;
 } FrostControlEffect;
 static const FrostControlEffect frost_control_effects[FROST_EFFECTS]={
     {FROST_GAIN_NAME,FROST_GAIN_TITLE,FROST_GAIN_PARAMETER_COUNT,
-        FROST_HUMAN_GAIN,{FROST_GAIN_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_GAIN,(const FrostParameter[]){FROST_GAIN_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_GATE_NAME,FROST_GATE_TITLE,FROST_GATE_PARAMETER_COUNT,
-        FROST_HUMAN_GATE,{FROST_GATE_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_GATE,(const FrostParameter[]){FROST_GATE_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_EQ_NAME,FROST_EQ_TITLE,FROST_EQ_PARAMETER_COUNT,
-        FROST_HUMAN_EQ,{FROST_EQ_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_EQ,(const FrostParameter[]){FROST_EQ_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_IR_NAME,FROST_IR_TITLE,FROST_IR_PARAMETER_COUNT,
-        FROST_HUMAN_IR,{FROST_IR_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_IR,(const FrostParameter[]){FROST_IR_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_OVERDRIVE_NAME,FROST_OVERDRIVE_TITLE,FROST_OVERDRIVE_PARAMETER_COUNT,
-        FROST_HUMAN_OVERDRIVE,{FROST_OVERDRIVE_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_OVERDRIVE,(const FrostParameter[]){FROST_OVERDRIVE_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_DELAY_NAME,FROST_DELAY_TITLE,FROST_DELAY_PARAMETER_COUNT,
-        FROST_HUMAN_DELAY,{FROST_DELAY_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_DELAY,(const FrostParameter[]){FROST_DELAY_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_CHORUS_NAME,FROST_CHORUS_TITLE,FROST_CHORUS_PARAMETER_COUNT,
-        FROST_HUMAN_CHORUS,{FROST_CHORUS_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_CHORUS,(const FrostParameter[]){FROST_CHORUS_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_FLANGER_NAME,FROST_FLANGER_TITLE,FROST_FLANGER_PARAMETER_COUNT,
-        FROST_HUMAN_FLANGER,{FROST_FLANGER_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_FLANGER,(const FrostParameter[]){FROST_FLANGER_PARAMETERS(FROST_PARAMETER_DSP)}},
     {FROST_REVERB_NAME,FROST_REVERB_TITLE,FROST_REVERB_PARAMETER_COUNT,
-        FROST_HUMAN_REVERB,{FROST_REVERB_PARAMETERS(FROST_PARAMETER_DSP)}},
+        (const FrostControlParameter[])FROST_HUMAN_REVERB,(const FrostParameter[]){FROST_REVERB_PARAMETERS(FROST_PARAMETER_DSP)}},
 #define FROST_LIB_CONTROL_ENTRY(id,short_name,title,LIST,category) \
-    {short_name,title,FROST_LIB_COUNT(LIST),{LIST(FROST_LIB_CONTROL)},{LIST(FROST_LIB_DSP)}},
+    {short_name,title,FROST_LIB_COUNT(LIST), \
+        (const FrostControlParameter[]){LIST(FROST_LIB_CONTROL)}, \
+        (const FrostParameter[]){LIST(FROST_LIB_DSP)}},
     FROST_LIBRARY_MODELS(FROST_LIB_CONTROL_ENTRY)
 #undef FROST_LIB_CONTROL_ENTRY
 };
-static const FrostControlEffect frost_empty_control={"EMPTY","EMPTY SLOT",0,{{0,0,0,0,0,0,0,0}},{{0,0.0f,0.0f,0.0f,0u}}};
+static const FrostControlEffect frost_empty_control={"EMPTY","EMPTY SLOT",0,0,0};
 static inline const FrostControlEffect *frost_control_find(unsigned type)
 {return type<FROST_EFFECTS?&frost_control_effects[type]:type==FROST_EMPTY?&frost_empty_control:0;}
 /* Category-then-model picker order. Original generic types stay selectable

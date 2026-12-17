@@ -9,11 +9,13 @@ import os
 from pathlib import Path
 import struct
 import sys
+import tempfile
 import unittest
 import zlib
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from host import build
+from factory_presets import build_bank
 sys.path.insert(0,str(Path(__file__).resolve().parent));import settings_nav
 import frost_layout as L
 
@@ -45,8 +47,12 @@ class QuickPresetTests(unittest.TestCase):
         r=(ct.c_uint8*32)();self.lib.qp_dispatch((ct.c_uint8*len(q))(*q),len(q),r);return struct.unpack_from('<5I',bytes(r),8)
     def test_all_factory_presets_exact_and_no_post_recall_ir_transfer(self):
         c=self.lib;rows=[];rejections=c.qp_rejected()
+        with tempfile.TemporaryDirectory() as path:
+            build_bank(path)
+            expected=[(Path(path)/f'{i:02d}.fpst').read_bytes() for i in range(1,21)]
         for i in range(20):
             c.qp_reset_trace();ticks=self.load(i);b=(ct.c_uint8*512)();size=c.qp_record(i,b);record=bytes(b[:size])
+            self.assertEqual(record,expected[i])
             self.assertEqual(c.qp_count(0),1);self.assertEqual(c.qp_count(2),0);self.assertEqual(c.qp_count(3),0)
             self.assertEqual(c.qp_rejected(),rejections)
             self.assertLessEqual(ticks,12)

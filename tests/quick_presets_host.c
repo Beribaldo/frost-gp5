@@ -37,7 +37,12 @@ API void qp_step(void){ge_tick();ge_audio(1);++now;ge_tick_draw();}
 API unsigned qp_ir_generation(void){return frost_ir_generation;}
 API unsigned qp_interval(void){return fw_editor_interval();}
 API unsigned qp_rejected(void){return rejected;}
-API unsigned qp_record(unsigned i,uint8_t *p){unsigned k;if(i>=20u)return 0;for(k=0;k<FROST_FACTORY_BYTES;++k)p[k]=frost_factory_records[i][k];return FROST_FACTORY_BYTES;}
+API unsigned qp_record(unsigned i,uint8_t *p)
+{
+    if(i>=FROST_FACTORY_COUNT)return 0;
+    store_expand_factory_record(frost_factory_data+frost_factory_offsets[i],p);
+    return FROST_PST_BYTES;
+}
 API unsigned qp_state(void){return preset_client.state;}
 API unsigned qp_factory(void)
 {
@@ -46,11 +51,7 @@ API unsigned qp_factory(void)
         for(k=0;k<FROST_PST_SLOTS*FROST_PST_BYTES;++k)store_buf[k]=0;
         for(i=g*FROST_PST_SLOTS;i<20u && i<(g+1u)*FROST_PST_SLOTS;++i){
             uint8_t *d=store_buf+(i%FROST_PST_SLOTS)*FROST_PST_BYTES;
-#if FROST_SLOT_COUNT>6u
-            if(!store_convert_record(frost_factory_records[i],d))return 0;
-#else
-            for(k=0;k<264u;++k)d[k]=frost_factory_records[i][k];
-#endif
+            if(!qp_record(i,d) || !store_convert_record(d,d))return 0;
         }
         store_group_name(name,'p','s',FROST_PST_LETTER,g);if(!store_write_group(FROST_PST_FIRM,name,FROST_PST_SLOTS*FROST_PST_BYTES))return 0;
     }
