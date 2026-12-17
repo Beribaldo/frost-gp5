@@ -52,9 +52,10 @@ static const unsigned char frost_picker_types[]={
 static const unsigned char frost_picker_start[FROST_CATEGORIES+1]={0,11,23,30,40,68,82,92,102,108};
 static const char *const frost_category_names[FROST_CATEGORIES]={
     "OVERDRIVE","DISTORTION","DELAY","REVERB","MODULATION","DYNAMICS / EQ","UTILITY / CAB","AMP / CAPTURE","PITCH"};
-/* RGB888 shared by the controller display and generated website catalog. */
+/* RGB888 of the generated website catalog: the same colours as the pedal's screen (frost_screen_rgb in
+ * firmware/controller/slot_editor.h), so a block has one colour on the pedal and on the website. */
 static const unsigned long frost_category_rgb[FROST_CATEGORIES]={
-    0xF07830,0xFF525A,0x48D878,0xAD85FF,0x42DDE5,0xF0D452,0xC5D0DE,0xE8B85A,0xB8E34B};
+    0xFFAE1F,0xFF6A2B,0x1FD6C2,0x9C7BFF,0xF25CCB,0x3D8EFF,0xA9B6CC,0xFF4545,0xB8DC2E};
 /* UI mapping only. DSP floats retain their original precise values until an
  * actual knob edit; displaying or bypassing must never quantize a snapshot. */
 static inline float frost_control_to_dsp(unsigned type,unsigned p,int knob)

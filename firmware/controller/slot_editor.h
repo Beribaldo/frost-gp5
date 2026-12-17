@@ -43,7 +43,7 @@ static FrostLineControl line_control;
 /* The blocks' colours on the screen: the website's "Color Dark" hues per category (web/color.js PAINT_DARK: amber, burnt
  * orange, seafoam, violet, orchid, cobalt, slate, oxblood, olive), pushed brighter and more saturated so they read on the
  * small panel and keep the dark block text legible. The footswitch LED (LED ON: EFFECT) uses them too, so the light
- * matches the selected block. (frost_category_rgb stays the catalog's: the website's other skins use it.) */
+ * matches the selected block. (frost_category_rgb in control_catalog.h holds the same colours for the website.) */
 static const unsigned long frost_screen_rgb[FROST_CATEGORIES]={
     0xFFAE1F,   /* OVERDRIVE  amber */
     0xFF6A2B,   /* DISTORTION burnt orange */
