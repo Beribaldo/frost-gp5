@@ -79,15 +79,16 @@ export function buildRecord(old, { mode, a, b }) {
 // ---- Frost commands (docs/MIDI Command.md, channel 1) ----
 // A footswitch setup is {mode, a, b} (the behaviours above say when list a and list b are played). A command is one
 // Frost MIDI message, described by what it does:
-//   prev | next | tap {on}        CC 107 / 106 / 104 (127 acts, 0 is ignored by Frost)
+//   prev | next                  PC 100 / 101
+//   tap {on}                     CC 104 (127 acts, 0 is ignored by Frost)
 //   tuner | bypass {on}           CC 105 / 0 = 127 on, 0 off
 //   block {block 1-9, on}         CC block: an effect on/off, by its position in the chain
-//   scene {blocks}                CC 108 = which of blocks 1-6 stay on (the others of 1-6 turn off)
-//   scene {upper, blocks}         CC 109 = the same for blocks 7-9 (nine-slot pedals)
+//   scene {blocks}                CC 106 = which of blocks 1-6 stay on (the others of 1-6 turn off)
+//   scene {upper, blocks}         CC 107 = the same for blocks 7-9 (nine-slot pedals)
 //   param {block, knob 1-10, value 0-127}   paramCC: one control of one effect
 //   preset {preset 1-60}          PC preset - 1
 //   midi {channel, type, d1, d2}  anything else, kept exactly as it is
-const SHOTS = { prev: 107, next: 106, tap: 104 }, SWITCHED = { tuner: 105, bypass: 0 };
+const NAV = { prev: 100, next: 101 }, SHOTS = { tap: 104 }, SWITCHED = { tuner: 105, bypass: 0 };
 export const KINDS = ['prev', 'next', 'tap', 'tuner', 'bypass', 'block', 'scene', 'param', 'preset', 'midi'];
 const cc = (n, v) => ({ channel: 1, type: 1, d1: n & 127, d2: v & 127 });
 /** Knob CC = 10 * block (1..9) + knob (1..10) - 1. */
@@ -98,13 +99,14 @@ export function paramOf(n) {
   return at < 0 ? null : { block: Math.floor(at / 10) + 1, knob: (at % 10) + 1 };
 }
 const LOWER = [1, 2, 3, 4, 5, 6], UPPER = [7, 8, 9];
-const sceneCC = c => c.upper ? [109, c.blocks.reduce((m, b) => m | (1 << (b - 7)), 0)] : [108, c.blocks.reduce((m, b) => m | (1 << (b - 1)), 0)];
+const sceneCC = c => c.upper ? [107, c.blocks.reduce((m, b) => m | (1 << (b - 7)), 0)] : [106, c.blocks.reduce((m, b) => m | (1 << (b - 1)), 0)];
 function sceneOf(n, v) {
-  if (n === 108 && v < 64) return { kind: 'scene', blocks: LOWER.filter(b => v & (1 << (b - 1))) };
-  if (n === 109 && v < 8) return { kind: 'scene', upper: true, blocks: UPPER.filter(b => v & (1 << (b - 7))) };
+  if (n === 106 && v < 64) return { kind: 'scene', blocks: LOWER.filter(b => v & (1 << (b - 1))) };
+  if (n === 107 && v < 8) return { kind: 'scene', upper: true, blocks: UPPER.filter(b => v & (1 << (b - 7))) };
   return null;
 }
 export function toMessage(c) {
+  if (c.kind in NAV) return { channel: 1, type: 0, d1: NAV[c.kind], d2: 0 };
   if (c.kind in SHOTS) return cc(SHOTS[c.kind], c.on === false ? 0 : 127);
   if (c.kind in SWITCHED) return cc(SWITCHED[c.kind], c.on ? 127 : 0);
   if (c.kind === 'block') return cc(c.block, c.on ? 127 : 0);
@@ -117,12 +119,16 @@ export function toMessage(c) {
 export function fromMessage(m) {
   const raw = { kind: 'midi', channel: m.channel, type: m.type, d1: m.d1, d2: m.d2 };
   if (m.channel !== 1) return raw;
-  if (m.type === 0) return m.d2 === 0 && m.d1 < 60 ? { kind: 'preset', preset: m.d1 + 1 } : raw;
+  if (m.type === 0) {
+    if (m.d2 !== 0) return raw;
+    for (const [kind, n] of Object.entries(NAV)) if (m.d1 === n) return { kind };
+    return m.d1 < 60 ? { kind: 'preset', preset: m.d1 + 1 } : raw;
+  }
   if (m.type !== 1) return raw;
   const n = m.d1, v = m.d2, onoff = v === 127 || v === 0;
   for (const [k, x] of Object.entries({ ...SHOTS, ...SWITCHED })) if (n === x) return onoff ? { kind: k, on: v === 127 } : raw;
   if (n >= 1 && n <= 9) return onoff ? { kind: 'block', block: n, on: v === 127 } : raw;
-  if (n === 108 || n === 109) return sceneOf(n, v) || raw;
+  if (n === 106 || n === 107) return sceneOf(n, v) || raw;
   const k = paramOf(n);
   if (k) return { kind: 'param', ...k, value: v };
   return raw;
@@ -133,12 +139,13 @@ export const recordOfSetup = s => ({ mode: s.mode, a: s.a.map(toMessage), b: s.b
 // Ready-made functions: each fills both lists; recognize() finds them again in what a controller stores.
 // 'shortlong' is two commands on one footswitch: one on a short press, one on a long press.
 export const QUICK = ['prev', 'next', 'tap', 'tuner', 'bypass', 'block', 'param', 'scene', 'preset', 'shortlong', 'custom'];
-export const QUICK_DEFAULTS = { hold: false, block: 1, knob: 1, value: 127, value2: 0, blocks: [1, 2, 3, 4, 5, 6], preset: 1, short: { kind: 'next', on: true }, long: { kind: 'tuner', on: true } };
+export const QUICK_DEFAULTS = { hold: false, block: 1, knob: 1, value: 127, value2: 0, blocks: [1, 2, 3, 4, 5, 6], preset: 1, short: { kind: 'next' }, long: { kind: 'tuner', on: true } };
 export function quickSetup(q) {
   const each = c => ({ mode: ALTERNATE, a: [c], b: [{ ...c }] });              // the same command at every press
   const pair = (on, off) => ({ mode: q.hold ? HOLD : ALTERNATE, a: [on], b: [off] });
   switch (q.id) {
-    case 'prev': case 'next': case 'tap': return each({ kind: q.id, on: true });
+    case 'prev': case 'next': return each({ kind: q.id });
+    case 'tap': return each({ kind: q.id, on: true });
     case 'tuner': case 'bypass': return pair({ kind: q.id, on: true }, { kind: q.id, on: false });
     case 'block': return pair({ kind: 'block', block: q.block, on: true }, { kind: 'block', block: q.block, on: false });
     case 'param': return pair({ kind: 'param', block: q.block, knob: q.knob, value: q.value }, { kind: 'param', block: q.block, knob: q.knob, value: q.value2 });
@@ -153,6 +160,7 @@ export function recognize({ mode, a, b }) {
   if (mode === SHORT_LONG && a.length === 1 && b.length === 1) return { ...D, id: 'shortlong', short: a[0], long: b[0] };
   if (a.length !== 1 || b.length !== 1 || (mode !== HOLD && mode !== ALTERNATE)) return custom;
   const x = a[0], y = b[0], same = JSON.stringify(x) === JSON.stringify(y), hold = mode === HOLD;
+  if (!hold && same && x.kind in NAV) return { ...D, id: x.kind };
   if (x.kind in SHOTS && x.on && ((!hold && same) || (hold && y.kind === x.kind && !y.on))) return { ...D, id: x.kind };   // the maker's editor stores a one-shot as press 127 / release 0
   if (!hold && same && x.kind === 'scene') return { ...D, id: 'scene', blocks: x.blocks, ...(x.upper ? { upper: true } : {}) };
   if (!hold && same && x.kind === 'preset') return { ...D, id: 'preset', preset: x.preset };
@@ -197,8 +205,8 @@ const NONE = { kind: 'none' };
 export function actionBytes(x) {
   const sw = (cc, mode) => mode === 'toggle' ? [3, cc, 0, 0] : [1, cc, mode === 'on' ? 127 : 0, 0];
   switch (x?.kind) {
-    case 'prev': return [1, 107, 127, 0];
-    case 'next': return [1, 106, 127, 0];
+    case 'prev': return [2, 100, 0, 0];
+    case 'next': return [2, 101, 0, 0];
     case 'tap': return [1, 104, 127, 0];
     case 'tuner': return sw(105, x.mode);
     case 'bypass': return sw(0, x.mode);
@@ -213,7 +221,10 @@ export function actionBytes(x) {
 }
 export function actionOf([kind, a, b, c]) {
   if (kind === 5) return { kind: 'ctl' };
-  if (kind === 2) return a < 60 ? { kind: 'preset', preset: a + 1 } : { kind: 'midi', type: 0, d1: a, d2: 0 };
+  if (kind === 2) {
+    for (const [kind, n] of Object.entries(NAV)) if (a === n) return { kind };
+    return a < 60 ? { kind: 'preset', preset: a + 1 } : { kind: 'midi', type: 0, d1: a, d2: 0 };
+  }
   if (kind === 3) {
     if (a === 105) return { kind: 'tuner', mode: 'toggle' };
     if (a === 0) return { kind: 'bypass', mode: 'toggle' };
@@ -222,8 +233,6 @@ export function actionOf([kind, a, b, c]) {
   if (kind === 4 && paramOf(a)) return { kind: 'param', ...paramOf(a), value: b, value2: c };
   if (kind !== 1) return { ...NONE };
   const onoff = b === 127 ? 'on' : b === 0 ? 'off' : null;
-  if (b === 127 && a === 107) return { kind: 'prev' };
-  if (b === 127 && a === 106) return { kind: 'next' };
   if (b === 127 && a === 104) return { kind: 'tap' };
   if (onoff && a === 105) return { kind: 'tuner', mode: onoff };
   if (onoff && a === 0) return { kind: 'bypass', mode: onoff };

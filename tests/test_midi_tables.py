@@ -12,8 +12,10 @@ class MidiTableTests(unittest.TestCase):
         self.assertEqual(len(parts),len(cat['categories']))
         rows={}
         for i,body in enumerate(parts):
-            for m in re.finditer(r'(?m)^\| ([A-Z0-9][^|]*?) \| (\*\*1 .*)\|$',body):
+            for m in re.finditer(r'(?m)^\| ([A-Z0-9][^|]*?) \| (\*\*0 .*)\|$',body):
                 self.assertNotIn(m.group(1),rows,m.group(1));rows[m.group(1)]=(i,re.findall(r'\*\*\d+ ([^*]+)\*\*',m.group(2)))
+                indices=[int(n) for n in re.findall(r'\*\*(\d+) ',m.group(2))]
+                self.assertEqual(indices,list(range(len(indices))),m.group(1))
         shorts=set()
         for t,e in cat['effects'].items():
             s=e['short'];shorts.add(s)

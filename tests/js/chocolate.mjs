@@ -37,26 +37,33 @@ const parsed = C.parseRecord(recA);
 assert.deepEqual(parsed, { mode: 2, a: [{ channel: 1, type: 1, d1: 88, d2: 127 }], b: [{ channel: 1, type: 1, d1: 88, d2: 0 }] });
 // Captured CC messages are interpreted using the Frost map.
 assert.deepEqual(C.setupOfRecord(parsed).a, [{ kind: 'param', block: 8, knob: 9, value: 127 }]);
-const setupA = C.setupOfRecord({ ...parsed, a: parsed.a.map(m => ({ ...m, d1: 107 })), b: parsed.b.map(m => ({ ...m, d1: 107 })) });
-assert.deepEqual(setupA, { mode: 2, a: [{ kind: 'prev', on: true }], b: [{ kind: 'prev', on: false }] });
-assert.equal(C.recognize(setupA).id, 'prev');                 // the maker's way of storing a one-shot is still recognised
+const setupA = C.setupOfRecord({ ...parsed, a: parsed.a.map(m => ({ ...m, d1: 104 })), b: parsed.b.map(m => ({ ...m, d1: 104 })) });
+assert.deepEqual(setupA, { mode: 2, a: [{ kind: 'tap', on: true }], b: [{ kind: 'tap', on: false }] });
+assert.equal(C.recognize(setupA).id, 'tap');                 // the maker's way of storing a one-shot is still recognised
 
 // Every Frost command turns into one message and back, unchanged; values Frost does not name stay raw MIDI.
-const commands = [{ kind: 'next', on: true }, { kind: 'tap', on: false }, { kind: 'tuner', on: true }, { kind: 'bypass', on: false },
+const commands = [{ kind: 'next' }, { kind: 'tap', on: false }, { kind: 'tuner', on: true }, { kind: 'bypass', on: false },
   { kind: 'block', block: 6, on: true }, { kind: 'scene', blocks: [1, 3, 6] }, { kind: 'param', block: 5, knob: 3, value: 32 },
   { kind: 'preset', preset: 60 }, { kind: 'midi', channel: 2, type: 1, d1: 7, d2: 100 }, { kind: 'midi', channel: 1, type: 1, d1: 105, d2: 100 },
   { kind: 'midi', channel: 1, type: 2, d1: 60, d2: 90 }];
 for (const c of commands) assert.deepEqual(C.fromMessage(C.toMessage(c)), c, JSON.stringify(c));
-// Direct values: DELAY MIX 25 in block 5 is CC 52 = 25; the lower scene uses CC 108 = 37.
+// Direct values: DELAY MIX 25 in block 5 is CC 52 = 25; the lower scene uses CC 106 = 37.
 assert.deepEqual(C.toMessage({ kind: 'param', block: 5, knob: 3, value: 25 }), { channel: 1, type: 1, d1: 52, d2: 25 });
-assert.deepEqual(C.toMessage({ kind: 'scene', blocks: [1, 3, 6] }), { channel: 1, type: 1, d1: 108, d2: 37 });
+assert.deepEqual(C.toMessage({ kind: 'scene', blocks: [1, 3, 6] }), { channel: 1, type: 1, d1: 106, d2: 37 });
 assert.deepEqual(C.toMessage({ kind: 'preset', preset: 1 }), { channel: 1, type: 0, d1: 0, d2: 0 });   // PC 0 = preset 01
-// Blocks 7-9 (nine slots): on/off CC 7..9, knobs CC 70..99, scene CC 109.
+for (const [kind, program] of [['prev', 100], ['next', 101]]) {
+  assert.deepEqual(C.toMessage({ kind }), { channel: 1, type: 0, d1: program, d2: 0 });
+  assert.deepEqual(C.actionBytes({ kind }), [2, program, 0, 0]);
+}
+assert.equal(C.fromMessage({ channel: 1, type: 1, d1: 106, d2: 127 }).kind, 'midi');
+assert.equal(C.fromMessage({ channel: 1, type: 1, d1: 107, d2: 127 }).kind, 'midi');
+assert.equal(C.recognize({ mode: C.HOLD, a: [{ kind: 'next' }], b: [{ kind: 'next' }] }).id, 'custom');
+// Blocks 7-9 (nine slots): on/off CC 7..9, knobs CC 70..99, scene CC 107.
 for (const c of [{ kind: 'block', block: 9, on: false }, { kind: 'param', block: 7, knob: 1, value: 5 }, { kind: 'param', block: 9, knob: 8, value: 127 },
   { kind: 'scene', upper: true, blocks: [7, 9] }, { kind: 'scene', upper: true, blocks: [] }]) assert.deepEqual(C.fromMessage(C.toMessage(c)), c, JSON.stringify(c));
 assert.deepEqual([[7, 1], [7, 8], [8, 1], [8, 8], [9, 1], [9, 8], [6, 8]].map(([b, k]) => C.paramCC(b, k)), [70, 77, 80, 87, 90, 97, 67]);
 assert.deepEqual(C.toMessage({ kind: 'block', block: 7, on: true }), { channel: 1, type: 1, d1: 7, d2: 127 });
-assert.deepEqual(C.toMessage({ kind: 'scene', upper: true, blocks: [7, 9] }), { channel: 1, type: 1, d1: 109, d2: 5 });
+assert.deepEqual(C.toMessage({ kind: 'scene', upper: true, blocks: [7, 9] }), { channel: 1, type: 1, d1: 107, d2: 5 });
 for (const x of [{ kind: 'block', block: 8, mode: 'toggle' }, { kind: 'scene', upper: true, blocks: [8] }, { kind: 'param', block: 8, knob: 2, value: 1, value2: 2 }])
   assert.deepEqual(C.actionOf(C.actionBytes(x)), x, JSON.stringify(x));
 assert.equal(C.recognize(C.quickSetup({ id: 'scene', upper: true, blocks: [7] })).upper, true);
@@ -86,7 +93,7 @@ const D = C.QUICK_DEFAULTS;
 for (const q of [{ id: 'next' }, { id: 'tap' }, { id: 'tuner' }, { id: 'tuner', hold: true }, { id: 'bypass' }, { id: 'block', block: 3 },
   { id: 'param', block: 5, knob: 3, value: 90, value2: 10 }, { id: 'param', block: 2, knob: 1, value: 0, value2: 127, hold: true },
   { id: 'scene', blocks: [2, 4] }, { id: 'preset', preset: 12 },
-  { id: 'shortlong', short: { kind: 'next', on: true }, long: { kind: 'tuner', on: true } },
+  { id: 'shortlong', short: { kind: 'next' }, long: { kind: 'tuner', on: true } },
   { id: 'shortlong', short: { kind: 'block', block: 2, on: true }, long: { kind: 'preset', preset: 7 } }]) {
   const s = C.quickSetup({ ...D, ...q });
   const r = C.buildRecord(recA, C.recordOfSetup(s));
@@ -97,11 +104,11 @@ for (const q of [{ id: 'next' }, { id: 'tap' }, { id: 'tuner' }, { id: 'tuner', 
 assert.equal(C.quickSetup({ ...D, id: 'tuner' }).mode, C.ALTERNATE);
 assert.equal(C.quickSetup({ ...D, id: 'tuner', hold: true }).mode, C.HOLD);
 assert.equal(C.quickSetup({ ...D, id: 'shortlong' }).mode, C.SHORT_LONG);
-assert.equal(C.quickSetup({ ...D, id: 'next' }).b[0].on, true, 'a one-shot sends the same command at every press');
+assert.equal(C.quickSetup({ ...D, id: 'next' }).b[0].kind, 'next', 'a one-shot sends the same command at every press');
 // Lists of several commands, or another behaviour, are custom setups.
 assert.equal(C.recognize({ mode: 1, a: [{ kind: 'block', block: 1, on: true }, { kind: 'block', block: 2, on: true }], b: [] }).id, 'custom');
 assert.equal(C.recognize({ mode: 3, a: [{ kind: 'tap', on: true }], b: [{ kind: 'tap', on: true }] }).id, 'custom');
-assert.equal(C.recognize({ mode: 4, a: [{ kind: 'tap', on: true }, { kind: 'next', on: true }], b: [{ kind: 'tuner', on: true }] }).id, 'custom');
+assert.equal(C.recognize({ mode: 4, a: [{ kind: 'tap', on: true }, { kind: 'next' }], b: [{ kind: 'tuner', on: true }] }).id, 'custom');
 assert.throws(() => C.buildRecord(new Uint8Array(10), C.recordOfSetup(C.quickSetup({ ...D, id: 'tap' }))), /417/);
 const full = { mode: 1, a: Array(16).fill({ kind: 'tap', on: true }), b: [] };
 assert.equal(C.parseRecord(C.buildRecord(recA, C.recordOfSetup(full))).a.length, 16);
@@ -128,7 +135,7 @@ assert.equal(gr.mode, C.HOLD);
 assert.equal(gr.a.length, 13);
 assert.ok(gr.a.length <= C.CHOC.MAX_MESSAGES && gr.a.concat(gr.b).every(m => m.channel === 16 && m.type === 1));
 assert.deepEqual(gr.a.map(m => m.d1), [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
-assert.deepEqual(gr.a.slice(0, 12).map(m => m.d2), [1, 106, 127, 0, 1, 107, 127, 0, 3, 105, 0, 0]);
+assert.deepEqual(gr.a.slice(0, 12).map(m => m.d2), [2, 101, 0, 0, 2, 100, 0, 0, 3, 105, 0, 0]);
 assert.deepEqual([gr.a[12].d2, gr.b[0].d1, gr.b[0].d2], [2, 29, 2]);
 const stored = C.parseRecord(C.buildRecord(recA, gr));
 assert.deepEqual(C.gesturesOf(stored), { n: 2, ...G, pair: { kind: 'none' }, joins: false });
@@ -154,7 +161,7 @@ assert.deepEqual(C.actionOfQuick({ ...C.QUICK_DEFAULTS, id: 'tuner' }), { kind: 
 
 // Which footswitch sent a message the controller just played.
 const recs = ['prev', 'next', 'tap', 'tuner'].map(id => C.parseRecord(C.buildRecord(recA, C.recordOfSetup(C.quickSetup({ ...D, id })))));
-assert.equal(C.switchFor(recs, 0xb0, 106), 1);
+assert.equal(C.switchFor(recs, 0xc0, 101), 1);
 assert.equal(C.switchFor(recs, 0xb0, 105), 3);
 assert.equal(C.switchFor(recs, 0xb1, 105), -1);                 // another channel
 assert.equal(C.switchFor(recs, 0xc0, 0), -1);

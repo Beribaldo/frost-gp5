@@ -77,7 +77,7 @@ class TenParameterTests(unittest.TestCase):
         self.assertEqual(rec[2], 3)
         self.assertEqual(struct.unpack_from('<2f', bytes(rec), 32+4+8*4), (-15., 15.))
         self.c.ge_reboot(); self.settle()
-        self.cc(106, 127); self.settle()  # Next stored preset still uses CC, not PC.
+        self.c.ge_midi(12, 0xc0, 101, 0); self.settle()  # Next stored preset.
         self.c.ge_midi(12, 0xc0, 59, 0); self.settle()
         self.assertEqual(self.slot(0)[8:], [-150, 150])
         self.assertEqual(self.c.ge_store_name(59), b'TEN CONTROLS')
