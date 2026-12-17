@@ -19,6 +19,12 @@ out.iir = { err: fit.err, esr: e / p, sections: fit.sos.length, stable: fit.sos.
 const isStable = q => q.every(s => Math.abs(s[5]) < 1 && Math.abs(s[4]) < 1 + s[5]);
 const ex = refineLogMag(fit.sos, h), rough = refineLogMag(fitCascade(h, 2).sos, h);
 out.logmag = { exact: [ex.rmsDb0, ex.rmsDb], rough: [rough.rmsDb0, rough.rmsDb], stable: isStable(ex.sos) && isStable(rough.sos) };
+// a target with a resonance at the top (real pole at -0.998) pulls a pole toward Nyquist: from a start
+// with small poles the refinement may not move any pole beyond radius 0.995 (2026-12-17 JCM800 bug)
+const radius = ([, , , , a1, a2]) => { const d = a1 * a1 - 4 * a2; return d < 0 ? Math.sqrt(a2) : (Math.abs(a1) + Math.sqrt(d)) / 2; };
+const top = sosfilt([[1, 0, 0, 1, 0.998, 0], [0.5, 0.2, 0, 1, -0.6, 0.1]], imp);
+const pulled = refineLogMag([[1, 0, 0, 1, 0.3, 0], [0.5, 0.2, 0, 1, -0.6, 0.1]], top);
+out.logmag_top = { rms: [pulled.rmsDb0, pulled.rmsDb], radius: Math.max(...pulled.sos.map(radius)) };
 // gradient check at a few parameters
 const rx = guitarish(8, 44100, 5), ry = rx.map(v => 0.4 * Math.tanh(4 * v));
 const P = makeParams({ pre: Object.assign(new Float64Array(128), { 0: 1 }), post: Object.assign(new Float64Array(128), { 0: 1 }), g: 1.5, A: [0.4, 0.35], K: [8, 9] });

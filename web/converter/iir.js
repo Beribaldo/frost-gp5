@@ -110,10 +110,13 @@ function toSos(b, a) {
 // The equation-error fit above matches the complex response; what is heard (and what the
 // converter's quality figure measures) is the level per band. refineLogMag starts from such
 // a fit and moves the coefficients by Levenberg-Marquardt (numerical Jacobian) to the
-// 1/6-octave level of FIR h, on 240 log-spaced points 40 Hz..16 kHz (80 Hz..10 kHz weighted
-// fully, outside a quarter). Only a step that lowers the error and keeps every section's poles
-// inside radius 0.9995 is taken, so the result is never worse than sos.
-const LG = (() => { const W = [], wt = []; for (let i = 0; i < 240; i++) { const f = 40 * (16000 / 40) ** (i / 239); W.push(2 * Math.PI * f / FS); wt.push(f < 80 || f > 10000 ? 0.25 : 1); } return { W, wt }; })();
+// 1/6-octave level of FIR h, on 260 log-spaced points 40 Hz..20 kHz (80 Hz..10 kHz weighted
+// fully, outside a quarter). Only a step that lowers the error and keeps every pole inside
+// radius 0.995 (or the starting fit's radius, if larger) is taken, so the result is never worse
+// than sos. Before 2026-12-17 the grid stopped at 16 kHz and only the stability triangle was
+// checked: a JCM800 conversion trained on NAM's input.wav then parked a real pole at -0.99999,
+// a resonance near 22 kHz that cost about 0.5 dB on the quality figure.
+const LG = (() => { const W = [], wt = []; for (let i = 0; i < 260; i++) { const f = 40 * (20000 / 40) ** (i / 259); W.push(2 * Math.PI * f / FS); wt.push(f < 80 || f > 10000 ? 0.25 : 1); } return { W, wt }; })();
 function sosDb(sos, w) {
   const c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w); let db = 0;
   for (const [b0, b1, b2, , a1, a2] of sos) {
@@ -127,7 +130,11 @@ function firDb(h, w) {   // power averaged over +-1/12 octave (9 points)
   for (let k = -4; k <= 4; k++) { const ww = w * 2 ** (k / 48); let re = 0, im = 0; for (let n = 0; n < h.length; n++) { re += h[n] * Math.cos(ww * n); im -= h[n] * Math.sin(ww * n); } s += re * re + im * im; }
   return 10 * Math.log10(s / 9 + 1e-30);
 }
-const stableSos = sos => sos.every(s => Math.abs(s[5]) < 0.9995 && Math.abs(s[4]) < 1 + s[5] - 1e-5);
+// Largest pole radius of z^2 + a1 z + a2. A section may not move its poles beyond 0.995, or beyond
+// where the starting fit had them if that is further out (the equation-error fit allows 0.999).
+const poleRadius = (a1, a2) => { const d = a1 * a1 - 4 * a2; return d < 0 ? Math.sqrt(a2) : (Math.abs(a1) + Math.sqrt(d)) / 2; };
+const R_MAX = 0.995;
+const stableSos = (sos, lim) => sos.every((s, k) => poleRadius(s[4], s[5]) < lim[k]);
 function solveDense(M, b) {
   const n = b.length, A = M.map((r, i) => [...r, b[i]]);
   for (let k = 0; k < n; k++) {
@@ -147,6 +154,7 @@ export function refineLogMag(sos0, h, iters = 300) {
   const res = v => { const s = unpack(v); return W.map((w, i) => Math.sqrt(wt[i]) * (sosDb(s, w) - tgt[i])); };
   const cost = r => r.reduce((a, x) => a + x * x, 0);
   let v = pack(sos0), r = res(v), c = cost(r), lam = 1e-2; const c0 = c, P = v.length, N = r.length;
+  const lim = sos0.map(s => Math.max(R_MAX, poleRadius(s[4], s[5]) + 1e-9));
   for (let it = 0; it < iters; it++) {
     const J = Array.from({ length: N }, () => new Float64Array(P));
     for (let p = 0; p < P; p++) { const d = 1e-6 * Math.max(1, Math.abs(v[p])), vp = v.slice(); vp[p] += d; const rp = res(vp); for (let i = 0; i < N; i++) J[i][p] = (rp[i] - r[i]) / d; }
@@ -155,7 +163,7 @@ export function refineLogMag(sos0, h, iters = 300) {
     let took = false;
     for (let t = 0; t < 8 && !took; t++) {
       const d = solveDense(A.map((row, p) => { const o = Float64Array.from(row); o[p] += lam * (A[p][p] + 1e-9); return o; }), g), vn = v.map((x, p) => x + d[p]);
-      if (stableSos(unpack(vn))) { const rn = res(vn), cn = cost(rn); if (cn < c) { v = vn; r = rn; c = cn; lam = Math.max(lam / 3, 1e-9); took = true; } }
+      if (stableSos(unpack(vn), lim)) { const rn = res(vn), cn = cost(rn); if (cn < c) { v = vn; r = rn; c = cn; lam = Math.max(lam / 3, 1e-9); took = true; } }
       if (!took) lam *= 4;
     }
     if (!took) break;

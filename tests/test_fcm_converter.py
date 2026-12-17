@@ -29,6 +29,8 @@ class ConverterTests(unittest.TestCase):
     def test_log_magnitude_refinement_never_ends_worse_and_stays_stable(self):
         l=self.r['logmag'];self.assertTrue(l['stable']);self.assertLess(l['exact'][1],0.05)
         self.assertLessEqual(l['exact'][1],l['exact'][0]);self.assertLess(l['rough'][1],l['rough'][0])
+    def test_log_magnitude_refinement_keeps_poles_off_the_unit_circle(self):
+        t=self.r['logmag_top'];self.assertLessEqual(t['radius'],0.995);self.assertLessEqual(t['rms'][1],t['rms'][0])
     def test_gradients_match_finite_differences(self):self.assertLess(self.r['grad_worst_rel'],5e-3)
     def test_resampler_and_antialias_filter(self):
         self.assertEqual(self.r['resample']['length'],44100);self.assertLess(self.r['resample']['max_err'],1e-3)
