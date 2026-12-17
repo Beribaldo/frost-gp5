@@ -145,16 +145,19 @@ class OverlayAdmissionTest(unittest.TestCase):
             costs[emulator] = struct.unpack("<%dI" % (s["size"] // 4), bytes(emulator.uc.mem_read(s["address"], s["size"])))
         hundreds = lambda cycles: (cycles + 99) // 100   # the firmware adds in hundreds, rounded up
         unit = {e: 1 if Layout(e).compact else 100 for e in costs}   # what the estimate counts in: hundreds, earlier cycles
-        by_mode = {}   # type -> its cost per MODE / QUALITY, from the ELF's own tables
-        for kind, name in {19: "rv6_mode", 33: "fcm_quality", 68: "shimmer_quality", 8: "reverb_quality", 71: "reverse_quality",
-                           42: "tape_quality", 73: "verbity2_quality", 72: "lofi_quality", 75: "clearcoat_quality",
-                           80: "dualecho_quality"}.items():
-            s = symbols["frost_load_" + name]
-            by_mode[kind] = struct.unpack("<%dI" % (s["size"] // 4), bytes(uc.mem_read(s["address"], s["size"])))
+        by_mode = {}   # build -> type -> its cost per MODE / QUALITY, from that ELF's own tables (re-measured 2026-12-17)
+        for emulator in costs:
+            by_mode[emulator] = {}
+            for kind, name in {19: "rv6_mode", 33: "fcm_quality", 68: "shimmer_quality", 8: "reverb_quality", 71: "reverse_quality",
+                               42: "tape_quality", 73: "verbity2_quality", 72: "lofi_quality", 75: "clearcoat_quality",
+                               80: "dualecho_quality"}.items():
+                s = emulator.symbols.get("frost_load_" + name)
+                if s:
+                    by_mode[emulator][kind] = struct.unpack("<%dI" % (s["size"] // 4), bytes(emulator.uc.mem_read(s["address"], s["size"])))
         for route, modes in cases:
             for emulator in [target] + ([baseline] if baseline else []):
                 known = len(sizes) if emulator is target else baseline_types   # types the build knows
-                expected = 190 + sum(hundreds(by_mode[t][m] if m < len(by_mode.get(t, ())) else costs[emulator][t])
+                expected = 190 + sum(hundreds(by_mode[emulator][t][m] if m < len(by_mode[emulator].get(t, ())) else costs[emulator][t])
                                        for t, m in zip(route, modes) if t < known)
                 emulator.uc.mem_write(scratch, struct.pack("<18I", *(route + modes)))
                 result = emulator.call("frost_load_estimate_modes", scratch, scratch + 36)
