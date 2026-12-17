@@ -187,20 +187,37 @@ static void store_words_to_record(const uint32_t *w,const char *name,const uint1
     for(i=0;i<2u;++i){rec[store_rec_refs(rec)+2*i]=(uint8_t)ir_refs[i];rec[store_rec_refs(rec)+1+2*i]=(uint8_t)(ir_refs[i]>>8);}
     frost_wire_put32(rec+FROST_PST_BYTES-4u,store_crc_ram(rec,FROST_PST_BYTES-4u));
 }
+#if FROST_SLOT_COUNT==9u
+/* A compiled factory template keeps the FPST v3 header and each slot header
+ * followed by its used floats. Expand it with built-in IR refs and a CRC. */
+static inline void store_expand_factory_record(const uint8_t *src,uint8_t *rec)
+{
+    unsigned i,j,slot,size;
+    for(i=0;i<32u;++i)rec[i]=*src++;
+    for(slot=0;slot<9u;++slot){
+        size=4u+4u*src[3];
+        for(j=0;j<size;++j)rec[i++]=*src++;
+        for(;j<44u;++j)rec[i++]=0;
+    }
+    for(j=0;j<4u;++j)rec[i++]=0xff;
+    frost_wire_put32(rec+i,store_crc_ram(rec,i));
+}
+#endif
 #if FROST_SLOT_COUNT>6u
-/* Any stored record (all versions) -> a record in this firmware's format at dst,
- * keeping its name, IR references and CTL mask. 1 = done; 0 = unusable source. */
+/* Convert a stored record to this firmware's format, keeping name, IR refs and
+ * CTL mask. src and dst may be the same buffer. */
 static uint32_t store_convert_words[FROST_PRESET_COMPACT_WORDS];
 static int store_convert_record(const uint8_t *src,uint8_t *dst)
 {
-    char name[17];uint16_t refs[2];unsigned k,at=store_rec_refs(src),slots=store_rec_slots(src);
+    char name[17];uint16_t refs[2];unsigned k,at=store_rec_refs(src),slots=store_rec_slots(src),ctl;
     if((src[0]|src[1]<<8)!=0x5046u || (src[2]!=1u && src[2]!=2u && src[2]!=3u) || slots>FROST_SLOT_COUNT)return 0;
     if(!store_record_to_words(src,store_convert_words))return 0;
+    ctl=store_rec_ctl(src);
     for(k=0;k<16u && src[4+k];++k)name[k]=(char)src[4+k];name[k]=0;
     refs[0]=(uint16_t)(src[at]|src[at+1]<<8);refs[1]=(uint16_t)(src[at+2]|src[at+3]<<8);
     for(k=0;k<2u;++k)if(refs[k]!=0xffffu && refs[k]>=FROST_IR_SLOTS)refs[k]=0xffffu;   /* IR slot gone: built-in cab */
     store_words_to_record(store_convert_words,name,refs,dst);
-    store_rec_set_ctl(dst,store_rec_ctl(src));
+    store_rec_set_ctl(dst,ctl);
     frost_wire_put32(dst+FROST_PST_BYTES-4u,store_crc_ram(dst,FROST_PST_BYTES-4u));
     return 1;
 }

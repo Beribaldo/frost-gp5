@@ -34,12 +34,11 @@ static int factory_store_tick(uint32_t now)
             unsigned at=(i%FROST_PST_SLOTS)*FROST_PST_BYTES,zero=1,erased=1;
             for(k=0;k<FROST_PST_BYTES;++k){if(store_buf[at+k])zero=0;if(store_buf[at+k]!=255u)erased=0;}
             if(!zero && !erased)continue; /* Includes edits made after an interrupted setup. */
-            /* Factory records use the current nine-slot, ten-parameter format. */
-#if FROST_SLOT_COUNT>6u
-            if(!store_convert_record(frost_factory_records[i],store_buf+at)){factory_error=1;return 0;}
+#if FROST_SLOT_COUNT==9u
+            store_expand_factory_record(frost_factory_data+frost_factory_offsets[i],store_buf+at);
+            if(!store_convert_record(store_buf+at,store_buf+at)){factory_error=1;return 0;}
 #else
-            if(frost_factory_records[i][2]!=1u){factory_error=1;return 0;}
-            for(k=0;k<FROST_PST_BYTES;++k)store_buf[at+k]=frost_factory_records[i][k];
+            factory_error=1;return 0;   /* This bank requires the nine-slot format. */
 #endif
             changed=1;
         }
