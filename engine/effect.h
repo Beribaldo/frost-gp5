@@ -180,11 +180,14 @@ typedef union {
 typedef char FrostEffectStateSize[(sizeof(FrostEffectState)==152u)?1:-1];
 #endif
 typedef struct {
+#if !(defined(__arm__) && defined(GP5_FIRMWARE))
     const char *name;
+#endif
     unsigned parameter_count;
     const FrostParameter *parameters; /* exactly parameter_count entries (<= FROST_PARAMETERS) */
-    unsigned state_bytes;
-    unsigned workspace_bytes;
+#if !(defined(__arm__) && defined(GP5_FIRMWARE))
+    unsigned state_bytes, workspace_bytes;
+#endif
     void (*reset)(FrostEffectState *state);
     float (*sample)(FrostEffectState *state, float input, const float *parameters);
 } FrostEffect;

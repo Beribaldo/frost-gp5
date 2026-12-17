@@ -116,6 +116,8 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         ('#define FROST_DSP_USAGE 1\n' if dsp_usage else '')+
         ('#define FROST_FCM_BENCH 1\n' if fcm_bench else '')+
         ('#define FROST_IR_LINK 1\n' if ir_link else '')+
+        ('#define FROST_COMPACT_IR_HISTORY 1\n#define FROST_PINNED_LARGE_WORKSPACES 1\n'
+         if overlays and ir_link and media_platform is not None else '')+
         ('#define FROST_IR_FFT_PARTS 8u\n#define FROST_IR_FFT_SPLIT_SPECTRUM 1\n' if cab_ir_taps==512 else '')+responder)
     if hot_ram:
         # Opt-in experiment, measured SLOWER than cached flash on the GP-5
@@ -199,6 +201,15 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         ltext=link.read_text();n6='*(.large*) . = ALIGN(4); __large_end = .;'
         if ltext.count(n6)!=1:raise ValueError('Pinned DSP linker .large body mismatch')
         link.write_text(ltext.replace(n6,'*(.large*) *(.frost_ram_tail) *(.frost_ram_tail.*) . = ALIGN(8); __frost_ram_last_start = .; *(.frost_ram_last) *(.frost_ram_last.*) . = ALIGN(4); __large_end = .;'))
+        if ir_link and media_platform is not None:
+            # Keep the workspace bases and overlay dispatch addresses stable.
+            # The gap after the compact chain is available without moving them.
+            ltext=link.read_text()
+            anchor='  .large (NOLOAD) : { __large_start = .;'
+            if ltext.count(anchor)!=1:raise ValueError('Pinned DSP linker LARGE start mismatch')
+            link.write_text(ltext.replace(anchor,
+                '  .large_workspaces (NOLOAD) : { __large_start = .; *(.frost_large_workspaces) *(.frost_large_workspaces.*) } > LARGE\n'
+                '  .large 0x1001BDC4 (NOLOAD) : {'))
         # The planner's RAM rows (FrostOvlRow, firmware/dsp/firmware.h) keep start / 8, size and entry in 16 bits each:
         # stop the link if a module does not fit them. The second pool must not move either (release profile).
         rows=re.findall(r'\bM\((\w+),FROST_\w+,(\w+)\)',(ROOT/'firmware/dsp/firmware.h').read_text(encoding='utf-8'))
@@ -222,7 +233,8 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         # Release profile: these LARGE addresses are pinned (a shift of LARGE objects made route adds late on the pedal,
         # 2026-12-07). Most are static, which a linker-script ASSERT cannot see, so the build reads them from the ELF
         # (after keeping a copy in build/audit) and stops if one moved. frost_ovl_pool2 also has its linker ASSERT above.
-        pinned={'__lcode_end':0x10007ED0,'frost_ovl_pool':0x10008078,'frost_load_cost_ram':0x1001C20C,'frost_ovl_plan_cache':0x1001C2FC,
+        pinned={'__lcode_end':0x10007ED0,'frost_ovl_pool':0x10008078,'frost_chain':0x10018274,
+                'frost_ovl_block':0x1001BDC4,'frost_load_cost_ram':0x1001C20C,'frost_ovl_plan_cache':0x1001C2FC,
                 'preset_transfer':0x1001C7E0,'frost_ovl_pool2':0x1001CBE0,'__large_end':0x1001E7F4}
         text=builder.read_text()
         if text.count(needle)!=1:raise ValueError('DSP pinned-address check patch mismatch')
@@ -235,6 +247,13 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
             '        moved = {n: [hex(x) for x in seen.get(n, [])] for n, a in pinned.items() if seen.get(n) != [a]}\n'
             '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache.unused, FROST_OVL_POOL): {moved}")\n'
             '        print("DSP pinned LARGE addresses: %%d OK" %% len(pinned))\n'%pinned+needle))
+    text=builder.read_text()
+    sections='(".data", ".bss", ".large")'
+    large="used.get('.large', 0)"
+    if text.count(sections)!=1 or text.count(large)!=1:raise ValueError('DSP RAM report patch mismatch')
+    builder.write_text(text.replace(sections,'(".data", ".bss", ".lcode", ".large_workspaces", ".large")')
+        .replace(large,"sum(used.get(s, 0) for s in ('.lcode', '.large_workspaces', '.large'))")
+        .replace('of 124928 bytes','of 124928 bytes (code and data)'))
     media=None
     if media_platform is not None:
         from media_compat import apply

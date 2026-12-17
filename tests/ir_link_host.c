@@ -5,6 +5,7 @@
  * the DSP's RX, both shifted by `lag` bytes (the slave's queued bytes), then
  * runs the controller's exchange-done handler. Host check, not a pedal test. */
 #define FROST_IR_LINK 1
+#define FROST_COMPACT_IR_HISTORY 1
 #define FROST_IRL_HOST 1
 #define FROST_IRL_CAPTURE 1   /* the first-bad-frame capture (diagnostic builds) */
 #ifdef LN_DEFERRED_COMMIT

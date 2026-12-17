@@ -20,8 +20,14 @@ class FlashReportTests(unittest.TestCase):
         rows = flash_report.report(LOG)
         self.assertEqual(rows[0], ('DSP resident flash', 48776, 0xC348 - 0x400))   # 48,968 bytes, 192 free
         self.assertEqual(rows[1][1:], (18000, 19968))
-        self.assertEqual(rows[2][1:], (120000, 124928))
+        self.assertEqual(rows[2], ('GP5_LARGE (data only)', 120000, 124928))
+        self.assertIn('| GP5_LARGE (data only) | 120,000 | 124,928 | unknown |', flash_report.table(rows))
         self.assertIn('| DSP resident flash | 48,776 | 48,968 | 192 |', flash_report.table(rows))
+
+    def test_complete_large_report_includes_code(self):
+        log = LOG.replace('124928 bytes', '124928 bytes (code and data)')
+        self.assertIn('| GP5_LARGE (code and data) | 120,000 | 124,928 | 4,928 |',
+                      flash_report.table(flash_report.report(log)))
 
     def test_threshold_sets_the_exit_code(self):
         with tempfile.TemporaryDirectory() as tmp:
