@@ -7,6 +7,10 @@
 #ifndef FCMI_FN
 #define FCMI_FN
 #endif
+/* fcmi_reset runs only when a model (re)loads: an overlay build may keep it out of its module (FCMI_COLD_FN). */
+#ifndef FCMI_COLD_FN
+#define FCMI_COLD_FN FCMI_FN
+#endif
 #ifndef FCMI_EXP_EXACT
 #define FCMI_EXP_EXACT 0
 #endif
@@ -57,7 +61,7 @@ FCMI_FN static void fcmi_clear_os(FcmiState *s)
         for(j=0;j<FCMI_AA-1u+2u*FCMI_BLOCK;++j)s->vh[i][j]=0.0f;
     }
 }
-FCMI_FN void fcmi_reset(FcmiState *s,const FcmiModel *m)
+FCMI_COLD_FN void fcmi_reset(FcmiState *s,const FcmiModel *m)
 {
     unsigned i;s->m=m;s->env=0.0f;s->lite=0u;
     for(i=0;i<FCMI_STAGES;++i)s->adaa_x[i]=s->adaa_F[i]=s->adaa_v[i]=0.0f;

@@ -39,7 +39,10 @@ SETTINGS=[('TAPE',0,(350.,40.,30.,35.,40.,30.,0.,0.)),
   ('POINT',25,(40.,30.,50.)),('POINT full',25,(100.,100.,100.)),('POINT neg',25,(-100.,0.,50.)),
   ('GATELOPE',26,(15.,60.,50.,0.,100.)),('GATELOPE full',26,(100.,100.,100.,100.,50.)),
   ('POWERSAG',27,(30.,100.,50.)),('POWERSAG full',27,(100.,-100.,100.)),
-  ('FORMANT',28,(75.,25.,250.,50.,0.,2.,0.,0.,100.,50.)),('FORMANT on',28,(75.,25.,10.,100.,1.,2.,12.,0.,100.,50.)),('FORMANT touch',28,(0.,100.,10.,100.,0.,2.,12.,2.,100.,50.))]
+  ('FORMANT',28,(75.,25.,250.,50.,0.,2.,0.,0.,100.,50.)),('FORMANT on',28,(75.,25.,10.,100.,1.,2.,12.,0.,100.,50.)),('FORMANT touch',28,(0.,100.,10.,100.,0.,2.,12.,2.,100.,50.)),
+  ('NASTY',29,(12.,0.,25.,50.,50.,50.)),('NASTY full',29,(-12.,100.,100.,100.,100.,100.)),('NASTY grind0',29,(7.,-100.,0.,100.,100.,50.)),
+  ('ENSEMBLE',30,(50.,67.,50.)),('ENSEMBLE full',30,(100.,100.,100.)),
+  ('FLUTTER',31,(50.,50.,100.)),('FLUTTER full',31,(100.,100.,100.))]
 class Emu(pab.Emu):
     """Also counts VDIV.F32 / VSQRT.F32."""
     def __init__(s,path):
@@ -87,5 +90,5 @@ def main():
     for n,_,_ in SETTINGS:
         b,w=r['base'][0][n],r['work'][0][n]
         print('%-15s instr max %6d -> %6d   est. cycles mean %6d -> %6d  max %6d -> %6d (%+.0f%%)'%(n,b[1],w[1],b[2],w[2],b[3],w[3],100.*(w[3]/b[3]-1) if b[3] else 0.))
-    for m in ('acoustic','vintage_fuzz','univibe','muff','dm2','rat','bb','timmy','voice','stutter','tapestop','glitch','fracture','autopan','ricochet','filtramp','havoc','pitchdly','bassdrv','freqout','point','gatelope','powersag'):print('overlay %-13s %5d -> %5d bytes'%(m,r['base'][1].get(m,0),r['work'][1].get(m,0)))
+    for m in ('acoustic','vintage_fuzz','univibe','muff','dm2','rat','bb','timmy','deess','exciter','bass','bassamp','suboct','basswah','stutter','tapestop','glitch','fracture','autopan','ricochet','filtramp','havoc','pitchdly','bassdrv','freqout','point','gatelope','powersag'):print('overlay %-13s %5d -> %5d bytes'%(m,r['base'][1].get(m,0),r['work'][1].get(m,0)))
 if __name__=='__main__':main()

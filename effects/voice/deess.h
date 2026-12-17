@@ -8,7 +8,7 @@
  * alone would reach only about -3 dB there, so DEPTH goes further), WIDE
  * cuts the whole signal; the split filter runs in both modes, so switching
  * MODE does not click. With DEPTH 0 the output is the input, bit for bit.
- * It shares the overlay module of EXCITER (the voice family); the attack is
+ * It has its own overlay module (until 2026-12-17 it shared one with EXCITER); the attack is
  * 1.5 ms and the release 35 ms. No workspace, no libm in the audio path. */
 typedef struct {float z0,z1,env;} FrostDeess;   /* z0 detector low-pass, z1 split low-pass, env band envelope */
 void frost_deess_reset(FrostDeess *s);

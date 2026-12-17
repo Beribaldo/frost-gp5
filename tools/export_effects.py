@@ -7,7 +7,8 @@ lib=ct.CDLL(str(build(ROOT/('build/export_effects'+('.dll' if os.name=='nt' else
 out=ROOT/'web/effects.json'
 if not lib.export_effects(str(out).encode()):raise SystemExit('could not write '+str(out))
 # The code each effect takes of the pedal's effect memory, from the last image (tools/overlay_bytes.py): [module, bytes].
-# The amp heads share one module (firmware.h frost_ovl_type).
+# Types that share a module count its code (firmware.h frost_ovl_type): the amp heads, DELUXE's. Since 2026-12-17
+# BASSAMP, SUBOCT, BASSWAH and EXCITER have their own modules (tests/test_catalog_sizes.py checks this against firmware.h).
 import json,re
 sizes=json.loads((ROOT/'tools/overlay_bytes.json').read_text(encoding='utf-8'))
 def code(m):

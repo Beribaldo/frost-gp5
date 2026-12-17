@@ -9,7 +9,7 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 # The overlay modules, in dsp-data order; firmware/dsp/firmware.h FROST_OVL_MODULES has the same ones.
-OVERLAYS=['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto', 'timmy', 'voice', 'stutter', 'tapestop', 'glitch', 'fracture', 'autopan', 'pitchdly', 'ricochet', 'filtramp', 'havoc', 'bassdrv', 'freqout', 'point', 'gatelope', 'powersag', 'nasty', 'ensemble', 'flutter']
+OVERLAYS=['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto', 'timmy', 'deess', 'stutter', 'tapestop', 'glitch', 'fracture', 'autopan', 'pitchdly', 'ricochet', 'filtramp', 'havoc', 'bassdrv', 'freqout', 'point', 'gatelope', 'powersag', 'nasty', 'ensemble', 'flutter', 'formant', 'bassamp', 'suboct', 'basswah', 'exciter']
 def stage(platform,destination,controller='generic',bank=None,audio_input='synthetic',audio_output='muted',cab_ir=None,hot_ram=False,service_window_cycles=None,control_scheduler=False,cab_ir_taps=128,large_code=False,dsp_64k=False,flash_hash=False,xflash=False,overlays=False,reverb_int16=False,dsp_usage=False,fcm_bench=False,ir_link=False,media_platform=None,channel='release',beta_number=1):
     from version import build_version,staged_header
     release_version=build_version(ROOT,channel,beta_number)
@@ -218,6 +218,23 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     builder=destination/'platform/dsp/build.py';text=builder.read_text();needle='        binf = d / "hello.bin"'
     if text.count(needle)!=1:raise ValueError('DSP ELF retention patch mismatch')
     builder.write_text(text.replace(needle,'        import shutil\n        audit = ROOT / "build" / "audit"\n        audit.mkdir(parents=True, exist_ok=True)\n        shutil.copy2(elf, audit / "dsp.elf")\n'+needle))
+    if overlays and ir_link and media_platform is not None:
+        # Release profile: these LARGE addresses are pinned (a shift of LARGE objects made route adds late on the pedal,
+        # 2026-12-07). Most are static, which a linker-script ASSERT cannot see, so the build reads them from the ELF
+        # (after keeping a copy in build/audit) and stops if one moved. frost_ovl_pool2 also has its linker ASSERT above.
+        pinned={'__lcode_end':0x10007ED0,'frost_ovl_pool':0x10008078,'frost_load_cost_ram':0x1001C20C,'frost_ovl_plan_cache':0x1001C2FC,
+                'preset_transfer':0x1001C7E0,'frost_ovl_pool2':0x1001CBE0,'__large_end':0x1001E7F4}
+        text=builder.read_text()
+        if text.count(needle)!=1:raise ValueError('DSP pinned-address check patch mismatch')
+        builder.write_text(text.replace(needle,
+            '        pinned = %r\n'
+            '        seen = {}\n'
+            '        for l in subprocess.check_output([tool("arm-none-eabi-nm"), str(elf)]).decode().splitlines():\n'
+            '            f = l.split()\n'
+            '            if len(f) == 3 and f[2] in pinned: seen.setdefault(f[2], []).append(int(f[0], 16))\n'
+            '        moved = {n: [hex(x) for x in seen.get(n, [])] for n, a in pinned.items() if seen.get(n) != [a]}\n'
+            '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache.unused, FROST_OVL_POOL): {moved}")\n'
+            '        print("DSP pinned LARGE addresses: %%d OK" %% len(pinned))\n'%pinned+needle))
     media=None
     if media_platform is not None:
         from media_compat import apply

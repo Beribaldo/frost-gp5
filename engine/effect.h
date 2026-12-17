@@ -173,6 +173,12 @@ typedef union {
     FrostFormant formant;     /* effects/formant */
 
 } FrostEffectState;
+#if defined(__arm__)
+/* Pinned at 152 bytes (2026-12-16, SHIMMER's state is the largest). Every slot holds one: growing the union by D bytes
+ * grows frost_chain by 9 x D in LARGE, which has no room left and moves pinned addresses. An effect's large buffers
+ * go in the delay, modulation or reverb workspaces (frost_type_workspace), never in its slot state. */
+typedef char FrostEffectStateSize[(sizeof(FrostEffectState)==152u)?1:-1];
+#endif
 typedef struct {
     const char *name;
     unsigned parameter_count;

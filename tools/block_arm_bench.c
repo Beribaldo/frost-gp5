@@ -58,6 +58,12 @@
 #include "effects/formant/formant.c"
 #define BENCH_FORMANT 1
 #endif
+#if __has_include("effects/flutter/flutter.c")
+#include "effects/nasty/nasty.c"
+#include "effects/ensemble/ensemble.c"
+#include "effects/flutter/flutter.c"
+#define BENCH_ROUND3 1
+#endif
 #define BENCH_MOMENTARY 1
 static FrostModulation bench_mod;
 #endif
@@ -95,6 +101,11 @@ void bench_reset(unsigned k)
 #endif
 #ifdef BENCH_FORMANT
     else if(k==28){FrostFormant *s=(FrostFormant *)&st;frost_formant_reset(s);s->armed=1;}
+#endif
+#ifdef BENCH_ROUND3
+    else if(k==29){FrostNasty *s=(FrostNasty *)&st;s->buf=bench_mod.line.pcm;frost_nasty_reset(s);}
+    else if(k==30){FrostEnsemble *s=(FrostEnsemble *)&st;s->buf=bench_mod.line.pcm;frost_ensemble_reset(s);}
+    else if(k==31){FrostFlutter *s=(FrostFlutter *)&st;s->buf=bench_mod.line.pcm;frost_flutter_reset(s);}
 #endif
 #ifdef BENCH_AIRWINDOWS2
     else if(k==22){FrostPitchdly *s=(FrostPitchdly *)&st;s->ring=&bench_ring;frost_pitchdly_reset(s);}
@@ -180,6 +191,10 @@ void bench_block(unsigned k)
     }else if(k>=25 && k<=27){
 #ifdef BENCH_DYN3
         by_block(k==25?frost_point_block:k==26?frost_gatelope_block:frost_powersag_block,1.0f);
+#endif
+    }else if(k>=29 && k<=31){
+#ifdef BENCH_ROUND3
+        by_block(k==29?frost_nasty_block:k==30?frost_ensemble_block:frost_flutter_block,1.0f);
 #endif
     }else if(k==28){
 #ifdef BENCH_FORMANT

@@ -17,7 +17,7 @@ void frost_suboct_reset(FrostSubOct *s)
 }
 /* One block: the knob-derived values are computed once. The per-sample entry
  * is a one-sample block, so both paths use the same arithmetic. */
-FROST_HOT FROST_NOINLINE FROST_OVL(bass) void frost_suboct_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE FROST_OVL(suboct) void frost_suboct_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostSubOct *s=(FrostSubOct *)state;unsigned i;
     const float direct=p[0]*0.01f,o1=p[1]*0.01f,o2=p[2]*0.01f,
@@ -41,6 +41,6 @@ FROST_HOT FROST_NOINLINE FROST_OVL(bass) void frost_suboct_block(void *state,con
     s->hp=so_flush(hp);s->z[0]=so_flush(z[0]);s->z[1]=so_flush(z[1]);s->z[2]=so_flush(z[2]);s->z[3]=so_flush(z[3]);
     s->sq=sq;s->ff1=ff1;s->ff2=ff2;s->env=so_flush(env);s->dcx=so_flush(dcx);s->dcy=so_flush(dcy);s->t1=so_flush(t1);s->t2=so_flush(t2);
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(bass) float frost_suboct_sample(FrostSubOct *s,float x,const float *p)
+FROST_HOT FROST_NOINLINE FROST_OVL(suboct) float frost_suboct_sample(FrostSubOct *s,float x,const float *p)
 {float y;frost_suboct_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"

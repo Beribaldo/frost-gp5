@@ -384,7 +384,7 @@ FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *
 #else
 FROST_XCODE float frost_x_timmy_sample(FrostEffectState *s,float x,const float *p){return frost_timmy_sample(&s->timmy,x,p);}
 #endif
-/* effects/voice: DEESS and EXCITER share one overlay module (the voice family, like BASSWAH in BASS's), the same wrapper pattern (no workspace). */
+/* effects/voice: DEESS and EXCITER, each with its own overlay module since 2026-12-17 (they shared one before), the same wrapper pattern (no workspace). */
 FROST_XCODE void frost_x_deess_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_deess_reset(FrostEffectState *s){frost_deess_reset(&s->deess);}
 FROST_XCODE float frost_x_deess_sample(FrostEffectState *s,float x,const float *p);
@@ -553,7 +553,7 @@ FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_flutter_sample(FrostEffectState *s,float x,const float *p){return frost_flutter_sample(&s->flutter,x,p);}
 #endif
-/* effects/formant: lives in FILTRAMP's overlay module (the filter family, like EXCITER in DEESS's), the same wrapper pattern. */
+/* effects/formant: its own overlay module (2026-12-16; it lived in FILTRAMP's until the module table grew), the same wrapper pattern. */
 FROST_XCODE void frost_x_formant_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_formant_reset(FrostEffectState *s){frost_formant_reset(&s->formant);}
 FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float *p);

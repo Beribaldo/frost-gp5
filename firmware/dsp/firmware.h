@@ -230,7 +230,7 @@ static inline __attribute__((always_inline)) uint8_t *frost_ovl_at(unsigned offs
     M(swell,FROST_SWELL,frost_swell_sample) \
     M(cali_eq,FROST_CALI_EQ,frost_cali_eq_sample) \
     M(pingpong,FROST_PINGPONG,frost_pingpong_sample) \
-    M(sl100,FROST_SL100,frost_sl100_sample)     M(sd1,FROST_SD1,frost_sd1_sample)     M(mt2,FROST_MT2,frost_mt2_sample)     M(hm2,FROST_HM2,frost_hm2_sample)     M(fz2,FROST_FZ2,frost_fz2_sample)     M(bass,FROST_BASS,frost_bass_sample)     M(wah,FROST_WAH,frost_wah_sample)     M(shimmer,FROST_SHIMMER,frost_shimmer_sample)     M(tapesat,FROST_TAPESAT,frost_tapesat_sample)     M(freeze,FROST_FREEZE,frost_freeze_sample)     M(reverse,FROST_REVERSE,frost_reverse_sample)     M(lofi,FROST_LOFI,frost_lofi_sample)     M(verbity2,FROST_VERBITY2,frost_verbity2_sample)     M(duckverb,FROST_DUCKVERB,frost_duckverb_sample) M(clearcoat,FROST_CLEARCOAT,frost_clearcoat_sample) M(clipper,FROST_CLIPPER,frost_clipper_sample) M(doubler,FROST_DOUBLER,frost_doubler_sample) M(dualecho,FROST_DUALECHO,frost_dualecho_sample) M(octavia,FROST_OCTAVIA,frost_octavia_sample) M(slicer,FROST_SLICER,frost_slicer_sample) M(opto,FROST_OPTO,frost_opto_sample)     M(timmy,FROST_TIMMY,frost_timmy_sample)     M(voice,FROST_DEESS,frost_deess_sample)     M(stutter,FROST_STUTTER,frost_stutter_sample)     M(tapestop,FROST_TAPESTOP,frost_tapestop_sample)     M(glitch,FROST_GLITCH,frost_glitch_sample)     M(fracture,FROST_FRACTURE,frost_fracture_sample)     M(autopan,FROST_AUTOPAN,frost_autopan_sample)     M(pitchdly,FROST_PITCHDLY,frost_pitchdly_sample)     M(ricochet,FROST_RICOCHET,frost_ricochet_sample)     M(filtramp,FROST_FILTRAMP,frost_filtramp_sample)     M(havoc,FROST_HAVOC,frost_havoc_sample)     M(bassdrv,FROST_BASSDRV,frost_bassdrv_sample)     M(freqout,FROST_FREQOUT,frost_freqout_sample)     M(point,FROST_POINT,frost_point_sample)     M(gatelope,FROST_GATELOPE,frost_gatelope_sample)     M(powersag,FROST_POWERSAG,frost_powersag_sample)     M(nasty,FROST_NASTY,frost_nasty_sample)     M(ensemble,FROST_ENSEMBLE,frost_ensemble_sample)     M(flutter,FROST_FLUTTER,frost_flutter_sample)
+    M(sl100,FROST_SL100,frost_sl100_sample)     M(sd1,FROST_SD1,frost_sd1_sample)     M(mt2,FROST_MT2,frost_mt2_sample)     M(hm2,FROST_HM2,frost_hm2_sample)     M(fz2,FROST_FZ2,frost_fz2_sample)     M(bass,FROST_BASS,frost_bass_sample)     M(wah,FROST_WAH,frost_wah_sample)     M(shimmer,FROST_SHIMMER,frost_shimmer_sample)     M(tapesat,FROST_TAPESAT,frost_tapesat_sample)     M(freeze,FROST_FREEZE,frost_freeze_sample)     M(reverse,FROST_REVERSE,frost_reverse_sample)     M(lofi,FROST_LOFI,frost_lofi_sample)     M(verbity2,FROST_VERBITY2,frost_verbity2_sample)     M(duckverb,FROST_DUCKVERB,frost_duckverb_sample) M(clearcoat,FROST_CLEARCOAT,frost_clearcoat_sample) M(clipper,FROST_CLIPPER,frost_clipper_sample) M(doubler,FROST_DOUBLER,frost_doubler_sample) M(dualecho,FROST_DUALECHO,frost_dualecho_sample) M(octavia,FROST_OCTAVIA,frost_octavia_sample) M(slicer,FROST_SLICER,frost_slicer_sample) M(opto,FROST_OPTO,frost_opto_sample)     M(timmy,FROST_TIMMY,frost_timmy_sample)     M(deess,FROST_DEESS,frost_deess_sample)     M(stutter,FROST_STUTTER,frost_stutter_sample)     M(tapestop,FROST_TAPESTOP,frost_tapestop_sample)     M(glitch,FROST_GLITCH,frost_glitch_sample)     M(fracture,FROST_FRACTURE,frost_fracture_sample)     M(autopan,FROST_AUTOPAN,frost_autopan_sample)     M(pitchdly,FROST_PITCHDLY,frost_pitchdly_sample)     M(ricochet,FROST_RICOCHET,frost_ricochet_sample)     M(filtramp,FROST_FILTRAMP,frost_filtramp_sample)     M(havoc,FROST_HAVOC,frost_havoc_sample)     M(bassdrv,FROST_BASSDRV,frost_bassdrv_sample)     M(freqout,FROST_FREQOUT,frost_freqout_sample)     M(point,FROST_POINT,frost_point_sample)     M(gatelope,FROST_GATELOPE,frost_gatelope_sample)     M(powersag,FROST_POWERSAG,frost_powersag_sample)     M(nasty,FROST_NASTY,frost_nasty_sample)     M(ensemble,FROST_ENSEMBLE,frost_ensemble_sample)     M(flutter,FROST_FLUTTER,frost_flutter_sample)     M(formant,FROST_FORMANT,frost_formant_sample) M(bassamp,FROST_BASSAMP,frost_bassamp_sample) M(suboct,FROST_SUBOCT,frost_suboct_sample) M(basswah,FROST_BASSWAH,frost_basswah_sample) M(exciter,FROST_EXCITER,frost_exciter_sample)
 typedef char frost_side_block_matches[(GP5_BLOCK==FROST_SIDE_BLOCK)?1:-1];
 #define FROST_OVL_EXTERN(id,type,fn) extern char __ovl_##id##_start[],__ovl_##id##_end[];
 FROST_OVL_MODULES(FROST_OVL_EXTERN)
@@ -262,8 +262,11 @@ typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_M
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
-    uint32_t unused[72];                    /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place */
+    uint32_t unused[2];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
+                                              * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module) */
 } FrostOvlPlanCache;
+/* The size is pinned: preset_transfer (0x1001C7E0) and frost_ovl_pool2 (0x1001CBE0) follow this object in LARGE. */
+typedef char FrostOvlPlanCacheSize[(sizeof(FrostOvlPlanCache)==1252u)?1:-1];
 extern FrostOvlPlanCache frost_ovl_plan_cache;
 void frost_ovl_plan_load(const void *chain);
 void frost_ovl_plan_init(void);
@@ -272,14 +275,12 @@ uint32_t frost_ovl_overflows,frost_ovl_loaded_bytes;
 uint64_t frost_ovl_loaded_inv; /* inverted set of the loaded modules: 0..63; the rest in frost_ovl_plan_cache.loaded_inv_high */
 /* All seven amp-head types share one relocatable kernel. Local state carries
  * the voice, and every type gets an alias for both settled and ramped paths.
- * 2026-12-14: the module table is full (63, the six-bit index), so BASSAMP, SUBOCT and
- * BASSWAH live in BASS's module ("bass family"): one module, each type its own entry
- * (overlay_plan.h). A new effect must join a family module like these. */
-#define FROST_OVL_BASS_FAMILY(t) ((t)>=FROST_BASSAMP && (t)<=FROST_BASSWAH)
-#define FROST_OVL_VOICE_FAMILY(t) ((t)>=FROST_DEESS && (t)<=FROST_EXCITER)   /* EXCITER lives in DEESS's module (overlay_plan.h), the voice family */
-#define FROST_OVL_FILTER_FAMILY(t) ((t)==FROST_FORMANT)   /* FORMANT lives in FILTRAMP's module (overlay_plan.h), the filter family: the module table is full */
+ * 2026-12-14: the module table was full (63, the six-bit index), so BASSAMP, SUBOCT and BASSWAH
+ * lived in BASS's module and EXCITER in DEESS's. 2026-12-17: the table holds FROST_MODULE_CAPACITY
+ * (108) modules and each of them has its own module again (rows 82-85, after FORMANT's 81), so a
+ * chain with one of them copies only its code. Only the amp heads share a module. */
 static inline unsigned frost_ovl_type(unsigned t)
-{return t>=FROST_DELUXE && t<=FROST_5150?FROST_DELUXE:FROST_OVL_BASS_FAMILY(t)?FROST_BASS:FROST_OVL_VOICE_FAMILY(t)?FROST_DEESS:FROST_OVL_FILTER_FAMILY(t)?FROST_FILTRAMP:t;}
+{return t>=FROST_DELUXE && t<=FROST_5150?FROST_DELUXE:t;}
 FROST_LARGE_ONLY float frost_ovl_call(void *state,float x,const float *p,unsigned type)
 {FrostOvlKernel k=frost_ovl_kernel[type];return k?k(state,x,p):x;}
 /* Admission reads RAM only: the module of each type and its size are cached at boot.

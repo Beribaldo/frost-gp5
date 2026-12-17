@@ -35,7 +35,7 @@ void frost_formant_reset(FrostFormant *s)
 /* One block. Everything that depends only on the knobs is computed once a call; the formant
  * coefficients every 16 samples by the state's count. The per-sample entry is a one-sample
  * block: the same arithmetic in the same order, so block == sample. */
-FROST_HOT FROST_NOINLINE FROST_OVL(filtramp) void frost_formant_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE FROST_OVL(formant) void frost_formant_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostFormant *s=(FrostFormant *)state;unsigned i;
     if(p[4]<=0.5f)s->armed=1;
@@ -87,6 +87,6 @@ FROST_HOT FROST_NOINLINE FROST_OVL(filtramp) void frost_formant_block(void *stat
     s->f[0]=f0;s->f[1]=f1;s->f[2]=f2;s->g[0]=g0;s->g[1]=g1;s->g[2]=g2;
     s->ramp=ramp;s->blend=blend;s->env=env;s->tick=tick;
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(filtramp) float frost_formant_sample(FrostFormant *s,float x,const float *p)
+FROST_HOT FROST_NOINLINE FROST_OVL(formant) float frost_formant_sample(FrostFormant *s,float x,const float *p)
 {float y;frost_formant_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"

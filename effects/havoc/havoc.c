@@ -43,7 +43,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(havoc) void frost_havoc_block(void *state,con
         lp_z+=a_lp*(hp_out-lp_z);
         fb=fb_tail+fb_range*env;
         raw=lp_z*fb+env*xi;
-        loopv=frost_clampf(frost_soft_clip_aa(&aa,raw*(1.0f/0.85f))*0.85f,-1.0f,1.0f);
+        loopv=frost_clampf(FROST_FAR(frost_soft_clip_aa_call)(&aa,raw*(1.0f/0.85f))*0.85f,-1.0f,1.0f);
         buf[wr]=frost_pcm16(loopv);
         if(!(wr&63u)){hp_z=hv_flush(hp_z); lp_z=hv_flush(lp_z); aa=hv_flush(aa); env=hv_flush(env);}   /* by the ring index, never by the block */
         y[i]=xi+0.75f*loopv;
