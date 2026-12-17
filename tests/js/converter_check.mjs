@@ -5,7 +5,7 @@ import { fitCascade } from '../../web/converter/iir.js';
 import { lfilter, sosfilt, resamplePoly, firwin } from '../../web/converter/dsp.js';
 import { makeParams, batchGrad } from '../../web/converter/refine.js';
 import { loadNam, renderNam, renderNamBlocks } from '../../web/converter/nam.js';
-import { fitRecord } from '../../web/converter/convert.js';
+import { fitRecord, bakeCab, bakedPost } from '../../web/converter/convert.js';
 import { probes, guitarish } from '../../web/converter/signals.js';
 const out = {}, model = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 out.record = Buffer.from(packRecord('TEST AMP', model)).toString('hex');
@@ -31,6 +31,14 @@ const tone = Float64Array.from({ length: 48000 }, (_, i) => Math.sin(2 * Math.PI
 let err = 0; for (let i = 2000; i < 42000; i++) err = Math.max(err, Math.abs(rs[i] - Math.sin(2 * Math.PI * 1000 * i / 44100)));
 out.resample = { length: rs.length, max_err: err };
 out.firwin_sum = firwin(20, 0.45).reduce((s, v) => s + v, 0);
+// baked cabinet: no cabinet leaves the teacher as it is; a cabinet is the causal convolution with its taps
+const cabIr = Float64Array.from({ length: 512 }, (_, i) => Math.exp(-i / 40) * Math.cos(0.3 * i) * 0.2), bx = guitarish(1, 44100, 4);
+const by = bakeCab(bx, cabIr); let bd = 0; for (let t = 0; t < bx.length; t++) { let s = 0; for (let k = 0; k <= Math.min(t, 511); k++) s += cabIr[k] * bx[t - k]; bd = Math.max(bd, Math.abs(s - by[t])); }
+out.bake = { none_same: bakeCab(bx, null) === bx, conv_err: bd, length: by.length === bx.length };
+// baked post filter: a post FIR (a gentle low-pass) with the cabinet folded in fits three stable
+// sections, and the log-magnitude refinement never ends worse than the equation-error fit
+const postFir = Float64Array.from({ length: 128 }, (_, i) => 0.25 * 0.75 ** i), bp = bakedPost(postFir, cabIr, 3);
+out.bake.post = { sections: bp.sos.length, stable: bp.sos.every(s => Math.abs(s[5]) < 1 && Math.abs(s[4]) < 1 + s[5]), rmsDb0: bp.rmsDb0, rmsDb: bp.rmsDb };
 // optional: NAM example + a short end-to-end smoke conversion
 if (process.argv[3] && fs.existsSync(process.argv[3])) {
   const { net, info } = loadNam(JSON.parse(fs.readFileSync(process.argv[3], 'utf8')));
@@ -39,6 +47,9 @@ if (process.argv[3] && fs.existsSync(process.argv[3])) {
   const pr = probes(48000), tr = guitarish(35, 48000, 1), rs44 = v => resamplePoly(v, 44100, 48000), R = v => rs44(renderNamBlocks(net, v));
   const sig = { xr: rs44(pr.ramp), yr: R(pr.ramp), xn: rs44(pr.noise), yn: R(pr.noise), xs: rs44(pr.sweep), ys: R(pr.sweep), xa: rs44(tr), ya: R(tr) };
   const r = await fitRecord(sig, 'SMOKE', { steps: 4 });
+  // the same fit with a cabinet baked in: only the post filter differs
+  const rb = await fitRecord(sig, 'SMOKE', { steps: 4, cabIr }), same = k => JSON.stringify(rb.model[k]) === JSON.stringify(r.model[k]);
+  out.bake.fit = { amp_unchanged: ['pre', 'mid', 'g', 'A', 'K', 'ea', 'ek'].every(same), post_changed: !same('post'), sections: rb.model.post.length, bytes: rb.record.length };
   out.smoke = { bytes: r.record.length, crc_ok: crc32(r.record.subarray(0, 396)) === new DataView(r.record.buffer).getUint32(396, true), sections: [r.model.pre.length, r.model.mid.length, r.model.post.length] };
 }
 console.log(JSON.stringify(out));

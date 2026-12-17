@@ -105,3 +105,60 @@ function toSos(b, a) {
   sec[0][0] *= k; sec[0][1] *= k; sec[0][2] *= k;
   return sec;
 }
+
+// ---- log-magnitude refinement (baked cabinet) ----
+// The equation-error fit above matches the complex response; what is heard (and what the
+// converter's quality figure measures) is the level per band. refineLogMag starts from such
+// a fit and moves the coefficients by Levenberg-Marquardt (numerical Jacobian) to the
+// 1/6-octave level of FIR h, on 240 log-spaced points 40 Hz..16 kHz (80 Hz..10 kHz weighted
+// fully, outside a quarter). Only a step that lowers the error and keeps every section's poles
+// inside radius 0.9995 is taken, so the result is never worse than sos.
+const LG = (() => { const W = [], wt = []; for (let i = 0; i < 240; i++) { const f = 40 * (16000 / 40) ** (i / 239); W.push(2 * Math.PI * f / FS); wt.push(f < 80 || f > 10000 ? 0.25 : 1); } return { W, wt }; })();
+function sosDb(sos, w) {
+  const c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w); let db = 0;
+  for (const [b0, b1, b2, , a1, a2] of sos) {
+    const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2), dr = 1 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+    db += 10 * Math.log10((nr * nr + ni * ni + 1e-30) / (dr * dr + di * di + 1e-30));
+  }
+  return db;
+}
+function firDb(h, w) {   // power averaged over +-1/12 octave (9 points)
+  let s = 0;
+  for (let k = -4; k <= 4; k++) { const ww = w * 2 ** (k / 48); let re = 0, im = 0; for (let n = 0; n < h.length; n++) { re += h[n] * Math.cos(ww * n); im -= h[n] * Math.sin(ww * n); } s += re * re + im * im; }
+  return 10 * Math.log10(s / 9 + 1e-30);
+}
+const stableSos = sos => sos.every(s => Math.abs(s[5]) < 0.9995 && Math.abs(s[4]) < 1 + s[5] - 1e-5);
+function solveDense(M, b) {
+  const n = b.length, A = M.map((r, i) => [...r, b[i]]);
+  for (let k = 0; k < n; k++) {
+    let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i;
+    [A[k], A[p]] = [A[p], A[k]]; const d = A[k][k] || 1e-12;
+    for (let i = k + 1; i < n; i++) { const f = A[i][k] / d; for (let j = k; j <= n; j++) A[i][j] -= f * A[k][j]; }
+  }
+  const x = new Float64Array(n);
+  for (let k = n - 1; k >= 0; k--) { let s = A[k][n]; for (let j = k + 1; j < n; j++) s -= A[k][j] * x[j]; x[k] = s / (A[k][k] || 1e-12); }
+  return x;
+}
+/** sos refined toward the band levels of FIR h; returns {sos, rmsDb0, rmsDb} (weighted RMS dB error before/after). */
+export function refineLogMag(sos0, h, iters = 300) {
+  const { W, wt } = LG, tgt = W.map(w => firDb(h, w)), wsum = wt.reduce((a, b) => a + b, 0);
+  const pack = s => s.flatMap(q => [q[0], q[1], q[2], q[4], q[5]]);
+  const unpack = v => Array.from({ length: v.length / 5 }, (_, k) => [v[5 * k], v[5 * k + 1], v[5 * k + 2], 1, v[5 * k + 3], v[5 * k + 4]]);
+  const res = v => { const s = unpack(v); return W.map((w, i) => Math.sqrt(wt[i]) * (sosDb(s, w) - tgt[i])); };
+  const cost = r => r.reduce((a, x) => a + x * x, 0);
+  let v = pack(sos0), r = res(v), c = cost(r), lam = 1e-2; const c0 = c, P = v.length, N = r.length;
+  for (let it = 0; it < iters; it++) {
+    const J = Array.from({ length: N }, () => new Float64Array(P));
+    for (let p = 0; p < P; p++) { const d = 1e-6 * Math.max(1, Math.abs(v[p])), vp = v.slice(); vp[p] += d; const rp = res(vp); for (let i = 0; i < N; i++) J[i][p] = (rp[i] - r[i]) / d; }
+    const A = Array.from({ length: P }, () => new Float64Array(P)), g = new Float64Array(P);
+    for (let i = 0; i < N; i++) for (let p = 0; p < P; p++) { g[p] -= J[i][p] * r[i]; for (let q = 0; q < P; q++) A[p][q] += J[i][p] * J[i][q]; }
+    let took = false;
+    for (let t = 0; t < 8 && !took; t++) {
+      const d = solveDense(A.map((row, p) => { const o = Float64Array.from(row); o[p] += lam * (A[p][p] + 1e-9); return o; }), g), vn = v.map((x, p) => x + d[p]);
+      if (stableSos(unpack(vn))) { const rn = res(vn), cn = cost(rn); if (cn < c) { v = vn; r = rn; c = cn; lam = Math.max(lam / 3, 1e-9); took = true; } }
+      if (!took) lam *= 4;
+    }
+    if (!took) break;
+  }
+  return { sos: unpack(v), rmsDb0: Math.sqrt(c0 / wsum), rmsDb: Math.sqrt(c / wsum) };
+}

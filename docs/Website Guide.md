@@ -291,6 +291,14 @@ not run native NAM on the pedal.
 2. Set a name (up to 15 characters) and destination **MODEL** number.
 3. Optionally choose the recommended training `input.wav` described by the
    page. **Clear** removes that optional audio selection.
+   For an amp-only capture you can also choose a cabinet `.wav` under
+   **Bake in a cabinet**: the cabinet is folded into the converted model, so
+   the AMP block needs no CAB block after it, which frees a slot and the
+   cabinet's DSP load. The model keeps the cabinet's overall tone but not its
+   finest detail, so a separate CAB block stays closer to the real cabinet,
+   and changing a baked cabinet means converting again. A baked model's name
+   gets no `*`, and its quality figure is measured against the capture played
+   through that cabinet. **Clear** turns baking off again.
 4. Click **Convert** and wait for the progress display. Conversion can take
    several minutes. Keep the tab open; **Cancel** stops conversion.
 5. Review the completion message. Optionally click **Download .fcm** (shown
@@ -306,7 +314,8 @@ not run native NAM on the pedal.
 Drop or choose several `.nam` files at once to fill the **Conversion queue**.
 Nothing starts yet: each waiting row has a name box (up to 15 characters,
 filled in from the file name) where you can rename it, and you can choose the
-training `input.wav` first if you want it. Then click **Start conversion**. The captures convert one at a time, in the order
+training `input.wav` and a cabinet to bake in first if you want them (a
+cabinet chosen applies to every capture the queue converts while it is set). Then click **Start conversion**. The captures convert one at a time, in the order
 they were added; a capture dropped while the queue runs joins its end, and a
 capture already waiting in the form joins first. Captures added after the queue
 finished wait for **Convert the rest**. Each row shows its progress, and a

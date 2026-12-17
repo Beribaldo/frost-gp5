@@ -30,6 +30,13 @@ class ConverterTests(unittest.TestCase):
     def test_resampler_and_antialias_filter(self):
         self.assertEqual(self.r['resample']['length'],44100);self.assertLess(self.r['resample']['max_err'],1e-3)
         self.assertAlmostEqual(self.r['firwin_sum'],1.0,places=12)
+    def test_a_baked_cabinet_is_the_convolution_with_its_taps(self):
+        b=self.r['bake'];self.assertTrue(b['none_same']);self.assertTrue(b['length']);self.assertLess(b['conv_err'],1e-9)
+    def test_a_baked_post_filter_keeps_three_stable_sections_and_never_fits_worse(self):
+        p=self.r['bake']['post'];self.assertEqual(p['sections'],3);self.assertTrue(p['stable']);self.assertLessEqual(p['rmsDb'],p['rmsDb0'])
+    @unittest.skipUnless(NAM.exists(),'NAM Core example A2 not present')
+    def test_baking_a_cabinet_changes_only_the_post_filter(self):
+        f=self.r['bake']['fit'];self.assertTrue(f['amp_unchanged']);self.assertTrue(f['post_changed']);self.assertEqual((f['sections'],f['bytes']),(3,400))
     @unittest.skipUnless(NAM.exists(),'NAM Core example A2 not present')
     def test_nam_render_and_smoke_conversion(self):
         n=self.r['nam'];self.assertEqual((n['info']['channels'],n['info']['weights']),(8,12146));self.assertLess(n['block_vs_scalar'],1e-12)

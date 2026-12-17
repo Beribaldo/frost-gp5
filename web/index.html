@@ -10,16 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1.18.8">
-<link rel="stylesheet" href="rig.css?v=1.18.8">
-<link rel="stylesheet" href="color-shell.css?v=1.18.8">
-<link rel="stylesheet" href="color-kit.css?v=1.18.8">
-<link rel="stylesheet" href="color.css?v=1.18.8">
-<link rel="stylesheet" href="color-ui.css?v=1.18.8">
-<link rel="stylesheet" href="color-dark.css?v=1.18.8">
-<link rel="stylesheet" href="color-poster.css?v=1.18.8">
-<link rel="stylesheet" href="studio.css?v=1.18.8">
-<link rel="stylesheet" href="usage.css?v=1.18.8">
+<link rel="stylesheet" href="style.css?v=1.18.9">
+<link rel="stylesheet" href="rig.css?v=1.18.9">
+<link rel="stylesheet" href="color-shell.css?v=1.18.9">
+<link rel="stylesheet" href="color-kit.css?v=1.18.9">
+<link rel="stylesheet" href="color.css?v=1.18.9">
+<link rel="stylesheet" href="color-ui.css?v=1.18.9">
+<link rel="stylesheet" href="color-dark.css?v=1.18.9">
+<link rel="stylesheet" href="color-poster.css?v=1.18.9">
+<link rel="stylesheet" href="studio.css?v=1.18.9">
+<link rel="stylesheet" href="usage.css?v=1.18.9">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -219,6 +219,13 @@
             </div>
             <details class="training-help"><summary>About training audio</summary><p class="hint">Use the official NAM <b>input.wav</b>: real guitar and bass recordings, the same file NAM captures are trained on. In our tests it gave clearly closer models on crunch and high-gain amps. Download it free from the <a href="https://neural-amp-modeler.readthedocs.io/en/latest/tutorials/full.html" target="_blank" rel="noopener">Neural Amp Modeler website</a> (the "input.wav" link), then choose it here. Frost can't include it. The file stays on your computer; conversion takes about 30% longer with it.</p></details>
           </div>
+          <div class="trainbox" id="amp-bake" hidden>
+            <div class="traintop">
+              <div><span class="inputlabel">Bake in a cabinet <span class="tag">optional</span></span><span id="bake-state" class="trainstate">Not chosen · the model is converted as captured</span></div>
+              <div class="trainbtns"><label class="btn ghost small" id="bake-pick">Choose cabinet .wav<input id="bake-file" type="file" accept=".wav,audio/wav" hidden></label><button class="btn ghost small" id="bake-clear" hidden>Clear</button></div>
+            </div>
+            <details class="training-help"><summary>About baking a cabinet</summary><p class="hint">For an amp-only capture: the cabinet IR is folded into the converted model, so the AMP block needs no CAB block after it. That frees a slot and the cabinet's DSP load. The model keeps the cabinet's overall tone but not its finest detail, so a separate CAB block stays closer to the real cabinet. To change a baked cabinet, convert the capture again. The file stays on your computer.</p></details>
+          </div>
           <div class="queuebox" id="amp-queue" hidden>
             <div class="queuetop">
               <div><span class="inputlabel">Conversion queue</span><span id="amp-queue-summary" class="micro"></span></div>
@@ -393,6 +400,6 @@
   <div class="limithint">REMOVE AN EFFECT</div>
   <button class="btn small ghost" id="limit-close" type="button">OK</button>
 </div>
-<script type="module" src="app.js?v=1.18.8"></script>
+<script type="module" src="app.js?v=1.18.9"></script>
 </body>
 </html>

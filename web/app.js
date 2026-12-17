@@ -1,33 +1,33 @@
 // Frost web: connection, navigation, live editor, AMP models, cabinets, presets, firmware.
 // Device protocols live in pedal.js / store.js / live.js / firmware.js; this file is the page glue.
-import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.8';
-import { BlePedal } from './ble.js?v=1.18.8';
-import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.8';
-import { convertIr, readWav, irWav } from './ir.js?v=1.18.8';
-import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.8';
-import { chainColor } from './color.js?v=1.18.8';
-import { niceName, gearKind } from './gear.js?v=1.18.8';
-import { initFirmware, isBusy } from './firmware.js?v=1.18.8';
-import { SetlistView } from './setlist_view.js?v=1.18.8';
-import { SetlistStore } from './setlist.js?v=1.18.8';
-import { simulatedPedal } from './sim.js?v=1.18.8';
-import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.8';
-import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.8';
-import { storedValuesToHuman } from './stored_units.js?v=1.18.8';
-import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.8';
-import { startI18n, keepName, translate } from './i18n.js?v=1.18.8';
-import { startSkins } from './skin.js?v=1.18.8';
-import { startPoster } from './poster.js?v=1.18.8';
-import { ControllerView } from './controller_view.js?v=1.18.8';
-import { LooperView } from './looper_view.js?v=1.18.8';
-import { TunerPedal } from './tuner_view.js?v=1.18.8';
-import { MetronomeView } from './metronome_view.js?v=1.18.8';
-import { UsageView } from './usage_view.js?v=1.18.8';
-import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.8';
-import { detectFrost } from './onboarding.js?v=1.18.8';
-import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.8';
+import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.9';
+import { BlePedal } from './ble.js?v=1.18.9';
+import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.9';
+import { convertIr, readWav, irWav } from './ir.js?v=1.18.9';
+import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.9';
+import { chainColor } from './color.js?v=1.18.9';
+import { niceName, gearKind } from './gear.js?v=1.18.9';
+import { initFirmware, isBusy } from './firmware.js?v=1.18.9';
+import { SetlistView } from './setlist_view.js?v=1.18.9';
+import { SetlistStore } from './setlist.js?v=1.18.9';
+import { simulatedPedal } from './sim.js?v=1.18.9';
+import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.9';
+import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.9';
+import { storedValuesToHuman } from './stored_units.js?v=1.18.9';
+import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.9';
+import { startI18n, keepName, translate } from './i18n.js?v=1.18.9';
+import { startSkins } from './skin.js?v=1.18.9';
+import { startPoster } from './poster.js?v=1.18.9';
+import { ControllerView } from './controller_view.js?v=1.18.9';
+import { LooperView } from './looper_view.js?v=1.18.9';
+import { TunerPedal } from './tuner_view.js?v=1.18.9';
+import { MetronomeView } from './metronome_view.js?v=1.18.9';
+import { UsageView } from './usage_view.js?v=1.18.9';
+import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.9';
+import { detectFrost } from './onboarding.js?v=1.18.9';
+import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.9';
 
-export const VERSION = '1.18.8';
+export const VERSION = '1.18.9';
 const $ = id => document.getElementById(id);
 const pad2 = i => String(i).padStart(2, '0');
 const state = {
@@ -35,7 +35,7 @@ const state = {
   checking: false, detectedFrost: false,
   op: null,           // a running device operation ('firmware', 'Writing MODEL 03', ...): blocks conflicting ones
   pedal: null, files: null, store: null, models: {}, cabs: {}, presets: {},
-  record: null, nam: null, worker: null, cab: null, dirty: false, train: null,
+  record: null, nam: null, worker: null, cab: null, dirty: false, train: null, bakeCab: null,
   compare: null,      // while comparing with the saved preset: { index, snap (the edited chain), hist (its undo history) }
 };
 // NAM captures waiting for, in or done with conversion, one at a time (see the conversion queue below).
@@ -572,8 +572,9 @@ $('amp-name').oninput = () => { $('amp-name').value = $('amp-name').value.replac
  *  { record, quality }; state.stopConversion() rejects it with an error marked cancelled. */
 function convertNam(nam, name, { progress = () => {}, info = () => {} } = {}) {
   const workers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
-  const w = new Worker(new URL('./convert_worker.js?v=1.18.8', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./convert_worker.js?v=1.18.9', import.meta.url), { type: 'module' });
   const t = state.train, trainAudio = t ? { x: Float32Array.from(t.x), rate: t.rate } : null;
+  const cabIr = state.bakeCab ? Float32Array.from(state.bakeCab.h) : null;
   return new Promise((resolve, reject) => {
     const end = (err, value) => {
       if (state.worker !== w) return;
@@ -585,16 +586,17 @@ function convertNam(nam, name, { progress = () => {}, info = () => {} } = {}) {
       const m = e.data;
       if (m.type === 'info' && m.info?.input) info(m.info.input);
       else if (m.type === 'progress') progress(m.stage === 'teacher' ? 'Rendering the capture' : 'Fitting the model', m.stage === 'teacher' ? 0.35 * m.value : m.stage === 'baseline' ? 0.37 : 0.4 + 0.52 * m.value);
-      else if (m.type === 'done') end(null, { record: new Uint8Array(m.record), quality: m.quality });
+      else if (m.type === 'done') end(null, { record: new Uint8Array(m.record), quality: m.quality, baked: !!cabIr });
       else if (m.type === 'error') end(new Error(m.text));
     };
     w.onerror = e => end(new Error(e.message || 'worker error'));
-    w.postMessage({ nam, name, workers, trainAudio }, trainAudio ? [trainAudio.x.buffer] : []); updateButtons();
+    w.postMessage({ nam, name, workers, trainAudio, cabIr }, [trainAudio?.x.buffer, cabIr?.buffer].filter(Boolean)); updateButtons();
   });
 }
 $('amp-convert').onclick = async () => {
   if (!state.nam || state.worker) return;
-  const name = starName(($('amp-name').value || 'AMP').slice(0, 15), state.cabFlag);
+  const name = starName(($('amp-name').value || 'AMP').slice(0, 15), state.bakeCab ? 'baked' : state.cabFlag);
+  if (state.bakeCab && state.cabFlag === 'included') toast('This capture already includes a cabinet: baking adds a second one.', 'bad');
   const t0 = performance.now(), prog = (s, v) => { $('amp-progress').hidden = false; $('amp-bar').style.width = `${Math.round(100 * v)}%`; $('amp-stage').textContent = `${s} · ${Math.round((performance.now() - t0) / 1000)} s`; };
   prog('Starting', 0);
   try {
@@ -602,7 +604,9 @@ $('amp-convert').onclick = async () => {
       $('amp-info').textContent += c.applied ? ` Input level matched to the GP-5 (capture calibrated at +${c.captureDbu} dBu: ${c.db >= 0 ? '+' : ''}${c.db.toFixed(1)} dB).` : ' The capture has no input calibration, so it is used at its own level.';
     } });
     state.record = m.record; state.converted = true; prog('Done', 1);
-    $('amp-quality').hidden = false; $('amp-quality').textContent = `Difference from the capture: ${m.quality.mel_db.toFixed(2)} dB (lower is closer; 1.5–3 dB sounds very similar).`;
+    $('amp-quality').hidden = false; $('amp-quality').textContent = m.baked
+      ? `Difference from the capture through the cabinet: ${m.quality.mel_db.toFixed(2)} dB (lower is closer; 1.5–3 dB sounds very similar).`
+      : `Difference from the capture: ${m.quality.mel_db.toFixed(2)} dB (lower is closer; 1.5–3 dB sounds very similar).`;
     toast('Conversion finished. Write it to the pedal when ready.', 'ok');
   } catch (e) {
     if (!e.cancelled) notice('Conversion failed: ' + e.message);
@@ -643,7 +647,7 @@ async function pumpQueue() {
   let cancelled = false;
   try {
     it.name = it.name.trim() || asciiName(it.file, /\.nam$/i);
-    const r = await convertNam(it.nam, starName(it.name, it.cabFlag), { progress: (stage, value) => { Object.assign(it, { stage, value, secs: Math.round((performance.now() - t0) / 1000) }); queueProgress(it); } });
+    const r = await convertNam(it.nam, starName(it.name, state.bakeCab ? 'baked' : it.cabFlag), { progress: (stage, value) => { Object.assign(it, { stage, value, secs: Math.round((performance.now() - t0) / 1000) }); queueProgress(it); } });
     Object.assign(it, r, { status: 'done', nam: null });
   } catch (e) {
     cancelled = !!e.cancelled;
@@ -658,7 +662,7 @@ async function pumpQueue() {
   }
 }
 function queueText(it, n) {
-  const cab = it.cabFlag === 'needs' ? ' · needs cab' : it.cabFlag === 'included' ? ' · cab included' : '';
+  const cab = it.baked ? ' · cab baked in' : it.cabFlag === 'needs' ? ' · needs cab' : it.cabFlag === 'included' ? ' · cab included' : '';
   if (it.status === 'waiting') return [String(n + 1), `${it.file} · waiting${cab}`];
   if (it.status === 'converting') return [`${Math.round(100 * it.value)}%`, `${it.stage} · ${it.secs} s`];
   if (it.status === 'done') return ['✓', (it.quality ? `Converted · ${it.quality.mel_db.toFixed(2)} dB from the capture` : 'Ready-made Frost model') + cab];
@@ -827,6 +831,24 @@ $('train-file').onchange = async e => {
   renderTrain();
 };
 $('train-clear').onclick = () => { state.train = null; renderTrain(); };
+// Baked cabinet: a cabinet IR folded into every conversion started while it is chosen (the same
+// 512 taps a CAB block would play), so the model needs no CAB block after it.
+function renderBake() {
+  const b = state.bakeCab, s = $('bake-state');
+  s.textContent = b ? `${b.name} · baked into each conversion` : 'Not chosen · the model is converted as captured';
+  s.className = 'trainstate' + (b ? ' ok' : ''); $('bake-clear').hidden = !b;
+  $('bake-pick').firstChild.textContent = b ? 'Change' : 'Choose cabinet .wav';
+}
+$('bake-file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const { h } = convertIr(new Uint8Array(await f.arrayBuffer()), 'CAB');
+    state.bakeCab = { name: f.name, h: Float32Array.from(h) };
+    toast('Cabinet set: conversions now bake it into the model.', 'ok');
+  } catch (err) { toast(`${f.name}: ${err.message}`, 'bad'); }
+  renderBake();
+};
+$('bake-clear').onclick = () => { state.bakeCab = null; renderBake(); };
 $('amp-cancel').onclick = () => { if (state.worker && !queueBusy()) { state.stopConversion(); toast('Conversion cancelled.'); } };
 $('amp-download').onclick = () => {
   if (!state.record) return; const label = recordLabel(state.record);
@@ -1626,7 +1648,7 @@ function updateButtons() {
   $('amp-download').hidden = !(state.converted && state.record) || single;
   $('amp-convert').hidden = !state.nam;
   $('amp-fields').hidden = $('amp-actions').hidden = formIdle;
-  $('amp-training').hidden = !state.nam && !queue.length;
+  $('amp-training').hidden = $('amp-bake').hidden = !state.nam && !queue.length;
   $('amp-conversion-note').hidden = !state.nam && !queue.length;
   $('model-file').disabled = !!op;
   $('model-import').disabled = !!op;
@@ -1635,6 +1657,7 @@ function updateButtons() {
     $(prefix + '-use').disabled = !!op;
   }
   $('train-file').disabled = conv; $('train-pick').classList.toggle('disabled', conv); $('train-clear').disabled = conv;
+  $('bake-file').disabled = conv; $('bake-pick').classList.toggle('disabled', conv); $('bake-clear').disabled = conv;
   $('amp-write').disabled = !hw || !state.record || single || !!op;
   why('amp-why', !state.record ? '' : !hw ? offline : op ? `Waiting for "${op}" to finish.` : '');
   $('cab-write').disabled = !hw || !state.cab || !!op;
