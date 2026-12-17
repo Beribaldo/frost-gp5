@@ -1,7 +1,7 @@
 // Host checks for web/converter (run by tests/test_fcm_converter.py). Prints one JSON line.
 import fs from 'node:fs';
 import { packRecord, crc32 } from '../../web/converter/record.js';
-import { fitCascade } from '../../web/converter/iir.js';
+import { fitCascade, refineLogMag } from '../../web/converter/iir.js';
 import { lfilter, sosfilt, resamplePoly, firwin } from '../../web/converter/dsp.js';
 import { makeParams, batchGrad } from '../../web/converter/refine.js';
 import { loadNam, renderNam, renderNamBlocks } from '../../web/converter/nam.js';
@@ -15,6 +15,10 @@ const sos = [[0.3, 0.1, -0.05, 1, -1.2, 0.5], [1, -0.5, 0.2, 1, -0.4, 0.1], [0.8
 const imp = new Float64Array(512); imp[0] = 1; const h = sosfilt(sos, imp), fit = fitCascade(h, 3);
 const y1 = sosfilt(fit.sos, imp); let e = 0, p = 0; for (let i = 0; i < 512; i++) { e += (y1[i] - h[i]) ** 2; p += h[i] ** 2; }
 out.iir = { err: fit.err, esr: e / p, sections: fit.sos.length, stable: fit.sos.every(s => Math.abs(s[5]) < 1 && Math.abs(s[4]) < 1 + s[5]) };
+// log-magnitude refinement: from an exact fit it stays exact; from a rough 2-section fit it ends closer, stable
+const isStable = q => q.every(s => Math.abs(s[5]) < 1 && Math.abs(s[4]) < 1 + s[5]);
+const ex = refineLogMag(fit.sos, h), rough = refineLogMag(fitCascade(h, 2).sos, h);
+out.logmag = { exact: [ex.rmsDb0, ex.rmsDb], rough: [rough.rmsDb0, rough.rmsDb], stable: isStable(ex.sos) && isStable(rough.sos) };
 // gradient check at a few parameters
 const rx = guitarish(8, 44100, 5), ry = rx.map(v => 0.4 * Math.tanh(4 * v));
 const P = makeParams({ pre: Object.assign(new Float64Array(128), { 0: 1 }), post: Object.assign(new Float64Array(128), { 0: 1 }), g: 1.5, A: [0.4, 0.35], K: [8, 9] });
@@ -50,6 +54,6 @@ if (process.argv[3] && fs.existsSync(process.argv[3])) {
   // the same fit with a cabinet baked in: only the post filter differs
   const rb = await fitRecord(sig, 'SMOKE', { steps: 4, cabIr }), same = k => JSON.stringify(rb.model[k]) === JSON.stringify(r.model[k]);
   out.bake.fit = { amp_unchanged: ['pre', 'mid', 'g', 'A', 'K', 'ea', 'ek'].every(same), post_changed: !same('post'), sections: rb.model.post.length, bytes: rb.record.length };
-  out.smoke = { bytes: r.record.length, crc_ok: crc32(r.record.subarray(0, 396)) === new DataView(r.record.buffer).getUint32(396, true), sections: [r.model.pre.length, r.model.mid.length, r.model.post.length] };
+  out.smoke = { post_rms_db: r.fitError.postRmsDb, bytes: r.record.length, crc_ok: crc32(r.record.subarray(0, 396)) === new DataView(r.record.buffer).getUint32(396, true), sections: [r.model.pre.length, r.model.mid.length, r.model.post.length] };
 }
 console.log(JSON.stringify(out));

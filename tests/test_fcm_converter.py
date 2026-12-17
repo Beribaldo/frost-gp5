@@ -26,6 +26,9 @@ class ConverterTests(unittest.TestCase):
         import zlib;self.assertEqual(self.r['crc'],zlib.crc32(b'FrostCaptureModel'))
     def test_biquad_fit_recovers_a_known_cascade(self):
         i=self.r['iir'];self.assertEqual(i['sections'],3);self.assertTrue(i['stable']);self.assertLess(i['esr'],1e-6)
+    def test_log_magnitude_refinement_never_ends_worse_and_stays_stable(self):
+        l=self.r['logmag'];self.assertTrue(l['stable']);self.assertLess(l['exact'][1],0.05)
+        self.assertLessEqual(l['exact'][1],l['exact'][0]);self.assertLess(l['rough'][1],l['rough'][0])
     def test_gradients_match_finite_differences(self):self.assertLess(self.r['grad_worst_rel'],5e-3)
     def test_resampler_and_antialias_filter(self):
         self.assertEqual(self.r['resample']['length'],44100);self.assertLess(self.r['resample']['max_err'],1e-3)
@@ -41,4 +44,5 @@ class ConverterTests(unittest.TestCase):
     def test_nam_render_and_smoke_conversion(self):
         n=self.r['nam'];self.assertEqual((n['info']['channels'],n['info']['weights']),(8,12146));self.assertLess(n['block_vs_scalar'],1e-12)
         s=self.r['smoke'];self.assertEqual((s['bytes'],s['crc_ok'],s['sections']),(400,True,[3,1,3]))
+        self.assertLessEqual(s['post_rms_db'][1],s['post_rms_db'][0])
 if __name__=='__main__':unittest.main()

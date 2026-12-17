@@ -106,7 +106,7 @@ function toSos(b, a) {
   return sec;
 }
 
-// ---- log-magnitude refinement (baked cabinet) ----
+// ---- log-magnitude refinement (post filter, also with a baked cabinet) ----
 // The equation-error fit above matches the complex response; what is heard (and what the
 // converter's quality figure measures) is the level per band. refineLogMag starts from such
 // a fit and moves the coefficients by Levenberg-Marquardt (numerical Jacobian) to the

@@ -1,8 +1,9 @@
 // NAM A2 -> FCM record, the whole pipeline (browser or Node):
 // 1 teacher renders (full A2 submodel, at its own rate) of probes + 90 s of
 //   guitar-like audio; 2 spectral baseline; 3 gradient refinement (cSB+3);
-// 4 biquad fit 3+1+3; 5 the 400-byte record the pedal loads. With a baked cabinet
-// (opts.cabIr) step 4 fits the post filter to post FIR x cabinet instead.
+// 4 biquad fit 3+1+3, the post filter then refined to the post FIR's band levels;
+// 5 the 400-byte record the pedal loads. With a baked cabinet (opts.cabIr) step 4
+// fits the post filter to post FIR x cabinet instead.
 // A converted model is an APPROXIMATION of its NAM capture.
 import { loadNam, renderNamBlocks as renderNam } from './nam.js';
 import { resamplePoly, firFilter } from './dsp.js';
@@ -61,7 +62,13 @@ export async function fitRecord(sig, name, opts = {}, log = () => {}) {
   await train(P, sig.xa, sig.ya, { steps, gradFn: opts.gradFn, onStep: (s, loss) => log({ stage: 'refine', step: s, steps, loss }) });
   const m = exportModel(P), [kp, km, ko] = opts.sections ?? DEFAULTS.sections, fit = {};
   const cas = (k, K) => { const r = fitCascade(m[k], K); fit[k] = r.err; return r.sos; };
-  const post = () => { if (!opts.cabIr) return cas('post', ko); const r = bakedPost(m.post, opts.cabIr, ko); fit.post = r.err; fit.cabRmsDb = r.rmsDb; return r.sos; };
+  // Post: the equation-error fit refined in log magnitude (refineLogMag). On the NAM example A2
+  // capture (2026-12-17) this took the quality figure from 3.57 to 3.38 dB (loud passages 2.13 to
+  // 1.84) and the level from 0.89 to 0.99 of the capture's; refining pre or mid changed < 0.02 dB.
+  const post = () => {
+    const r = opts.cabIr ? bakedPost(m.post, opts.cabIr, ko) : (f => ({ ...refineLogMag(f.sos, m.post), err: f.err }))(fitCascade(m.post, ko));
+    fit.post = r.err; fit.postRmsDb = [r.rmsDb0, r.rmsDb]; return r.sos;
+  };
   const model = { pre: cas('pre', kp), mid: cas('mid', km), post: post(), g: m.g, A: m.A, K: m.K, ea: m.ea, ek: m.ek, aa: Array.from(AA) };
   log({ stage: 'iir', fit });
   return { record: packRecord(name, model), model, fir: m, sb, fitError: fit };
