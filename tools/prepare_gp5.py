@@ -218,6 +218,23 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     builder=destination/'platform/dsp/build.py';text=builder.read_text();needle='        binf = d / "hello.bin"'
     if text.count(needle)!=1:raise ValueError('DSP ELF retention patch mismatch')
     builder.write_text(text.replace(needle,'        import shutil\n        audit = ROOT / "build" / "audit"\n        audit.mkdir(parents=True, exist_ok=True)\n        shutil.copy2(elf, audit / "dsp.elf")\n'+needle))
+    if overlays and ir_link and media_platform is not None:
+        # Release profile: these LARGE addresses are pinned (a shift of LARGE objects made route adds late on the pedal,
+        # 2026-12-07). Most are static, which a linker-script ASSERT cannot see, so the build reads them from the ELF
+        # (after keeping a copy in build/audit) and stops if one moved. frost_ovl_pool2 also has its linker ASSERT above.
+        pinned={'__lcode_end':0x10007ED0,'frost_ovl_pool':0x10008078,'frost_load_cost_ram':0x1001C20C,'frost_ovl_plan_cache':0x1001C2FC,
+                'preset_transfer':0x1001C7E0,'frost_ovl_pool2':0x1001CBE0,'__large_end':0x1001E7F4}
+        text=builder.read_text()
+        if text.count(needle)!=1:raise ValueError('DSP pinned-address check patch mismatch')
+        builder.write_text(text.replace(needle,
+            '        pinned = %r\n'
+            '        seen = {}\n'
+            '        for l in subprocess.check_output([tool("arm-none-eabi-nm"), str(elf)]).decode().splitlines():\n'
+            '            f = l.split()\n'
+            '            if len(f) == 3 and f[2] in pinned: seen.setdefault(f[2], []).append(int(f[0], 16))\n'
+            '        moved = {n: [hex(x) for x in seen.get(n, [])] for n, a in pinned.items() if seen.get(n) != [a]}\n'
+            '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache.unused, FROST_OVL_POOL): {moved}")\n'
+            '        print("DSP pinned LARGE addresses: %%d OK" %% len(pinned))\n'%pinned+needle))
     media=None
     if media_platform is not None:
         from media_compat import apply
