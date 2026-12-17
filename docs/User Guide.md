@@ -673,6 +673,14 @@ faster, rate at random, so it never sounds like a steady vibrato) and
 All three use one of the modulation memories, so they can share a chain with
 a delay or a reverb.
 
+### Bass compressor
+
+**BLEND** (DYNAMICS / EQ, BLEND COMP) has a third **PICKUP** setting for
+bass: **BASS** gives a slower attack (about 20 ms, so the pluck comes
+through) and a longer release (about 600 ms, so the low notes don't pump or
+buzz), with no input pad. SUSTAIN, BLEND and TONE work as on guitar; a
+**BLEND** around 50 to 70 keeps the bass's own attack under the squeeze.
+
 ### Slicer
 
 **SLICER** (MODULATION) cuts the guitar in a rhythm. PATTERN picks which

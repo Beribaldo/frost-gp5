@@ -143,7 +143,7 @@ including with TAIL ON.
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
 | SQUASH | Squash Comp | OUTPUT, SENS | MXR M102 Dyna Comp |
-| BLEND | Blend Comp | SUSTAIN, LEVEL, BLEND, TONE, PICKUP | Keeley Compressor Plus |
+| BLEND | Blend Comp; PICKUP BASS gives a slower attack and a longer release for bass (no pumping on low notes) | SUSTAIN, LEVEL, BLEND, TONE, PICKUP (SINGLE / HUMBKR / BASS) | Keeley Compressor Plus |
 | EQ-9 | 9-Band Graphic EQ; ±15 dB per band and output level | 62.5, 125, 250, 500, 1K, 2K, 4K, 8K, 16K, LEVEL | MXR-style octave band layout |
 | CALIEQ | Cali 5-Band EQ: broad bands for the classic "V" (80 and 6.6K up, 750 down); best after an amp | 80, 240, 750, 2.2K, 6.6K, LEVEL | Mesa/Boogie Mark IIC+ graphic EQ |
 | NOISE | Noise Suppressor | THRESH, DECAY, MODE | Boss NS-2 |

@@ -572,7 +572,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
 | SQUASH | **0 OUTPUT** (0–100); **1 SENS** (0–100) |
-| BLEND | **0 SUSTAIN** (0–100); **1 LEVEL** (0–100); **2 BLEND** (0–100); **3 TONE** (0–100); **4 PICKUP** (SINGLE / HUMBKR) |
+| BLEND | **0 SUSTAIN** (0–100); **1 LEVEL** (0–100); **2 BLEND** (0–100); **3 TONE** (0–100); **4 PICKUP** (SINGLE / HUMBKR / BASS) |
 | EQ-9 | **0 62.5** (-15–15 dB); **1 125** (-15–15 dB); **2 250** (-15–15 dB); **3 500** (-15–15 dB); **4 1K** (-15–15 dB); **5 2K** (-15–15 dB); **6 4K** (-15–15 dB); **7 8K** (-15–15 dB); **8 16K** (-15–15 dB); **9 LEVEL** (-15–15 dB) |
 | CALIEQ | **0 80** (-12–12 dB); **1 240** (-12–12 dB); **2 750** (-12–12 dB); **3 2.2K** (-12–12 dB); **4 6.6K** (-12–12 dB); **5 LEVEL** (-12–12 dB) |
 | NOISE | **0 THRESH** (0–100); **1 DECAY** (0–100); **2 MODE** (REDUCE / MUTE) |
