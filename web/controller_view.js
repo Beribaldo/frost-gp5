@@ -3,10 +3,10 @@
 // any effect, presets, raw MIDI), write it into the controller (it keeps the setup when plugged straight into the GP-5
 // by its USB HOST port), watch each press light its switch and, while both are on this computer, pass the presses on
 // to the GP-5.
-import { CHOC, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.18.11';
-import { loadCatalog, formatValue } from './live.js?v=1.18.11';
-import { Tour } from './tour.js?v=1.18.11';
-import { keepName } from './i18n.js?v=1.18.11';
+import { CHOC, SWITCH_MIDI_BYTES, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.18.14';
+import { loadCatalog, formatValue } from './live.js?v=1.18.14';
+import { Tour } from './tour.js?v=1.18.14';
+import { keepName } from './i18n.js?v=1.18.14';
 
 // Pairs offered on this page (p: footswitches p and p+1 together). The Chocolate Plus keeps A+B and C+D for itself (its
 // E and F keys, which change its group) and sends nothing for them, so only B+C reaches Frost.
@@ -184,6 +184,7 @@ export class ControllerView {
     } catch (e) { this.stop(); this.say(e.message || String(e), 'bad'); }
   }
   async startDemo() {
+    if (this.busy) return;
     this.stop();
     const sim = new SimulatedChocolate(); this.link = new ChocolateLink(sim); sim.onmessage = d => this.link?.receive(d); this.demo = true;
     this.link.onshort = d => this.pressed(d);
@@ -192,53 +193,86 @@ export class ControllerView {
     this.hooks.toast?.('Demo: a simulated controller. Nothing is written to a real one.');
   }
   async read() {
-    if (!this.link || this.busy) return;
+    const link = this.link;
+    if (!link || this.busy) return;
     this.busy = true; this.say('Reading the controller…');
     try {
       // All 8 groups: A+B and C+D on the controller change its group, and each group has its own setup (a new
       // Chocolate Plus: PC 0, preset 01, on every footswitch of groups 2 to 8). The page edits the group chosen in
       // its Group list and writes every group that changed.
-      this.header = await this.link.readHeader();
-      this.groups = await this.link.readGroups();
+      const header = await link.readHeader();
+      if (link !== this.link) return;
+      const groups = await link.readGroups();
+      if (link !== this.link) return;
+      this.header = header;
+      this.groups = groups;
       this.groupSetups = this.groups.map(set => set.map(r => setupOfRecord(parseRecord(r))));
       this.groupSaved = this.groupSetups.map(set => set.map(recordOfSetup));
       this.groupCustom = this.groupSetups.map(set => set.map(s => recognize(s).id === 'custom'));
       if (!(this.group >= 0 && this.group < CHOC.GROUPS)) this.group = 0;
       this.useGroup();
       this.busy = false; this.say('');
-    } catch (e) { this.busy = false; this.records = null; this.groupSetups = null; this.say(e.message || String(e), 'bad'); }
+    } catch (e) {
+      if (link !== this.link) return;
+      this.busy = false; this.records = null; this.groupSetups = null; this.say(e.message || String(e), 'bad');
+    }
   }
   async write() {
-    if (!this.link || !this.records || this.busy || !this.pending) return;
+    const link = this.link;
+    if (!link || !this.records || this.busy || !this.pending) return;
+    this.busy = true;
+    this.say('Writing to the controller…');
     // The controller's own mode is the player's choice: asked first, never switched silently. Declined, the setups are
     // still written (they play once the controller is in Advanced Custom), and the mode stays as it is.
-    let switchMode = false;
-    if (!this.advanced) {
-      const title = 'Switch the controller to Advanced Custom?', text = 'The controller is in another of its modes (such as Program Change), where its footswitches ignore the setups this page writes. Write can switch it to Advanced Custom, as its own app does, after writing the setups. Only that setting changes.';
-      switchMode = !!(await (this.hooks.ask ? this.hooks.ask(title, text, 'Switch and write') : Promise.resolve(confirm(`${title}\n\n${text}`))));
-      if (!switchMode && !this.dirty) return;
-    }
-    this.busy = true; this.say('Writing to the controller…');
     try {
-      for (let g = 0; g < CHOC.GROUPS; g++) for (let i = 0; i < 4; i++) {
-        const want = recordOfSetup(this.groupSetups[g][i]);
-        if (same(this.groupSaved[g][i], want)) continue;          // only what changed
-        await this.link.write(recordAddress(i, g), buildRecord(this.groups[g][i], want));
+      let switchMode = false;
+      if (!this.advanced) {
+        const title = 'Switch the controller to Advanced Custom?', text = 'The controller is in another of its modes (such as Program Change), where its footswitches ignore the setups this page writes. Write can switch it to Advanced Custom, as its own app does, after writing the setups. Only that setting changes.';
+        switchMode = !!(await (this.hooks.ask ? this.hooks.ask(title, text, 'Switch and write') : confirm(`${title}\n\n${text}`)));
+        if (link !== this.link) return;
+        if (!switchMode && !this.dirty) {
+          this.busy = false; this.say('');
+          return;
+        }
       }
-      // The mode last, as its app does for Advanced Custom: a write that fails above leaves the controller in its old
-      // mode with its old setup, never in Advanced Custom with the old setup.
-      if (switchMode) await this.link.write(CHOC.MODE, Uint8Array.of(CHOC.ADVANCED));
-      const wanted = this.groupSetups.map(set => set.map(recordOfSetup));
-      this.busy = false; await this.read();
-      if (!same(this.groupSaved, wanted) || (switchMode && !this.advanced)) throw new Error('The controller did not keep the new setup. Read it again and retry.');
+      for (let g = 0; g < CHOC.GROUPS; g++) for (let i = 0; i < CHOC.SWITCHES; i++) {
+        const want = recordOfSetup(this.groupSetups[g][i]);
+        if (same(this.groupSaved[g][i], want)) continue;
+        const address = recordAddress(i, g);
+        const updated = buildRecord(this.groups[g][i], want);
+        await link.write(address, updated.subarray(0, SWITCH_MIDI_BYTES));
+        if (link !== this.link) return;
+        const stored = await link.read(address, CHOC.RECORD);
+        if (link !== this.link) return;
+        // Keep the edited setup in place. Update the saved copy so a retry skips verified writes.
+        this.groups[g][i] = stored;
+        this.groupSaved[g][i] = parseRecord(stored);
+        if (!same(this.groupSaved[g][i], want)) {
+          throw new Error(`Footswitch ${SWITCH_NAMES[i]} in group ${g + 1} did not match after writing. Choose Write to controller to retry.`);
+        }
+      }
+      // Switch modes after all changed footswitches have been verified.
+      if (switchMode) {
+        await link.write(CHOC.MODE, Uint8Array.of(CHOC.ADVANCED));
+        if (link !== this.link) return;
+        const header = await link.readHeader();
+        if (link !== this.link) return;
+        this.header = header;
+        if (!this.advanced) throw new Error('The controller did not switch to Advanced Custom. Choose Write to controller to retry.');
+      }
       this.writes++;
-      this.hooks.toast?.(this.demo ? 'Saved in the simulated controller.' : 'Saved in the controller. It keeps this setup on the GP-5 too.', 'ok');
-    } catch (e) { this.busy = false; this.say(e.message || String(e), 'bad'); this.hooks.toast?.('Writing to the controller failed.', 'bad'); }
+      this.busy = false; this.say('');
+      this.hooks.toast?.(this.demo ? 'Saved in the simulated controller.' : 'Write verified over USB.', 'ok');
+    } catch (e) {
+      if (link !== this.link) return;
+      this.busy = false; this.say(e.message || String(e), 'bad');
+      this.hooks.toast?.('Writing to the controller failed.', 'bad');
+    }
   }
   stop() {
     if (this.input) this.input.onmidimessage = null;
     if (this.access) this.access.onstatechange = null;
-    this.link = null; this.input = null; this.access = null; this.records = null; this.groupSetups = null; this.header = null; this.group = 0; this.demo = false;
+    this.link = null; this.input = null; this.access = null; this.records = null; this.groupSetups = null; this.header = null; this.group = 0; this.demo = false; this.busy = false;
     this.lit = [false, false, false, false]; this.toggled = [false, false, false, false];
     this.q('name').textContent = 'Chocolate Plus'; this.q('last').textContent = ''; this.say('');
   }

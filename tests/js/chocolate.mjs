@@ -7,6 +7,7 @@ const root = new URL('../../web/', import.meta.url);
 const app = await fs.readFile(new URL('app.js', root), 'utf8');
 const version = app.match(/export const VERSION = '([^']+)'/)[1];
 const C = await import(new URL(`chocolate.js?v=${version}`, root));
+const { ControllerView } = await import(new URL(`controller_view.js?v=${version}`, root));
 const bytes = s => Uint8Array.from(s.trim().split(/\s+/), h => parseInt(h, 16));
 const unhex = s => Uint8Array.from(s.match(/../g), h => parseInt(h, 16));
 
@@ -204,6 +205,96 @@ assert.ok(changed.every(i => i >= C.recordAddress(2) && i < C.recordAddress(3)),
   await link.write(C.CHOC.MODE, Uint8Array.of(C.CHOC.ADVANCED));
   assert.equal((await link.readHeader())[0], C.CHOC.ADVANCED);
   assert.deepEqual([...sim.memory].flatMap((x, i) => x !== before[i] ? [i] : []), [0], 'only the mode byte changed');
+}
+// An acknowledged write that leaves B unchanged must keep B's edit pending for a retry.
+{
+  const device = new C.SimulatedChocolate();
+  const addressB = C.recordAddress(1, 2);
+  const writes = [];
+  let dropB = true;
+  const connection = new C.ChocolateLink({ send(bytes) {
+    const request = C.decode(bytes);
+    if (request.cmd === 0x22) {
+      const address = new DataView(Uint8Array.from(request.payload).buffer).getUint32(1, true);
+      writes.push(address);
+      if (address === addressB && dropB) {
+        connection.receive(C.encode(C.packet(0, [0])));
+        return;
+      }
+    }
+    device.send(bytes);
+  } });
+  device.onmessage = bytes => connection.receive(bytes);
+  const notices = [];
+  const view = Object.assign(Object.create(ControllerView.prototype), {
+    link: connection, busy: false, group: 2, writes: 0,
+    say(text) { this.note = text; }, hooks: { toast: (message, kind) => notices.push(kind) },
+  });
+  await view.read();
+  const originalB = view.records[1];
+  const draftA = C.quickSetup({ ...D, id: 'preset', preset: 19 });
+  const draftB = C.quickSetup({ ...D, id: 'preset', preset: 20 });
+  view.setups[0] = draftA;
+  view.setups[1] = draftB;
+  await view.write();
+  assert.match(view.note, /Footswitch B in group 3/);
+  assert.equal(view.setups[1], draftB);
+  assert.deepEqual(view.saved[0], C.recordOfSetup(draftA));
+  assert.deepEqual(view.records[1], originalB);
+  assert.equal(view.dirty, true);
+  assert.deepEqual(notices, ['bad']);
+  dropB = false;
+  await view.write();
+  assert.deepEqual(writes, [C.recordAddress(0, 2), 3584, addressB, addressB]);
+  assert.deepEqual(view.saved[1], C.recordOfSetup(draftB));
+  assert.equal(view.dirty, false);
+  assert.deepEqual(notices, ['bad', 'ok']);
+}
+// Firmware 013 hardware readback showed group 1 B reverting from byte 512 onward,
+// and group 2 A keeping only the first 31 bytes of its record (through byte 1791).
+// Model a controller that acknowledges the whole write in RAM but persists only its first page.
+{
+  const device = new C.SimulatedChocolate();
+  const persisted = device.memory.slice();
+  const before = persisted.slice();
+  const connection = new C.ChocolateLink({ send(bytes) {
+    const request = C.decode(bytes);
+    if (request.cmd === 0x22) {
+      const address = new DataView(Uint8Array.from(request.payload).buffer).getUint32(1, true);
+      const pageEnd = (Math.floor(address / 256) + 1) * 256;
+      persisted.set(request.payload.slice(8, 8 + pageEnd - address), address);
+    }
+    device.send(bytes);
+  } });
+  device.onmessage = bytes => connection.receive(bytes);
+  const view = Object.assign(Object.create(ControllerView.prototype), {
+    link: connection, busy: false, group: 0, writes: 0, say() {}, hooks: {},
+  });
+  await view.read();
+  const expected = before.slice();
+  for (const [g, i, preset] of [[0, 0, 4], [0, 1, 5], [0, 2, 6], [0, 3, 7], [1, 0, 8]]) {
+    const at = C.recordAddress(i, g);
+    const setup = C.gestureRecord(i, { tap: { kind: 'preset', preset } });
+    view.groupSetups[g][i] = C.setupOfRecord(setup);
+    expected.set(C.buildRecord(before.subarray(at, at + C.CHOC.RECORD), setup), at);
+  }
+  await view.write();
+  assert.equal(view.dirty, false, 'same-session readback');
+  device.memory.set(persisted);
+  await view.read();
+  for (const [g, i] of [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1]]) {
+    const at = C.recordAddress(i, g);
+    assert.deepEqual(view.groups[g][i], expected.slice(at, at + C.CHOC.RECORD), `group ${g + 1} switch ${i + 1} after restart`);
+  }
+}
+// A truncated reply with a valid checksum must not fill missing data with zeroes.
+{
+  const connection = new C.ChocolateLink({ send(bytes) {
+    const { cmd, payload } = C.decode(bytes);
+    connection.receive(C.encode(C.packet(cmd, [...payload, 7])));
+    connection.receive(C.encode(C.packet(cmd, [...payload, 7, 9])));
+  } });
+  assert.deepEqual(await connection.read(510, 2), Uint8Array.of(7, 9));
 }
 // A long read is asked in pieces no bigger than the editor's own (1009 bytes).
 assert.equal((await link.read(0, 3000)).length, 3000);
