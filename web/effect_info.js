@@ -7,6 +7,8 @@
 // them up: no affiliation, and Frost's models are its own DSP (see NOTE). When unsure, an effect has none.
 // tests/js/effect_info.mjs checks that every effect in effects.json has an entry.
 
+import { controlNotes, tipFor } from './effect_controls.js?v=1.18.15';
+
 export const NOTE = 'References are for comparison only. Product and company names are trademarks of their owners; Frost is not affiliated with or endorsed by them, and its models are its own DSP, not exact copies.';
 export const LIKE = 'Similar to / inspired by';
 
@@ -182,10 +184,18 @@ export function openEffectInfo(type, catalog, color) {
   dialog.append(head);
   dialog.append(mk('p', 'fx-about-text', i?.about || 'No description yet.'));
   const like = likeBlock(type); if (like) dialog.append(like);
+  const tip = tipFor(type);
+  if (tip) { const p = mk('p', 'fx-about-tip'); p.append(mk('span', 'fx-about-likelabel', 'Tip'), mk('span', '', tip)); dialog.append(p); }
   if (e.params?.length) {
-    const p = mk('p', 'fx-about-controls');
-    p.append(mk('span', 'fx-about-likelabel', 'Controls'), keep(mk('span', '', e.params.map(x => x.name).join(', '))));
-    dialog.append(p);
+    // The controls particular to this effect (and the shared INSTR, TAIL...) with what they do; the plain
+    // ones (LEVEL, MIX...) by name only, on one line after them.
+    const box = mk('div', 'fx-about-controls'), list = mk('dl', 'fx-about-knobs'), notes = controlNotes(type, e.params);
+    const named = new Set(notes.map(([n]) => n)), plain = e.params.map(x => x.name).filter(n => !named.has(n));
+    box.append(mk('span', 'fx-about-likelabel', 'Controls'));
+    for (const [name, text] of notes) { const row = mk('div', 'fx-about-knob'); row.append(keep(mk('dt', '', name)), mk('dd', '', text)); list.append(row); }
+    if (notes.length) box.append(list);
+    if (plain.length) box.append(keep(mk('p', 'fx-about-plain', plain.join(', '))));
+    dialog.append(box);
   }
   if (like) dialog.append(mk('p', 'fx-about-note', NOTE));
   if (!dialog.open) { try { dialog.showModal(); } catch { dialog.setAttribute('open', ''); } }
