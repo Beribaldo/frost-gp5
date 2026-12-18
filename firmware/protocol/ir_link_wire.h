@@ -20,7 +20,25 @@
  * version as loaded. Both sides include this header. */
 #define FROST_IRL_SYNC_D 0xC0DE5A17u   /* DSP -> controller (as OpenGP5) */
 #define FROST_IRL_SYNC_N 0xC0DE5A71u   /* controller -> DSP */
-#ifdef FROST_USB_AUDIO
+#ifdef FROST_CONTROLLER_DELAY
+#define FROST_IRL_MAGIC_D 0x374C4946u
+#define FROST_IRL_MAGIC_N 0x384C4946u
+/* The delay/tuner occupies one of the two audio streams. Splitting IR uploads
+ * into 32 taps per chunk leaves room for controls without increasing DMA time. */
+#define FROST_IRL_DELAY_D_SHIFT 2u
+#define FROST_IRL_DELAY_N_SHIFT 18u
+#define FROST_IRL_DELAY_MASK 3u
+#define FROST_IRL_DELAY_GENERATION 63u
+#define FROST_IRL_DELAY_REPLY_MASK 0x33fu
+#define FROST_IRL_DELAY_ENABLED (1u<<26)
+#define FROST_IRL_DELAY_CUT (1u<<27)
+#define FROST_IRL_DELAY_TAIL (1u<<28)
+#define FROST_IRL_DELAY_STEREO (1u<<29)
+#define FROST_IRL_DELAY_SIDE (1u<<28)
+#define FROST_IRL_DELAY_ADD (1u<<29)
+#define FROST_IRL_TUNER_TYPE 255u
+#define FROST_IRL_W_PARAMS (FROST_IRL_W_TAPS+FROST_IRL_CHUNK/2u)
+#elif defined(FROST_USB_AUDIO)
 #define FROST_IRL_MAGIC_D 0x334C4946u /* FIL3: media frame, refuse a legacy peer */
 #define FROST_IRL_MAGIC_N 0x344C4946u /* FIL4 */
 #else
@@ -31,8 +49,12 @@
 #define FROST_IRL_BLOCK 64u
 #define FROST_IRL_STREAMS 2u
 #define FROST_IRL_TAPS 512u
-#define FROST_IRL_CHUNK 64u                                  /* taps per sideband chunk */
-#define FROST_IRL_CHUNKS (FROST_IRL_TAPS/FROST_IRL_CHUNK)    /* 8 */
+#ifdef FROST_CONTROLLER_DELAY
+#define FROST_IRL_CHUNK 32u
+#else
+#define FROST_IRL_CHUNK 64u
+#endif
+#define FROST_IRL_CHUNKS (FROST_IRL_TAPS/FROST_IRL_CHUNK)
 /* Word offsets after the sync word, both directions. */
 #define FROST_IRL_W_MAGIC 0u
 #define FROST_IRL_W_FLAGS 1u      /* D: bit0 remote mode, bits 8..9 streams written. N: ready versions */
@@ -40,7 +62,7 @@
 #define FROST_IRL_W_SCALE 3u      /* D: float bits of the chunk's coefficient scale. N: ctl blocks */
 #define FROST_IRL_W_VERSIONS 4u   /* D: current versions v0 | v1 << 8. N: frames refused */
 #define FROST_IRL_W_INFO 5u       /* D: DSP cycles. N: USB direct-off in media profile, otherwise 0 */
-#define FROST_IRL_W_TAPS 6u       /* D: 32 words = 64 int16 taps (tap 2i low half). N: 0 */
+#define FROST_IRL_W_TAPS 6u       /* D: packed int16 taps on D, side output or tuner result on N */
 #define FROST_IRL_W_AUDIO 38u     /* 64 int32 per stream: D Q23 input, N raw sums */
 #ifdef FROST_USB_AUDIO
 /* 64 packed stereo frames each way; the tag remains last. */

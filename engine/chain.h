@@ -41,6 +41,12 @@ typedef struct {
     unsigned pending_preset_active;
     unsigned pending_policy_slot,pending_policy_value;   /* during a route change: NAM LITE slot mask */
 } FrostChain;
+#ifdef FROST_CONTROLLER_DELAY
+#define frost_chain_delay_available(s,type) 1
+#define frost_chain_audio_streams_fit(irs,delays) ((irs)+(delays)<=2u)
+#else
+#define frost_chain_delay_available(s,type) ((s)->delay_workspace)
+#endif
 /* Contains internal workspace pointers: never memcpy/move an initialized
  * chain. Initialize each chain at its final address. */
 void frost_chain_init(FrostChain *s);

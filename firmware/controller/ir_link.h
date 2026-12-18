@@ -169,6 +169,9 @@ static void irl_sideband(const int32_t *in)
         irl.ready=(irl.ready&~((0xffu<<(8u*j))|(1u<<(16u+j))))|(v<<(8u*j))|(1u<<(16u+j));
     }
 }
+#ifdef FROST_CONTROLLER_DELAY
+#include "delay_link.h"
+#endif
 /* rx: the frame just received; tx: the frame for the next exchange (already
  * armed: everything but the tag may go out stale, the tag goes last). */
 #ifdef FROST_USB_AUDIO
@@ -182,15 +185,32 @@ static void irl_work(const int32_t *rx,int32_t *tx)
     out[FROST_IRL_W_TAG]=-1;
     if(!in || (uint32_t)in[FROST_IRL_W_MAGIC]!=FROST_IRL_MAGIC_D){++irl.refused;
         IRL_LINES_WB(tx,FROST_IRL_BYTES);return;}
+#ifdef FROST_CONTROLLER_DELAY
+    const unsigned flags=(uint32_t)in[FROST_IRL_W_FLAGS];
+    unsigned delay=(flags>>10)&(flags>>8)&FROST_IRL_DELAY_MASK,delay_reply=0;
+    const unsigned generation=((uint32_t)in[FROST_IRL_W_FLAGS]>>FROST_IRL_DELAY_D_SHIFT)&FROST_IRL_DELAY_GENERATION;
+    if(delay==3u)delay=0;
+    if(!delay)irl_delay_generation=UINT32_MAX;
+#endif
     irl_sideband(in);
     irl.dsp=(uint32_t)in[FROST_IRL_W_INFO];
     mask=((uint32_t)in[FROST_IRL_W_FLAGS]>>8)&3u;irl.remote=(uint32_t)in[FROST_IRL_W_FLAGS]&1u;irl.streams=mask;
     for(j=0;j<FROST_IRL_STREAMS;++j){
         int32_t *y=out+FROST_IRL_W_AUDIO+j*FROST_IRL_BLOCK;
+#ifdef FROST_CONTROLLER_DELAY
+        if(delay&(1u<<j)){
+            delay_reply=irl_delay_block(in,out,j,generation);
+            irc_clear(&irl.s[j]);
+            continue;
+        }
+#endif
         if(mask&(1u<<j))irc_block(&irl.s[j],in+FROST_IRL_W_AUDIO+j*FROST_IRL_BLOCK,y);
         else{irc_clear(&irl.s[j]);for(n=0;n<FROST_IRL_BLOCK;++n)y[n]=0;}
     }
     out[FROST_IRL_W_MAGIC]=(int32_t)FROST_IRL_MAGIC_N;out[FROST_IRL_W_FLAGS]=(int32_t)irl.ready;
+#ifdef FROST_CONTROLLER_DELAY
+    out[FROST_IRL_W_FLAGS]|=(int32_t)delay_reply;
+#endif
 #ifdef FROST_USB_AUDIO
     usb_audio_link_block(in,out,t0);
     out[FROST_IRL_W_INFO]=(int32_t)dsp_ctl_direct_off;
@@ -238,6 +258,9 @@ void gp5_link_irq(void)
 static void irl_start(void)
 {
     unsigned i,j;
+#ifdef FROST_CONTROLLER_DELAY
+    irl_delay_generation=UINT32_MAX;
+#endif
     for(i=0;i<IRL_BUFW;++i){irl_rx[0][i]=irl_rx[1][i]=0;irl_tx[0][i]=irl_tx[1][i]=0;}
     irl_tx[0][0]=irl_tx[1][0]=(int32_t)FROST_IRL_SYNC_N;irl_tx[0][1+FROST_IRL_W_TAG]=irl_tx[1][1+FROST_IRL_W_TAG]=-1;
     for(j=0;j<FROST_IRL_STREAMS;++j){irc_clear(&irl.s[j]);irl.load_mask[j]=0;irl.load_ver[j]=0x100u;for(i=0;i<FROST_IRL_TAPS/2u;++i)irl.s[j].q[i]=0;}

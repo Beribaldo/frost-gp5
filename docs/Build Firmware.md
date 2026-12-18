@@ -222,6 +222,20 @@ Each stage directory must be new. Staging copies the locked platform and
 applies Frost adaptations to that copy; it does not patch your source checkout
 or flash the pedal.
 
+For the controller delay and tuner experiment, add `--controller-delay` to the
+full USB audio and IR-link build. This moves MONO DELAY, DIGITAL DELAY, BUCKET
+BRIGADE DELAY, TAPE ECHO, PING PONG DELAY, DUAL ECHO, PITCH DELAY and all other
+effects that use Frost's shared delay workspace to the controller. The tuner
+borrows the same memory while the DSP mutes and suspends the chain. Exiting
+the tuner resets effect histories before the chain fades back in.
+
+A route can use one delay-workspace effect with one cabinet IR. The SPI link
+adds 128 samples (2.90 ms) to controller-processed audio. MONO DELAY and
+additive delay models keep their dry signal on the DSP. Models whose dry and
+processed signals are mixed in the kernel return them together, so their
+combined output has the link latency while active. Peak controller load and
+the audio behavior of these routes still need pedal measurements.
+
 ## 7. Check and identify the output
 
 ```sh
