@@ -447,6 +447,14 @@ colour** (0 to 4), in the order of GLOBAL SETTINGS → DISPLAY → LED ON / LED 
 Frost saves it with the global settings 1.5 s after the last change. The website's
 Controller page uses them for its colour picker.
 
+### Instrument (GTR / BASS)
+
+Also on channel 16, **CC 45 = GLOBAL SETTINGS → AUDIO → INSTRUMENT**: **0–63** GTR
+(each guitar model plays its own INSTR) and **64–127** BASS (every INSTR plays as
+BASS; the presets keep their own values). It takes effect at once and is saved with
+the global settings 1.5 s after the last change. The website sets it from the
+INPUT end of the signal chain.
+
 ### The website's looper on the pedal
 
 While the website's looper is in Loop or drum mode it sends, on channel 16,
