@@ -29,7 +29,7 @@ FROST_DSP_RAM int frost_chain_request_route_large(FrostChain *s,const unsigned *
     for(i=0;i<FROST_SLOTS;++i){
         if(types[i]!=FROST_EMPTY && !frost_effect_find(types[i]))return 0;
         if(types[i]==FROST_IR && ++irs>FROST_IR_WORKSPACES)return 0;
-        if(frost_type_is_delay(types[i]) && (!s->delay_workspace || ++delays>FROST_DELAY_WORKSPACES))return 0;
+        if(frost_type_is_delay(types[i]) && (!frost_chain_delay_available(s,types[i]) || ++delays>FROST_DELAY_WORKSPACES))return 0;
         if(frost_type_is_modulation(types[i]) && (!s->modulation_pool || ++mods>FROST_MOD_WORKSPACES))return 0;
         if(frost_type_is_reverb(types[i]) && (!s->reverb_workspace || ++reverbs>FROST_REVERB_WORKSPACES))return 0;
         if(order[i]>=FROST_SLOTS || (mask&(1u<<order[i])))return 0;
@@ -37,6 +37,9 @@ FROST_DSP_RAM int frost_chain_request_route_large(FrostChain *s,const unsigned *
         if(types[i]!=s->slots[i].type || order[i]!=s->order[i])changed=1;
         next_types[i]=types[i];next_order[i]=order[i];
     }
+#ifdef FROST_CONTROLLER_DELAY
+    if(!frost_chain_audio_streams_fit(irs,delays))return 0;
+#endif
     if(!changed)return 1;
     for(i=0;i<FROST_SLOTS;++i){s->pending_types[i]=next_types[i];s->pending_order[i]=next_order[i];}
     s->pending_preset_active=0;

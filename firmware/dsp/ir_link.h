@@ -311,10 +311,10 @@ void frost_irl_side(volatile int32_t *t)
     pick=s->cursor;
     for(j=0;j<FROST_IRL_STREAMS;++j){
         if(FROST_IRL_READY(s->ready,j)==s->version[j])continue;
-        if(((pick>>3)&1u)!=j)pick=j<<3;   /* keep cycling chunks of the first unloaded stream */
+        if(pick/FROST_IRL_CHUNKS!=j)pick=j*FROST_IRL_CHUNKS;   /* keep cycling chunks of the first unloaded stream */
         break;
     }
-    j=(pick>>3)&1u;c=pick&7u;ir=&frost_chain.ir_pool[j];
+    j=pick/FROST_IRL_CHUNKS;c=pick%FROST_IRL_CHUNKS;ir=&frost_chain.ir_pool[j];
     if(!(s->dirty&(1u<<j)) && frost_irl_chunk_sum(ir,c)!=s->sum[j][c]){s->dirty|=1u<<j;if(s->dirty==(1u<<j)){s->scan_c=0;s->scan_changed=0;}}
     for(i=0;i<FROST_IRL_CHUNK/2u;++i){
         float a=frost_irl_tap(ir,c*FROST_IRL_CHUNK+2u*i)*s->inv[j],b=frost_irl_tap(ir,c*FROST_IRL_CHUNK+2u*i+1u)*s->inv[j];
@@ -323,8 +323,27 @@ void frost_irl_side(volatile int32_t *t)
     }
     {union{float f;uint32_t u;}v;v.f=s->scale[j];t[FROST_IRL_W_SCALE]=(int32_t)v.u;}
     t[FROST_IRL_W_SIDE]=(int32_t)(0x80000000u|j|(c<<4)|(s->version[j]<<8));
-    s->cursor=(pick+1u)&15u;
+    s->cursor=(pick+1u)%(FROST_IRL_STREAMS*FROST_IRL_CHUNKS);
 }
+#ifdef FROST_CONTROLLER_DELAY
+/* Kept outside the fixed DMA region. Short-lived link state, not a delay line. */
+static struct {
+    float held[FROST_IRL_BLOCK],gain;
+    unsigned stream,sent,generation,type,flags,add;
+    float tuner_freq,tuner_clarity;
+    uint32_t tuner_seq,tuner_peer_seq;
+    unsigned tuner_active;
+} frost_remote_delay
+#if defined(GP5_LARGE) && defined(__arm__)
+    __attribute__((section(".frost_large_workspaces.remote_delay")))
+#endif
+;
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_controller_delay_reset(void)
+{
+    frost_remote_delay.generation=(frost_remote_delay.generation+1u)&FROST_IRL_DELAY_GENERATION;
+    frost_remote_delay.gain=0.0f;frost_remote_delay.add=0;
+}
+#endif
 /* Header and start of the next exchange (unwritten streams: 0). */
 void frost_irl_send(void);
 FROST_AUDIO_RAM void frost_irl_send(void)
@@ -342,6 +361,13 @@ FROST_AUDIO_RAM void frost_irl_send(void)
     t[FROST_IRL_W_MAGIC]=(int32_t)FROST_IRL_MAGIC_D;
     t[FROST_IRL_W_FLAGS]=(int32_t)((frost_ir_remote&1u)|(s->written<<8));
     t[FROST_IRL_W_VERSIONS]=(int32_t)(s->version[0]|(s->version[1]<<8));
+#ifdef FROST_CONTROLLER_DELAY
+    if(frost_remote_delay.sent){
+        t[FROST_IRL_W_FLAGS]|=(int32_t)(frost_remote_delay.flags|
+            (frost_remote_delay.sent<<10)|(frost_remote_delay.generation<<FROST_IRL_DELAY_D_SHIFT));
+        t[FROST_IRL_W_VERSIONS]|=(int32_t)(frost_remote_delay.type<<16);
+    }
+#endif
     t[FROST_IRL_W_INFO]=(int32_t)(s->cyc_prev>s->cyc_max?s->cyc_prev:s->cyc_max);
 #ifdef FROST_USB_AUDIO
     /* Recording prepared after the previous chain block: one extra block of
@@ -395,6 +421,170 @@ FROST_AUDIO_RAM const float *frost_irl_stream(FrostIR *ir,const float *x)
     if((s->written&s->expect)==s->expect)frost_irl_send();
     return y;
 }
+#ifdef FROST_CONTROLLER_DELAY
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE static unsigned frost_controller_mono_delay(FrostInstance *slot,float *x,unsigned count)
+{
+    FrostIrlState *s=FROST_IRL;
+    const unsigned bit=frost_remote_delay.stream;
+    unsigned n,j;
+    float wet=slot->wet,mix=slot->current[2],link=frost_remote_delay.gain,step=0.0f;
+    int32_t *tx=0;
+    const uint8_t *rx=0;
+    const unsigned cut=slot->bypass_policy==FROST_BYPASS_CUT_AND_SUSPEND;
+    if(count!=FROST_IRL_BLOCK)return count;
+    /* A suspended CUT slot stops clocking the delay. The next stream starts
+     * with a new generation, so a queued reply cannot revive the old ring. */
+    if(cut && wet==0.0f && slot->wet_target==0.0f){
+        if(!slot->suspended)frost_controller_delay_reset();
+        slot->suspended=1u;return count;
+    }
+    slot->suspended=0;
+    if(bit && s->block>=FROST_IRL_BOOT_BLOCKS && !s->quiet && !s->pause){
+        const unsigned stream=bit==2u;
+        const unsigned at=FROST_IRL_W_AUDIO+stream*FROST_IRL_BLOCK;
+        const unsigned reply=(bit<<8)|frost_remote_delay.generation;
+        if(!s->checked)frost_irl_check();
+        if(!(s->written&0x100u) && !FROST_IRL_BUSY())tx=FROST_IRL_TXW+1+at;
+        if(s->frame_ok && ((s->ready>>FROST_IRL_DELAY_N_SHIFT)&FROST_IRL_DELAY_REPLY_MASK)==reply)
+            rx=FROST_IRL_RXB+s->rxoff+4u*at;
+    }
+    step=((rx?1.0f:0.0f)-link)*(1.0f/FROST_IRL_BLOCK);
+    for(n=0;n<count;++n){
+        union {float f;uint32_t u;} sample;
+        float in=x[n],echo=frost_remote_delay.held[n];
+        if(tx){sample.f=in;tx[n]=(int32_t)sample.u;}
+        if(rx){
+            sample.u=frost_irl_ld(rx+4u*n);
+            echo=frost_remote_delay.held[n]=frost_signal_valid(sample.f)?sample.f:0.0f;
+        }else frost_remote_delay.held[n]=0.0f;
+        link+=step;
+        if(cut){
+            const float fade=1.0f/FROST_BYPASS_FADE;
+            if(wet<slot->wet_target){wet+=fade;if(wet>slot->wet_target)wet=slot->wet_target;}
+            else if(wet>slot->wet_target){wet-=fade;if(wet<slot->wet_target)wet=slot->wet_target;}
+        }else wet=effect_smooth(wet,slot->wet_target);
+        mix=effect_smooth(mix,slot->target[2]);
+        x[n]=in+(link*wet*mix)*(echo-in);
+    }
+    frost_remote_delay.gain=rx?1.0f:0.0f;
+    slot->wet=wet;slot->current[2]=mix;slot->current[FROST_PARAMETERS]=slot->wet_target;
+    for(j=0;j<2u;++j){
+        float v=slot->current[j];
+        for(n=0;n<count;++n)v=effect_smooth(v,slot->target[j]);
+        slot->current[j]=v;
+    }
+    if(cut && wet==0.0f && slot->wet_target==0.0f){
+        frost_controller_delay_reset();
+        slot->suspended=1u;
+        return count;
+    }
+    if(tx){
+        int32_t *params=FROST_IRL_TXW+1+FROST_IRL_W_PARAMS;
+        params[0]=(int32_t)(slot->current[0]*32.0f+0.5f);
+        params[1]=(int32_t)(slot->current[1]*65536.0f+0.5f);
+        frost_remote_delay.type=FROST_DELAY;frost_remote_delay.flags=0;
+        frost_remote_delay.sent=bit;s->written|=bit;s->zeroed&=~bit;
+        if((s->written&s->expect)==s->expect)frost_irl_send();
+    }
+    return count;
+}
+/* Processed blocks come back two exchanges later. Additive kernels return
+ * just their contribution. Other kernels return their complete render so
+ * their dry attenuation is applied to the corresponding input. */
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE unsigned frost_controller_delay_process(
+    FrostInstance *slot,float *x,unsigned count,unsigned tail)
+{
+    FrostIrlState *s=FROST_IRL;
+    unsigned bit=frost_remote_delay.stream,n,flags=0;
+    const uint8_t *rx=0,*side=0;
+    int32_t *t=0;
+    float gain=frost_remote_delay.gain,step;
+    if(slot->type==FROST_DELAY)return frost_controller_mono_delay(slot,x,count);
+    if(count!=FROST_IRL_BLOCK)return count;
+    if(bit && !s->quiet && !s->pause){
+        unsigned at=FROST_IRL_W_AUDIO+(bit==2u)*FROST_IRL_BLOCK;
+        unsigned reply=(bit<<8)|frost_remote_delay.generation;
+        if(!s->checked)frost_irl_check();
+        if(!(s->written&0x100u) && !FROST_IRL_BUSY())t=FROST_IRL_TXW+1+at;
+        if(s->frame_ok && ((s->ready>>FROST_IRL_DELAY_N_SHIFT)&FROST_IRL_DELAY_REPLY_MASK)==reply){
+            rx=FROST_IRL_RXB+s->rxoff+4u*at;
+            frost_remote_delay.add=(s->ready&FROST_IRL_DELAY_ADD)!=0;
+            if((s->ready&FROST_IRL_DELAY_SIDE) && frost_side_on())
+                side=FROST_IRL_RXB+s->rxoff+4u*FROST_IRL_W_TAPS;
+        }
+    }
+    step=((rx?1.0f:0.0f)-gain)*(1.0f/FROST_IRL_BLOCK);
+    for(n=0;n<count;++n){
+        union {float f;uint32_t u;} v={x[n]};
+        float y=frost_remote_delay.held[n];
+        if(t)t[n]=(int32_t)v.u;
+        if(rx){
+            v.u=frost_irl_ld(rx+4u*n);y=v.f;
+            if(!(y>=-32.0f && y<=32.0f))return n;
+        }
+        frost_remote_delay.held[n]=rx?y:0.0f;
+        gain+=step;
+        x[n]+=gain*(frost_remote_delay.add?y:y-x[n]);
+        if(!frost_signal_valid(x[n]))return n;
+        if(side){
+            uint32_t pair=frost_irl_ld(side+4u*(n/2u));
+            float sample=frost_half_load_inl((uint16_t)(pair>>(16u*(n&1u))));
+            frost_side_write(frost_signal_valid(sample)?gain*sample:0.0f);
+        }
+    }
+    frost_remote_delay.gain=rx?1.0f:0.0f;
+    /* The controller already applies the side fade. Keep the chain's side
+     * follower from applying a second one. The switch state is wet_target. */
+    slot->wet=1.0f;
+    if(t){
+        const FrostEffect *d=frost_effect_find(slot->type);
+        int32_t *params=FROST_IRL_TXW+1+FROST_IRL_W_PARAMS;
+        for(n=0;n<d->parameter_count;++n){
+            union {float f;uint32_t u;} v={slot->target[n]};
+            params[n]=(int32_t)v.u;
+        }
+        if(slot->wet_target!=0.0f)flags|=FROST_IRL_DELAY_ENABLED;
+        if(slot->bypass_policy==FROST_BYPASS_CUT_AND_SUSPEND)flags|=FROST_IRL_DELAY_CUT;
+        if(tail)flags|=FROST_IRL_DELAY_TAIL;
+        if(frost_side_on() && frost_type_is_stereo(slot->type))flags|=FROST_IRL_DELAY_STEREO;
+        frost_remote_delay.flags=flags;frost_remote_delay.type=slot->type;
+        frost_remote_delay.sent=bit;s->written|=bit;s->zeroed&=~bit;
+        if((s->written&s->expect)==s->expect)frost_irl_send();
+    }
+    return count;
+}
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_irl_tuner_block(const float *dry)
+{
+    FrostIrlState *s=FROST_IRL;
+    union {float f;uint32_t u;} v;
+    unsigned n,reply=(1u<<8)|frost_remote_delay.generation;
+    int32_t *t=FROST_IRL_TXW+1+FROST_IRL_W_AUDIO;
+    unsigned linked=!s->quiet && !s->pause && s->block>=FROST_IRL_BOOT_BLOCKS;
+    if(linked && !s->checked)frost_irl_check();
+    if(linked && s->frame_ok && ((s->ready>>FROST_IRL_DELAY_N_SHIFT)&FROST_IRL_DELAY_REPLY_MASK)==reply){
+        const uint8_t *r=FROST_IRL_RXB+s->rxoff+4u*FROST_IRL_W_TAPS;
+        uint32_t serial=frost_irl_ld(r);
+        if(serial!=frost_remote_delay.tuner_peer_seq){
+            float freq,clarity;
+            v.u=frost_irl_ld(r+4);freq=v.f;
+            v.u=frost_irl_ld(r+8);clarity=v.f;
+            if(!(freq>=0.0f && freq<=2000.0f && clarity>=0.0f && clarity<=1.0f))freq=clarity=0.0f;
+            frost_remote_delay.tuner_freq=freq;frost_remote_delay.tuner_clarity=clarity;
+            frost_remote_delay.tuner_peer_seq=serial;
+            ++frost_remote_delay.tuner_seq;
+        }
+    }else if(frost_remote_delay.tuner_freq!=0.0f){
+        frost_remote_delay.tuner_freq=frost_remote_delay.tuner_clarity=0.0f;
+        frost_remote_delay.tuner_peer_seq=UINT32_MAX;
+        ++frost_remote_delay.tuner_seq;
+    }
+    if(!linked || FROST_IRL_BUSY() || (s->written&0x100u))return;
+    for(n=0;n<FROST_IRL_BLOCK;++n){v.f=dry[n];t[n]=(int32_t)v.u;}
+    frost_remote_delay.flags=0;frost_remote_delay.type=FROST_IRL_TUNER_TYPE;
+    frost_remote_delay.sent=1;s->written|=1u;s->zeroed&=~1u;
+    frost_irl_send();
+}
+#endif
 void frost_irl_block_begin(void);
 FROST_AUDIO_RAM void frost_irl_block_begin(void)
 {
@@ -409,6 +599,21 @@ FROST_AUDIO_RAM void frost_irl_block_begin(void)
             const FrostIR *ir=frost_chain.slots[i].state.ir;
             if(ir==&frost_chain.ir_pool[0])s->expect|=1u;else if(ir==&frost_chain.ir_pool[1])s->expect|=2u;
         }
+#ifdef FROST_CONTROLLER_DELAY
+    frost_remote_delay.stream=frost_remote_delay.sent=0;
+    if(frost_remote_delay.tuner_active){s->expect=1u;s->cyc_run=FROST_IRL_CLOCK()-t0;return;}
+    if(s->block>=FROST_IRL_BOOT_BLOCKS && s->expect!=3u &&
+       frost_chain.transition!=FROST_ROUTE_COMMIT && frost_chain.transition!=FROST_ROUTE_QUIET)
+        for(i=0;i<FROST_SLOTS;++i){
+            const FrostInstance *slot=&frost_chain.slots[i];
+            if(frost_type_is_delay(slot->type) &&
+               (slot->type!=FROST_DELAY || slot->bypass_policy!=FROST_BYPASS_CUT_AND_SUSPEND || slot->wet!=0.0f || slot->wet_target!=0.0f)){
+                frost_remote_delay.stream=(s->expect&1u)?2u:1u;
+                s->expect|=frost_remote_delay.stream;
+                break;
+            }
+        }
+#endif
     if(!s->expect){
         s->expect=0x200u;
         /* IR uploads bypass the cabinet for many blocks. Keep the exchange
