@@ -1,8 +1,8 @@
 // The page follows the pedal: merged GAIN / HLPF, or the separate GAIN, BOOST, HPF and LPF of an earlier Frost (web/gain_filters.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { fitSwitch, isOld, oldPair, playedBlock, useOldPairs, wholeCatalog } from '../../web/gain_filters.js?v=1.18.10';
-import { storedValuesToHuman } from '../../web/stored_units.js?v=1.18.10';
+import { fitSwitch, isOld, oldPair, playedBlock, useOldPairs, wholeCatalog } from '../../web/gain_filters.js?v=1.18.11';
+import { storedValuesToHuman } from '../../web/stored_units.js?v=1.18.11';
 const read = async () => JSON.parse(await fs.readFile(new URL('../../web/effects.json', import.meta.url), 'utf8'));
 const cat = await read(), fresh = await read();
 
@@ -26,9 +26,13 @@ assert.deepEqual(human(38, [5000, 1, 1]), [37, 20, 71, 5000, 100, 0, 1]);
 assert.deepEqual(human(9, [10, 20, 30]), [9, 10, 20, 30]);
 // BREAK and MOUSE: the switch shows only on a pedal that has it, and comes back for the next one
 for (const t of [12, 15]) {
-  assert.equal(cat.effects[t].params.length, 4); assert.equal(fitSwitch(cat, t, 4), false);
+  assert.equal(cat.effects[t].params.length, 5); assert.equal(fitSwitch(cat, t, 5), false);
   assert.equal(fitSwitch(cat, t, 3), true); assert.equal(fitSwitch(cat, t, 3), false); assert.equal(cat.effects[t].params.length, 3);
-  assert.equal(fitSwitch(cat, t, 0), false);
+  assert.equal(fitSwitch(cat, t, 0), false); assert.equal(fitSwitch(cat, t, 2), false);
+  assert.equal(fitSwitch(cat, t, 4), true); assert.equal(cat.effects[t].params.length, 4); assert.ok(cat.effects[t].params[3].labels);
 }
-wholeCatalog(cat); assert.deepEqual(cat, fresh); assert.equal(fitSwitch(cat, 9, 3), false);
+// INSTR (GTR / BASS): hidden on a pedal whose blocks answer without it, back for the next one
+assert.equal(fitSwitch(cat, 9, 4), true); assert.equal(cat.effects[9].params.length, 4); assert.equal(fitSwitch(cat, 9, 5), true);
+assert.equal(cat.effects[9].params.at(-1).name, 'INSTR'); assert.equal(fitSwitch(cat, 88, 5), true); assert.equal(cat.effects[88].params.length, 5);
+wholeCatalog(cat); assert.deepEqual(cat, fresh); assert.equal(fitSwitch(cat, 9, 3), false); assert.equal(fitSwitch(cat, 1, 0), false);
 console.log('gain and filter variants ok');

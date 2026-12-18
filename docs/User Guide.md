@@ -673,6 +673,15 @@ faster, rate at random, so it never sounds like a steady vibrato) and
 All three use one of the modulation memories, so they can share a chain with
 a delay or a reverb.
 
+### Bass compressor
+
+**BLEND** (DYNAMICS / EQ, BLEND COMP) has a third **PICKUP** setting for
+bass: **BASS** gives a slower attack (about 20 ms, so the pluck comes
+through) and a longer release (about 600 ms, so the low notes don't pump or
+buzz), with no input pad; its detector also ignores the lows under about
+100 Hz, so a low B doesn't duck the rest. SUSTAIN, BLEND and TONE work as on guitar; a
+**BLEND** around 50 to 70 keeps the bass's own attack under the squeeze.
+
 ### Slicer
 
 **SLICER** (MODULATION) cuts the guitar in a rhythm. PATTERN picks which
@@ -703,6 +712,33 @@ resonant low-pass that opens with your attack. **SENS** is how far it opens,
 **FREQ** where it rests (80 to 600 Hz), **RES** the peak (it never
 self-oscillates), **DECAY** how long it takes to close again and **BLEND**
 mixes the dry bass with the filter (100 = filter only).
+
+### Guitar pedals on bass (INSTR)
+
+Many guitar models have a last setting, **INSTR**, with two values. **GTR**
+(the default, and what every older preset loads) is the pedal as it always
+was. **BASS** voices it for a 4- or 5-string bass: the low end below the
+crossover goes around the effect clean, so the low B and E stay solid and in
+tune, and only the mids and highs are driven, filtered or modulated.
+
+- **Overdrives, distortions and fuzzes** (SCREAM, BLUESY, HORSE, BREAK,
+  OBSESS, MOUSE, PLUS, FACE, BIG PI, YELLOW, MEGA, SAW, BLAST, CLIPPER,
+  OCTAVIA, CLEARDRV): the drive works above about 160 to 200 Hz and the clean
+  lows are mixed back under it at the effect's LEVEL. The fuzzes and high-gain
+  models also soften the fizz above about 5 kHz.
+- **Modulation** (PHASE, LADY, JET, VIBE, WARBLE, FOXY, ROTARY, ENSEMBLE,
+  FLUTTER): the sweep works above about 100 to 150 Hz, so the low notes keep
+  their level and pitch. PHASE and VIBE also sweep an octave lower, into the
+  bass's range. WARBLE and FLUTTER keep the lows at the vibrato's centre delay,
+  and ROTARY keeps the lowest notes out of the drum's swirl.
+- **Compressors** (SQUASH, OPTO): the detector ignores the lows under about
+  100 Hz and reacts more slowly, so a low note neither pumps the sound nor
+  makes it buzz. BLEND has the same voicing on its PICKUP switch (BASS).
+- **Wahs and filters** (WAH, ENVWAH, FILTRAMP): the sweep starts an octave or
+  more lower (from about 80 to 100 Hz) and a quarter of the clean lows stays
+  under the filter, so the note's fundamental is never lost.
+- **CALIEQ**: the five sliders move to a bass amp's bands, 50, 125, 400,
+  1000 and 4000 Hz (the sliders keep their printed names).
 
 ### Two amps with SPLIT
 

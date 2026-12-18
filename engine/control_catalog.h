@@ -106,6 +106,7 @@ static inline const char *frost_library_hint(unsigned type,unsigned p)
     if(!d || p>=d->count)return 0;name=d->p[p].name;
 #define FROST_IS(a) (name[0]==(a)[0] && name[1]==(a)[1] && name[2]==(a)[2])
     if(FROST_IS("TAI") && name[3]=='L' && !name[4])return "ON: RINGS OUT WHEN OFF";   /* beta.10 */
+    if(FROST_IS("INS") && name[3]=='T' && name[4]=='R' && !name[5])return "BASS: LOWS CLEAN, FX ON TOP";   /* INSTR (BASS mode) */
     if(type==FROST_RAT && p==1)return "CW BRIGHTER: RAT REVERSED";
     if(type==FROST_RAT && p==3)return "DIRTY: EARLIER, SQUASHED";
     if(type==FROST_BLUESBREAKER && p==3)return "DIST: HARD CLIP AFTER";
@@ -123,7 +124,7 @@ static inline const char *frost_library_hint(unsigned type,unsigned p)
     if(type==FROST_TS && p==3)return "TS9: HOTTER BRIGHTER OUT";
     if(type==FROST_PHASE90 && p==1)return "BLOCK ADDS FEEDBACK";
     if(type==FROST_UNIVIBE && p==2)return "VIBRATO = WET ONLY";
-    if(type==FROST_COMPPLUS && p==4)return "ATTACK/RELEASE BY PICKUP";
+    if(type==FROST_COMPPLUS && p==4)return "SINGLE / HUMBKR / BASS";
     if(type==FROST_POG)return p==0?"DRY LEVEL":p==1?"SUB OCTAVE / EXPERIMENTAL":"OCTAVE UP / EXPERIMENTAL";
     if(type==FROST_DROP)return p==0?"DOWN BY HALF STEPS":"100 = DROPPED ONLY";
     if(type==FROST_HLPF)return p==0?"HP CUTOFF HZ":p==1?"HP Q (0.71 = BUTTERWORTH)":p==2?"LP CUTOFF HZ":p==3?"LP Q (0.71 = BUTTERWORTH)":p==4?"HP DB PER OCTAVE":"LP DB PER OCTAVE";

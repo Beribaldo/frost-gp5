@@ -477,17 +477,17 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SCREAM | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 MODEL** (CLASSIC / BRIGHT) |
-| BLUESY | **0 GAIN** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100) |
-| HORSE | **0 GAIN** (0–100); **1 TREBLE** (0–100); **2 OUTPUT** (0–100) |
-| BREAK | **0 GAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 MODE** (OD / BOOST / DIST) |
-| OBSESS | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 PEAK** (LP / HP) |
-| YELLOW | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100) |
+| SCREAM | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 MODEL** (CLASSIC / BRIGHT); **4 INSTR** (GTR / BASS) |
+| BLUESY | **0 GAIN** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 INSTR** (GTR / BASS) |
+| HORSE | **0 GAIN** (0–100); **1 TREBLE** (0–100); **2 OUTPUT** (0–100); **3 INSTR** (GTR / BASS) |
+| BREAK | **0 GAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 MODE** (OD / BOOST / DIST); **4 INSTR** (GTR / BASS) |
+| OBSESS | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 PEAK** (LP / HP); **4 INSTR** (GTR / BASS) |
+| YELLOW | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 INSTR** (GTR / BASS) |
 | DRIVE | **0 GAIN** (0–100); **1 TONE** (0–100); **2 VOL** (0–100) |
 | RANGER | **0 BOOST** (0–100); **1 RANGE** (0–100); **2 LEVEL** (0–100) |
 | BOOST | **0 GAIN** (0–20 dB); **1 BRIGHT** (OFF / ON) |
 | TAPESAT | **0 DRIVE** (0–100); **1 BIAS** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 LEVEL** (0–100) |
-| CLEARDRV | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (CLEAR / ASYM / RAY) |
+| CLEARDRV | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (CLEAR / ASYM / RAY); **5 INSTR** (GTR / BASS) |
 | BASSDRV | **0 PRESENCE** (0–100); **1 HIGH** (0–100); **2 MID** (0–100); **3 LOW** (0–100); **4 DRIVE** (0–100); **5 LEVEL** (0–100) |
 
 ### Distortion
@@ -495,15 +495,15 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
 | ORANGE | **0 DIST** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100) |
-| MOUSE | **0 DIST** (0–100); **1 FILTER** (0–100); **2 VOLUME** (0–100); **3 CLIP** (STD / TURBO / DIRTY) |
-| PLUS | **0 DIST** (0–100); **1 OUTPUT** (0–100) |
-| MEGA | **0 DIST** (0–100); **1 LOW** (-15–15 dB); **2 MIDDLE** (-15–15 dB); **3 MID FREQ** (200–5000 hz); **4 HIGH** (-15–15 dB); **5 LEVEL** (0–100) |
-| SAW | **0 DIST** (0–100); **1 LOW** (0–100); **2 HIGH** (0–100); **3 LEVEL** (0–100) |
-| FACE | **0 FUZZ** (0–100); **1 VOL** (0–100); **2 BIAS** (0–100) |
-| BIG PI | **0 SUSTAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100) |
-| BLAST | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (BOOST / I / II) |
-| CLIPPER | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 TYPE** (TANH / CLIP / HEAVY) |
-| OCTAVIA | **0 DRIVE** (0–100); **1 OCTAVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
+| MOUSE | **0 DIST** (0–100); **1 FILTER** (0–100); **2 VOLUME** (0–100); **3 CLIP** (STD / TURBO / DIRTY); **4 INSTR** (GTR / BASS) |
+| PLUS | **0 DIST** (0–100); **1 OUTPUT** (0–100); **2 INSTR** (GTR / BASS) |
+| MEGA | **0 DIST** (0–100); **1 LOW** (-15–15 dB); **2 MIDDLE** (-15–15 dB); **3 MID FREQ** (200–5000 hz); **4 HIGH** (-15–15 dB); **5 LEVEL** (0–100); **6 INSTR** (GTR / BASS) |
+| SAW | **0 DIST** (0–100); **1 LOW** (0–100); **2 HIGH** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
+| FACE | **0 FUZZ** (0–100); **1 VOL** (0–100); **2 BIAS** (0–100); **3 INSTR** (GTR / BASS) |
+| BIG PI | **0 SUSTAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 INSTR** (GTR / BASS) |
+| BLAST | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (BOOST / I / II); **5 INSTR** (GTR / BASS) |
+| CLIPPER | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 TYPE** (TANH / CLIP / HEAVY); **4 INSTR** (GTR / BASS) |
+| OCTAVIA | **0 DRIVE** (0–100); **1 OCTAVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
 | CRUSH | **0 BITS** (2–16); **1 RATE** (1–44.1 khz); **2 MIX** (0–100) |
 | FRACTURE | **0 DRIVE** (0–100); **1 FRACTURE** (OFF / 1 / 2 / 3 / 4); **2 THRESH** (0–100); **3 TONE** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 
@@ -538,48 +538,48 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| PHASE | **0 SPEED** (0.1–10 hz); **1 VOICE** (SCRIPT / BLOCK) |
+| PHASE | **0 SPEED** (0.1–10 hz); **1 VOICE** (SCRIPT / BLOCK); **2 INSTR** (GTR / BASS) |
 | WARM | **0 RATE** (0.1–8 hz); **1 DEPTH** (0–100); **2 MIX** (0–100, 50 = the classic blend) |
 | DOUBLER | **0 TIGHT** (0–100); **1 DETUNE** (0–100); **2 MIX** (0–100); **3 WIDTH** (0–100) |
 | SLICER | **0 PATTERN** (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER); **1 RATE** (0.5–5 hz); **2 DEPTH** (0–100); **3 SHAPE** (0–100); **4 WIDTH** (0–100) |
-| LADY | **0 RATE** (0.02–2 hz); **1 RANGE** (0–100); **2 COLOR** (0–100); **3 MATRIX** (OFF / ON) |
-| JET | **0 MANUAL** (0–100); **1 WIDTH** (0–100); **2 SPEED** (0.05–5 hz); **3 REGEN** (0–100) |
-| VIBE | **0 SPEED** (0.3–10 hz); **1 INTENS** (0–100); **2 MODE** (CHORUS / VIBRATO); **3 VOLUME** (0–100) |
-| WARBLE | **0 RATE** (0.1–10 hz); **1 DEPTH** (0–100); **2 RISE** (150–5000 ms); **3 MODE** (LATCH / UNLATCH) |
+| LADY | **0 RATE** (0.02–2 hz); **1 RANGE** (0–100); **2 COLOR** (0–100); **3 MATRIX** (OFF / ON); **4 INSTR** (GTR / BASS) |
+| JET | **0 MANUAL** (0–100); **1 WIDTH** (0–100); **2 SPEED** (0.05–5 hz); **3 REGEN** (0–100); **4 INSTR** (GTR / BASS) |
+| VIBE | **0 SPEED** (0.3–10 hz); **1 INTENS** (0–100); **2 MODE** (CHORUS / VIBRATO); **3 VOLUME** (0–100); **4 INSTR** (GTR / BASS) |
+| WARBLE | **0 RATE** (0.1–10 hz); **1 DEPTH** (0–100); **2 RISE** (150–5000 ms); **3 MODE** (LATCH / UNLATCH); **4 INSTR** (GTR / BASS) |
 | TREM | **0 RATE** (0.3–12 hz); **1 WAVE** (0–100); **2 DEPTH** (0–100) |
 | H-TREM | **0 RATE** (0.3–12 hz); **1 DEPTH** (0–100); **2 LEVEL** (0–100) |
-| ROTARY | **0 SPEED** (SLOW / FAST); **1 DEPTH** (0–100); **2 BALANCE** (0–100); **3 LEVEL** (0–100) |
+| ROTARY | **0 SPEED** (SLOW / FAST); **1 DEPTH** (0–100); **2 BALANCE** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
 | RING | **0 FREQ** (20–2000 hz); **1 MIX** (0–100) |
 | CHORUS | **0 RATE** (0.05–5 hz); **1 DEPTH** (0–100); **2 MIX** (0–100) |
 | FLANGE | **0 RATE** (0.05–5 hz); **1 DEPTH** (0–100); **2 RESO** (-100–100) |
-| ENVWAH | **0 SENS** (0–100); **1 MANUAL** (0–100); **2 DECAY** (10–1000 ms); **3 MODE** (UP / DOWN / SHARP / HUMAN / TEMPO); **4 VOWEL 1** (A / E / I / O / U); **5 VOWEL 2** (A / E / I / O / U); **6 RATE** (0.25–5 hz); **7 MIX** (0–100) |
+| ENVWAH | **0 SENS** (0–100); **1 MANUAL** (0–100); **2 DECAY** (10–1000 ms); **3 MODE** (UP / DOWN / SHARP / HUMAN / TEMPO); **4 VOWEL 1** (A / E / I / O / U); **5 VOWEL 2** (A / E / I / O / U); **6 RATE** (0.25–5 hz); **7 MIX** (0–100); **8 INSTR** (GTR / BASS) |
 | BASSWAH | **0 SENS** (0–100); **1 FREQ** (80–600 hz); **2 RES** (0–100); **3 DECAY** (40–600 ms); **4 BLEND** (0–100) |
-| WAH | **0 PEDAL** (0–100, heel to toe); **1 Q** (0–100); **2 LEVEL** (0–100); **3 EXP** (OFF, ON) |
-| FOXY | **0 SPEED** (0.05–8 hz); **1 DEPTH** (0–100); **2 REGEN** (0–100); **3 STAGES** (6 STAGE / 10 STAGE); **4 MANUAL** (0–100); **5 MODE** (AUTO / MANUAL); **6 MIX** (0–100) |
+| WAH | **0 PEDAL** (0–100, heel to toe); **1 Q** (0–100); **2 LEVEL** (0–100); **3 EXP** (OFF, ON); **4 INSTR** (GTR / BASS) |
+| FOXY | **0 SPEED** (0.05–8 hz); **1 DEPTH** (0–100); **2 REGEN** (0–100); **3 STAGES** (6 STAGE / 10 STAGE); **4 MANUAL** (0–100); **5 MODE** (AUTO / MANUAL); **6 MIX** (0–100); **7 INSTR** (GTR / BASS) |
 | STUTTER | **0 HOLD** (OFF / ON); **1 RATE** (0–100); **2 DUTY** (0–100); **3 SLEW** (0–100); **4 MODE** (STEADY / RAMP UP / RAMP DN); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | TAPESTOP | **0 HOLD** (OFF / ON); **1 STOP** (40–1200 ms); **2 START** (0–1000 ms); **3 TONE** (0–100); **4 CURVE** (VINYL / LINEAR); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | GLITCH | **0 HOLD** (OFF / ON); **1 SIZE** (8–90 ms); **2 PITCH** (0–100); **3 SLIP** (0–100); **4 MIX** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | AUTOPAN | **0 RATE** (0.05–10 hz); **1 DEPTH** (0–100); **2 PHASE** (0–100); **3 DRIFT** (0–100) |
 | RICOCHET | **0 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **1 RISE** (20–1500 ms); **2 FALL** (20–1500 ms); **3 MIX** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
-| FILTRAMP | **0 SWEEP** (0–100); **1 RES** (0–100); **2 SPEED** (25–1200 ms); **3 MODE** (WAH / LOWPASS / HIGHPASS); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
+| FILTRAMP | **0 SWEEP** (0–100); **1 RES** (0–100); **2 SPEED** (25–1200 ms); **3 MODE** (WAH / LOWPASS / HIGHPASS); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 INSTR** (GTR / BASS) |
 | FORMANT | **0 VOWEL** (0–100: A 0, E 25, I 50, O 75, U 100); **1 TARGET** (0–100); **2 GLIDE** (10–2000 ms); **3 RES** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 SHIFT** (-12–12 semitones); **7 MODE** (MORPH / ENGAGE / TOUCH); **8 MIX** (0–100); **9 LEVEL** (0–100) |
 | HAVOC | **0 TIME** (20–90 ms); **1 CHAOS** (0–100); **2 TONE** (0–100); **3 TAIL** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
-| ENSEMBLE | **0 SPEED** (0–100); **1 DEPTH** (0–100); **2 MIX** (0–100) |
-| FLUTTER | **0 FLUTTER** (0–100); **1 SPEED** (0–100); **2 MIX** (0–100) |
+| ENSEMBLE | **0 SPEED** (0–100); **1 DEPTH** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |
+| FLUTTER | **0 FLUTTER** (0–100); **1 SPEED** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |
 
 ### Dynamics / Eq
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SQUASH | **0 OUTPUT** (0–100); **1 SENS** (0–100) |
-| BLEND | **0 SUSTAIN** (0–100); **1 LEVEL** (0–100); **2 BLEND** (0–100); **3 TONE** (0–100); **4 PICKUP** (SINGLE / HUMBKR) |
+| SQUASH | **0 OUTPUT** (0–100); **1 SENS** (0–100); **2 INSTR** (GTR / BASS) |
+| BLEND | **0 SUSTAIN** (0–100); **1 LEVEL** (0–100); **2 BLEND** (0–100); **3 TONE** (0–100); **4 PICKUP** (SINGLE / HUMBKR / BASS) |
 | EQ-9 | **0 62.5** (-15–15 dB); **1 125** (-15–15 dB); **2 250** (-15–15 dB); **3 500** (-15–15 dB); **4 1K** (-15–15 dB); **5 2K** (-15–15 dB); **6 4K** (-15–15 dB); **7 8K** (-15–15 dB); **8 16K** (-15–15 dB); **9 LEVEL** (-15–15 dB) |
-| CALIEQ | **0 80** (-12–12 dB); **1 240** (-12–12 dB); **2 750** (-12–12 dB); **3 2.2K** (-12–12 dB); **4 6.6K** (-12–12 dB); **5 LEVEL** (-12–12 dB) |
+| CALIEQ | **0 80** (-12–12 dB); **1 240** (-12–12 dB); **2 750** (-12–12 dB); **3 2.2K** (-12–12 dB); **4 6.6K** (-12–12 dB); **5 LEVEL** (-12–12 dB); **6 INSTR** (GTR / BASS) |
 | NOISE | **0 THRESH** (0–100); **1 DECAY** (0–100); **2 MODE** (REDUCE / MUTE) |
 | NOISEX | **0 THRESH** (0–100); **1 DECAY** (0–100); **2 DAMP** (0–100); **3 MODE** (REDUCE / GATE / MUTE) |
 | MB-CMP | **0 LOW THR** (-60–0 dB); **1 MID THR** (-60–0 dB); **2 HI THR** (-60–0 dB); **3 RATIO** (1–10); **4 ATTACK** (1–100 ms); **5 RELEASE** (20–1000 ms); **6 MIX** (0–100); **7 LEVEL** (0–100) |
 | SWELL | **0 ATTACK** (50–3000 ms); **1 SENS** (0–100); **2 LEVEL** (0–100) |
-| OPTO | **0 PEAK** (0–100); **1 GAIN** (-6–18 dB); **2 MIX** (0–100); **3 WARMTH** (0–100) |
+| OPTO | **0 PEAK** (0–100); **1 GAIN** (-6–18 dB); **2 MIX** (0–100); **3 WARMTH** (0–100); **4 INSTR** (GTR / BASS) |
 | DEESS | **0 FREQ** (0–100); **1 THRESH** (0–100); **2 DEPTH** (0–100); **3 MODE** (SPLIT / WIDE) |
 | EXCITER | **0 TUNE** (0–100); **1 DRIVE** (0–100); **2 MIX** (0–100); **3 MODE** (AIR / CRISP) |
 | POINT | **0 POINT** (-100–100); **1 SPEED** (0–100); **2 LEVEL** (0–100) |

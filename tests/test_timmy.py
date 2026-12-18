@@ -39,12 +39,12 @@ class TimmyTests(unittest.TestCase):
         a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*len(p))(*p)
         (c.tm_block(a,b,len(x),q,chunk) if which=='tm_block' else getattr(c,which)(a,b,len(x),q))
         return list(b)
-    def params(self,gain=40.,bass=60.,treb=65.,level=50.,mode=CLEAR):return [gain,bass,treb,level,mode]
+    def params(self,gain=40.,bass=60.,treb=65.,level=50.,mode=CLEAR,instr=0.):return [gain,bass,treb,level,mode,instr]   # INSTR 0 = GTR: the block reads p[5]
     def test_registry_and_picker(self):
         d=json.loads((ROOT/'web/effects.json').read_text());e=d['effects'][str(TYPE)]
         self.assertEqual(e['short'],'CLEARDRV');self.assertEqual(e['name'],'TRANSPARENT OD');self.assertEqual(e['category'],0)
-        self.assertEqual([p['name'] for p in e['params']],['GAIN','BASS','TREBLE','LEVEL','MODE'])
-        self.assertEqual([p['initial'] for p in e['params']],[40,60,65,50,0])
+        self.assertEqual([p['name'] for p in e['params']],['GAIN','BASS','TREBLE','LEVEL','MODE','INSTR'])
+        self.assertEqual([p['initial'] for p in e['params']],[40,60,65,50,0,0])
         mode=e['params'][MODE]
         self.assertEqual((mode['min'],mode['max'],mode['step'],mode['labels']),(0,2,1,['CLEAR','ASYM','RAY']))
         self.assertIn(TYPE,d['picker'][0])

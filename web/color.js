@@ -3,9 +3,9 @@
 // enclosure in the category's colour, always the same knob, white labels, a small red LED, a pictogram in the middle
 // (color_icons.js) and the name at the bottom left. live.js lays the working controls over them (colorKit, cabKit).
 // Units are millimetres: an enclosure is 48, 66 or 99 mm wide and 117.5 mm tall.
-import { ICONS } from './color_icons.js?v=1.18.10';
+import { ICONS } from './color_icons.js?v=1.18.11';
 
-const V = '1.18.10', dark = () => typeof document !== 'undefined' && document.documentElement?.dataset?.palette === 'dark';   // Skin · Color Dark
+const V = '1.18.11', dark = () => typeof document !== 'undefined' && document.documentElement?.dataset?.palette === 'dark';   // Skin · Color Dark
 // IMGV: the pictures' own version (bump it when an enclosure or knob is repainted, so a browser that cached the old ones fetches them again)
 const IMGV = `${V}-2`, pic = n => `gear/color/${n}.webp?v=${IMGV}`, boxPic = n => `gear/color/${dark() ? 'dark/' : ''}${n}.webp?v=${IMGV}`;
 /** The pedals of the Color skins (data-gear="color"). */
@@ -128,7 +128,8 @@ export function colorFace(lay) {
   else { const per = Math.ceil(n / 2), k = per > 3 ? 12.5 : 14; knobs = Array.from({ length: n }, (_, i) => { const r = i < per ? 0 : 1, c = r ? i - per : i, m = r ? n - per : per; return at(W * (r ? .14 + .72 * (c + .5) / m : .14 + .72 * (c + .5) / m), r ? 37.5 : 15, k, !r); }); }
   // switches: between the lower knobs (three knobs, one switch), else beside the LED or under it, clear of the knob names
   const t = lay.toggles.length, row = (xs, y) => xs.slice(0, t).map(x => ({ x, y: T + y }));
-  const sw = lay.model ? xs(3).slice(3 - t).map(x => ({ x, y: T + NAM_ROW[0] - NAM_SW })) : d || st ? row(t === 3 ? [W * .2, W * .5, W * .8] : [W * .2, W * .8], low ? 73 : 51.5) : n === 3 && t === 1 ? row([W / 2], 36) : n >= 3 ? row(t === 1 ? [W * .8] : [W * .2, W * .8], lay.size === 'W' ? 64 : 62) : row(t === 1 ? [lay.size === 'S' ? W * .25 : W * .8] : [W * .2, W * .8], 51.5);
+  const sw = lay.model ? xs(3).slice(3 - t).map(x => ({ x, y: T + NAM_ROW[0] - NAM_SW })) : d || st ? row(t === 3 ? (low ? [W * .12, W * .28, W * .8] : [W * .2, W * .5, W * .8]) : [W * .2, W * .8], low ? 73 : 51.5) : n === 3 && t === 1 ? row([W / 2], 36) : n >= 3 ? row(t === 1 ? [W * .8] : [W * .2, W * .8], lay.size === 'W' ? 64 : 62) : row(t === 1 ? [lay.size === 'S' ? W * .25 : W * .8] : [W * .2, W * .8], 51.5);
+  // three switches under two rows of knobs (FOXY with INSTR): two left of the pictogram, the third right of it
   // a screen, one switch and levers: the switch goes right, the levers have the left side
   if (t === 1 && d && !lay.model && !low && levers.length) sw[0] = { x: W * .8, y: sw[0].y };
   // one switch under two rows of knobs: on the left, on the pictogram's line (the levers' side)

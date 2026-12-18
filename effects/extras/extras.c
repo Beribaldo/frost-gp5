@@ -10,7 +10,8 @@
  * "drum" (amplitude modulation) and the highs to a "horn" (amplitude
  * modulation plus a short Doppler delay). SPEED switches SLOW/FAST; both
  * rotors glide to the new speed with inertia (horn ~0.6 s, drum ~2.5 s).
- * BALANCE 50 = equal drum and horn; LEVEL 50 = unity. */
+ * BALANCE 50 = equal drum and horn; LEVEL 50 = unity. INSTR BASS: the drum
+ * leaves the lows below 120 Hz steady and swirls only the rest of its band. */
 void frost_rotary_reset(FrostRotary *s){memset(s,0,sizeof(*s));s->horn_rate=0.8f;s->drum_rate=0.67f;s->drum_phase=0.25f;}
 /* One call a block (2026-12-15): knob values once, rotors and filters in locals, the two sines
  * inlined (they were two far calls a sample). The per-sample entry is a one-sample block
@@ -18,9 +19,10 @@ void frost_rotary_reset(FrostRotary *s){memset(s,0,sizeof(*s));s->horn_rate=0.8f
 FROST_HOT FROST_NOINLINE FROST_OVL(rotary) void frost_rotary_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start)
 {
     FrostRotary *s=(FrostRotary *)state;unsigned m,pos=s->pos;
-    const float fast=p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f,level=frost_level(p[3]);
+    const unsigned bass=frost_bass_on(p[4]);
+    const float fast=p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f,level=frost_level(p[3]),gs=bass?frost_onepole(120.0f):0.0f;
     const float horn_to=0.8f+6.0f*fast,drum_to=0.67f+5.23f*fast,swing=5.0f*depth,horn_am=0.45f*depth,drum_am=0.30f*depth;
-    float horn_rate=s->horn_rate,drum_rate=s->drum_rate,horn_phase=s->horn_phase,drum_phase=s->drum_phase,split=s->split,tone=s->tone;
+    float horn_rate=s->horn_rate,drum_rate=s->drum_rate,horn_phase=s->horn_phase,drum_phase=s->drum_phase,split=s->split,tone=s->tone,sub=s->sub;
     float wh=bal*2.0f,wd=(1.0f-bal)*2.0f;
     if(wh>1.0f)wh=1.0f;if(wd>1.0f)wd=1.0f;
     (void)p_start;
@@ -41,11 +43,13 @@ FROST_HOT FROST_NOINLINE FROST_OVL(rotary) void frost_rotary_block(void *state,c
         pos=(pos+1u)&(FROST_ROTARY_LINE-1u);
         hi=(a+f*(b-a))*(1.0f-horn_am*(0.5f+0.5f*sh));
         hi=frost_lp(&tone,hi,0.46087434f);                     /* frost_onepole(6000): horn top roll-off */
-        lo*=1.0f-drum_am*(0.5f+0.5f*sd);
+        if(bass){float up=frost_bass_split(&sub,lo,gs);lo=sub+up*(1.0f-drum_am*(0.5f+0.5f*sd));}
+        else lo*=1.0f-drum_am*(0.5f+0.5f*sd);
         out[m]=(wd*lo+wh*hi)*level;
     }
     s->horn_rate=horn_rate;s->drum_rate=drum_rate;s->horn_phase=horn_phase;s->drum_phase=drum_phase;
     s->split=split;s->tone=tone;s->pos=pos;
+    if(bass)s->sub=sub;
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(rotary) float frost_rotary_sample(FrostRotary *s,float x,const float *p)
 {float y;frost_rotary_block(s,&x,&y,1u,p,0);return y;}
@@ -115,21 +119,31 @@ FROST_HOT FROST_NOINLINE FROST_OVL(harmtrem) float frost_harmtrem_sample(FrostHa
 void frost_muff_reset(FrostMuff *s){memset(s,0,sizeof(*s));}
 /* One call a block (2026-12-12): knob values once, states in locals. The per-sample entry is a
  * one-sample block (bit-identical). */
+/* INSTR = BASS (effects/common/frost_bass.h): crossover, output low-pass, sign and loudness trim. */
+#define MUFF_XOVER 200.0f
+#define MUFF_LPF 5000.0f
+#define MUFF_SIGN (-1.0f)
+#define MUFF_TRIM 1.0f
+static inline __attribute__((always_inline)) float muff_step(float x,float drive,float gl,float gh,float *in_hp,float *mid,float *out_hp,float *tl,float *th,float *a0,float *a2)
+{
+    float y=frost_hp(in_hp,x,0.00566674f),lo,hi;        /* frost_onepole(40) */
+    y=frost_soft_clip_aa(a0,drive*y);
+    y=frost_lp(mid,y,0.41601723f);                      /* frost_onepole(5000) */
+    y=frost_soft_clip_aa(a2,6.0f*y);
+    y=frost_hp(out_hp,y,0.00847609f);                   /* frost_onepole(60) */
+    lo=frost_lp(tl,y,0.06025118f);                      /* frost_onepole(450) */
+    hi=frost_hp(th,y,0.14600791f);                      /* frost_onepole(1200) */
+    return gl*lo+gh*hi;
+}
 FROST_HOT FROST_NOINLINE FROST_OVL(muff) void frost_muff_block(void *state,const float *x,float *out,unsigned n,const float *p,const float *p_start)
 {
-    FrostMuff *s=(FrostMuff *)state;unsigned i;
+    FrostMuff *s=(FrostMuff *)state;
     const float g=p[0]*0.01f,t=p[1]*0.01f,drive=7.0f+170.0f*g*g,level=0.5f*frost_level(p[2]),gl=(1.0f-t)*1.6f*level,gh=t*1.3f*level;
     float in_hp=s->in_hp,mid=s->mid_lp,out_hp=s->out_hp,tl=s->tone_lp,th=s->tone_hp,a0=s->aa[0],a2=s->aa[2];
     (void)p_start;
-    for(i=0;i<n;++i){
-        float y=frost_hp(&in_hp,x[i],0.00566674f),lo,hi;    /* frost_onepole(40) */
-        y=frost_soft_clip_aa(&a0,drive*y);
-        y=frost_lp(&mid,y,0.41601723f);                     /* frost_onepole(5000) */
-        y=frost_soft_clip_aa(&a2,6.0f*y);
-        y=frost_hp(&out_hp,y,0.00847609f);                  /* frost_onepole(60) */
-        lo=frost_lp(&tl,y,0.06025118f);                     /* frost_onepole(450) */
-        hi=frost_hp(&th,y,0.14600791f);                     /* frost_onepole(1200) */
-        out[i]=gl*lo+gh*hi;
+    {
+        float lg=frost_level(p[2]);
+        FROST_BASS_LOOP(frost_bass_on(p[3]),&s->bass.lp,&s->bass.sub,&s->bass.aux,x,out,n,MUFF_XOVER,20.0f,MUFF_LPF,lg,MUFF_SIGN,MUFF_TRIM,muff_step(h_,drive,gl,gh,&in_hp,&mid,&out_hp,&tl,&th,&a0,&a2));
     }
     s->in_hp=in_hp;s->mid_lp=mid;s->out_hp=out_hp;s->tone_lp=tl;s->tone_hp=th;s->aa[0]=a0;s->aa[2]=a2;
 }

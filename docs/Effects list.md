@@ -27,16 +27,16 @@ its own DSP and are not exact reproductions.
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
 | DRIVE | Overdrive | GAIN, TONE, VOL | — |
-| SCREAM | Screaming Mid OD | DRIVE, TONE, LEVEL, MODEL | Ibanez Tube Screamer TS808/TS9 |
-| BLUESY | Bluesy Crunch OD | GAIN, TONE, LEVEL | Boss BD-2 Blues Driver |
-| HORSE | Golden Horse OD | GAIN, TREBLE, OUTPUT | Klon Centaur |
-| BREAK | British Breakup OD | GAIN, TONE, VOLUME, MODE (OD / BOOST / DIST) | Marshall Bluesbreaker pedal, Analog Man Duke of Tone |
-| OBSESS | Obsessive Drive | DRIVE, TONE, VOLUME, PEAK | Fulltone OCD |
-| YELLOW | Super Yellow OD: a screamer-style mid drive with more gain and asymmetric clipping, a little brighter and tighter | DRIVE, TONE, LEVEL | Boss SD-1 Super Overdrive |
+| SCREAM | Screaming Mid OD | DRIVE, TONE, LEVEL, MODEL, INSTR (GTR / BASS) | Ibanez Tube Screamer TS808/TS9 |
+| BLUESY | Bluesy Crunch OD | GAIN, TONE, LEVEL, INSTR (GTR / BASS) | Boss BD-2 Blues Driver |
+| HORSE | Golden Horse OD | GAIN, TREBLE, OUTPUT, INSTR (GTR / BASS) | Klon Centaur |
+| BREAK | British Breakup OD | GAIN, TONE, VOLUME, MODE (OD / BOOST / DIST), INSTR (GTR / BASS) | Marshall Bluesbreaker pedal, Analog Man Duke of Tone |
+| OBSESS | Obsessive Drive | DRIVE, TONE, VOLUME, PEAK, INSTR (GTR / BASS) | Fulltone OCD |
+| YELLOW | Super Yellow OD: a screamer-style mid drive with more gain and asymmetric clipping, a little brighter and tighter | DRIVE, TONE, LEVEL, INSTR (GTR / BASS) | Boss SD-1 Super Overdrive |
 | RANGER | Treble Ranger Boost | BOOST, RANGE, LEVEL | Dallas Rangemaster |
 | GAIN | Gain / Boost: -24 dB cut to +24 dB boost (0 = unity), BRIGHT adds a treble lift; merges the old Input Gain and Clean Boost | GAIN, BRIGHT | — |
 | TAPESAT | Tape Saturator: record pre-emphasis, a magnetic saturation with flux memory, playback de-emphasis, an 85 Hz head bump and gap loss; DRIVE sets the record gain, BIAS the even-harmonic/compression balance, TONE the top-end loss, MIX dry vs tape (no echo, no delay memory) | DRIVE, BIAS, TONE, MIX, LEVEL | — |
-| CLEARDRV | Transparent OD: a transparent overdrive that sums the clean guitar with a soft-clipped, gained copy of it, so the clean part never goes away; BASS mixes the 180 Hz lows back in, TREBLE is an output low-pass (1.2–14 kHz), and MODE picks the clipper: CLEAR symmetric, ASYM biased for even harmonics, RAY a hotter, brighter voice with more bass | GAIN, BASS, TREBLE, LEVEL, MODE (CLEAR / ASYM / RAY) | Paul Cochrane Timmy; Vemuram Jan Ray (RAY mode) |
+| CLEARDRV | Transparent OD: a transparent overdrive that sums the clean guitar with a soft-clipped, gained copy of it, so the clean part never goes away; BASS mixes the 180 Hz lows back in, TREBLE is an output low-pass (1.2–14 kHz), and MODE picks the clipper: CLEAR symmetric, ASYM biased for even harmonics, RAY a hotter, brighter voice with more bass | GAIN, BASS, TREBLE, LEVEL, MODE (CLEAR / ASYM / RAY), INSTR (GTR / BASS) | Paul Cochrane Timmy; Vemuram Jan Ray (RAY mode) |
 | BASSDRV | Bass Drive: adapted from Airwindows BassDrive; a bass overdrive in four bands, each driven on its own and summed into one last soft clip, in the spirit of a SansAmp-style bass preamp. PRESENCE drives the very top (it comes in hard past about 80), HIGH, MID and LOW drive their own bands, DRIVE pushes the sum into the last clip, LEVEL is the output (50 = as the original, 100 = +6 dB). Mono, its own small state (no workspace) | PRESENCE, HIGH, MID, LOW, DRIVE, LEVEL | Airwindows BassDrive |
 | FREQOUT | Harmonic Feedback (PITCH): controlled amp feedback in the spirit of the DigiTech FreqOut. Hold a note and, after ONSET, a singing harmonic of it swells in. GAIN is the harmonic's level and drive (0 = off), ONSET the swell time (40 ms to 1.8 s), TYPE the harmonic (SUB, 1ST, 2ND, 3RD, 5TH, NAT LO, NAT HI), DRY OFF leaves only the harmonic (EBow-like). Mono, no workspace. |
 
@@ -45,15 +45,15 @@ its own DSP and are not exact reproductions.
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
 | ORANGE | Orange Box Dist | DIST, TONE, LEVEL | Boss DS-1 |
-| MOUSE | Mouse Distortion | DIST, FILTER, VOLUME, CLIP (STD / TURBO / DIRTY) | ProCo RAT |
-| PLUS | Plus Distortion | DIST, OUTPUT | MXR Distortion+ |
-| MEGA | Mega Metal Dist: high-gain distortion with an active EQ; LOW, MIDDLE and HIGH are ±15 dB and MID FREQ (200–5000 Hz) moves the MIDDLE band | DIST, LOW, MIDDLE, MID FREQ, HIGH, LEVEL | Boss MT-2 Metal Zone |
-| SAW | Swedish Saw Dist: hard-clipped distortion with a "color mix" EQ; LOW boosts around 100 Hz, HIGH around 1–2 kHz, 50 is flat; both at 100 is the classic Swedish death-metal "chainsaw" | DIST, LOW, HIGH, LEVEL | Boss HM-2 Heavy Metal |
-| FACE | Round Face Fuzz | FUZZ, VOL, BIAS | Dallas Arbiter Fuzz Face |
-| BIG PI | Big Pi Fuzz: two clipping stages; TONE in the middle scoops the mids | SUSTAIN, TONE, VOLUME | Electro-Harmonix Big Muff Pi |
-| BLAST | Blast Fuzz, three MODEs: BOOST (clean-ish 0 to +20 dB boost), I (classic fuzz) and II (more gain, scooped mids); BASS and TREBLE are ±12 dB with 50 flat | GAIN, BASS, TREBLE, LEVEL, MODE | Boss FZ-2 Hyper Fuzz |
-| CLIPPER | Clipper Dist: three plain clippers with anti-aliasing, picked by TYPE: TANH (soft, odd and even harmonics), CLIP (symmetric hard clip, a flat top) and HEAVY (tight low end, two hard-clip stages, the most compressed); DRIVE up to +36 dB (HEAVY +48), TONE a low-pass from 1.5 to 12 kHz, LEVEL 50 = unity; about 0.8 TAPE of DSP | DRIVE, TONE, LEVEL, TYPE (TANH / CLIP / HEAVY) | — |
-| OCTAVIA | Octave Up Fuzz: the guitar is folded over by a rectifier, which doubles its pitch, and pushed into a fuzz; OCTAVE goes from the plain fuzz (0) to the octave alone (100); clearest with single notes above the 12th fret on the neck pickup, chords growl | DRIVE, OCTAVE, TONE, LEVEL | Roger Mayer Octavia |
+| MOUSE | Mouse Distortion | DIST, FILTER, VOLUME, CLIP (STD / TURBO / DIRTY), INSTR (GTR / BASS) | ProCo RAT |
+| PLUS | Plus Distortion | DIST, OUTPUT, INSTR (GTR / BASS) | MXR Distortion+ |
+| MEGA | Mega Metal Dist: high-gain distortion with an active EQ; LOW, MIDDLE and HIGH are ±15 dB and MID FREQ (200–5000 Hz) moves the MIDDLE band | DIST, LOW, MIDDLE, MID FREQ, HIGH, LEVEL, INSTR (GTR / BASS) | Boss MT-2 Metal Zone |
+| SAW | Swedish Saw Dist: hard-clipped distortion with a "color mix" EQ; LOW boosts around 100 Hz, HIGH around 1–2 kHz, 50 is flat; both at 100 is the classic Swedish death-metal "chainsaw" | DIST, LOW, HIGH, LEVEL, INSTR (GTR / BASS) | Boss HM-2 Heavy Metal |
+| FACE | Round Face Fuzz | FUZZ, VOL, BIAS, INSTR (GTR / BASS) | Dallas Arbiter Fuzz Face |
+| BIG PI | Big Pi Fuzz: two clipping stages; TONE in the middle scoops the mids | SUSTAIN, TONE, VOLUME, INSTR (GTR / BASS) | Electro-Harmonix Big Muff Pi |
+| BLAST | Blast Fuzz, three MODEs: BOOST (clean-ish 0 to +20 dB boost), I (classic fuzz) and II (more gain, scooped mids); BASS and TREBLE are ±12 dB with 50 flat | GAIN, BASS, TREBLE, LEVEL, MODE, INSTR (GTR / BASS) | Boss FZ-2 Hyper Fuzz |
+| CLIPPER | Clipper Dist: three plain clippers with anti-aliasing, picked by TYPE: TANH (soft, odd and even harmonics), CLIP (symmetric hard clip, a flat top) and HEAVY (tight low end, two hard-clip stages, the most compressed); DRIVE up to +36 dB (HEAVY +48), TONE a low-pass from 1.5 to 12 kHz, LEVEL 50 = unity; about 0.8 TAPE of DSP | DRIVE, TONE, LEVEL, TYPE (TANH / CLIP / HEAVY), INSTR (GTR / BASS) | — |
+| OCTAVIA | Octave Up Fuzz: the guitar is folded over by a rectifier, which doubles its pitch, and pushed into a fuzz; OCTAVE goes from the plain fuzz (0) to the octave alone (100); clearest with single notes above the 12th fret on the neck pickup, chords growl | DRIVE, OCTAVE, TONE, LEVEL, INSTR (GTR / BASS) | Roger Mayer Octavia |
 | FRACTURE | Fracture Folder: a wavefolder adapted from Airwindows Fracture2; past THRESH the wave folds back on itself instead of clipping, so DRIVE adds new, shifting overtones rather than more squash; FRACTURE adds up to four stages that fold harder and harsher, TONE is an output low-pass, MIX blends the clean guitar back in | DRIVE, FRACTURE (OFF / 1 / 2 / 3 / 4), THRESH, TONE, MIX, LEVEL | Airwindows Fracture2 |
 | CRUSH | Bit Crusher: fewer BITS and a lower RATE (kHz) sound harsher | BITS, RATE, MIX | — |
 
@@ -110,47 +110,47 @@ including with TAIL ON.
 |---|---|---|---|
 | CHORUS | Mono Chorus | RATE, DEPTH, MIX | — |
 | FLANGE | Mono Flanger | RATE, DEPTH, RESO | — |
-| PHASE | Script Phaser | SPEED, VOICE | MXR Phase 90 |
+| PHASE | Script Phaser | SPEED, VOICE, INSTR (GTR / BASS) | MXR Phase 90 |
 | WARM | Warm BBD Chorus | RATE, DEPTH, MIX | Boss CE-2 |
 | DOUBLER | Guitar Doubler: a second guitar from the one you play, a copy 10 to 40 ms late whose timing, pitch (a few cents) and level drift at random like a second take; TIGHT from a tight double to a loose one, DETUNE how far the pitch may wander, MIX from dry to the double alone (constant power); in STEREO the dry guitar leans left and the double right (WIDTH), mono compatible; uses the modulation memory, so it cannot share a chain with a chorus, flanger or other modulation-memory effect; about 0.55 TAPE of DSP | TIGHT, DETUNE, MIX, WIDTH | TC Electronic Mimiq-style |
 | SLICER | Pattern Slicer: a tremolo that opens and closes in a rhythm, one bar of sixteenth notes; RATE is beats a second (2 HZ = 120 BPM), so tap tempo and MIDI clock set it; DEPTH 100 = silence between the pulses, SHAPE from a hard chopper to a soft pulse; in STEREO, WIDTH sends each pulse to the other side, mono compatible | PATTERN (HALF / QUARTER / EIGHTH / 16THS / GALLOP / REV GAL / OFFBEAT / TRESILLO / CLAVE / SYNCO / TRANCE / STUTTER), RATE, DEPTH, SHAPE, WIDTH | — |
 | AUTOPAN | Auto Panner: adapted from Airwindows AutoPan; the guitar swings between the speakers at RATE (tap tempo sets it), and with DRIFT each swing comes a little faster or slower so it never sounds mechanical; PHASE goes from a plain pan (0) through a circling swirl (50) to a tremolo (100); mono output hears only the level, so it needs OUTPUT MODE STEREO | RATE, DEPTH, PHASE, DRIFT | Airwindows AutoPan |
 | PITCHDLY | Pitch Delay: adapted from Airwindows PitchDelay; an echo whose repeats come back pitch shifted, through a filter that sits in the repeats. PITCH 50 keeps the note, about 86 is an octave up, about 24 an octave down, and below about 14 the repeats play backwards. TIME 35 to 743 ms; REGEN can go past unity and growls instead of running away; FREQ and RESO set the filter in the repeats; MIX 50 is full dry plus full echo. Mono, uses the delay memory (one delay per chain). |
-| LADY | Electric Lady Flange | RATE, RANGE, COLOR, MATRIX | Electro-Harmonix Electric Mistress |
-| JET | Jet Flanger | MANUAL, WIDTH, SPEED, REGEN | MXR M117 Flanger |
-| VIBE | Photocell Vibe | SPEED, INTENS, MODE, VOLUME | Shin-ei Uni-Vibe |
-| WARBLE | Warble Vibrato | RATE, DEPTH, RISE, MODE | Boss VB-2 |
+| LADY | Electric Lady Flange | RATE, RANGE, COLOR, MATRIX, INSTR (GTR / BASS) | Electro-Harmonix Electric Mistress |
+| JET | Jet Flanger | MANUAL, WIDTH, SPEED, REGEN, INSTR (GTR / BASS) | MXR M117 Flanger |
+| VIBE | Photocell Vibe | SPEED, INTENS, MODE, VOLUME, INSTR (GTR / BASS) | Shin-ei Uni-Vibe |
+| WARBLE | Warble Vibrato | RATE, DEPTH, RISE, MODE, INSTR (GTR / BASS) | Boss VB-2 |
 | TREM | Classic Tremolo | RATE, WAVE, DEPTH | Boss TR-2 |
 | H-TREM | Harmonic Tremolo: lows and highs pulse in opposite phase | RATE, DEPTH, LEVEL | — |
-| ROTARY | Rotary Speaker: SLOW/FAST rotors glide between speeds; BALANCE mixes drum and horn | SPEED, DEPTH, BALANCE, LEVEL | — |
+| ROTARY | Rotary Speaker: SLOW/FAST rotors glide between speeds; BALANCE mixes drum and horn | SPEED, DEPTH, BALANCE, LEVEL, INSTR (GTR / BASS) | — |
 | RING | Ring Modulator: FREQ is the carrier in Hz | FREQ, MIX | — |
-| ENVWAH | Envelope Auto Wah | SENS, MANUAL, DECAY, MODE, VOWEL 1, VOWEL 2, RATE, MIX | Boss AW-3 |
+| ENVWAH | Envelope Auto Wah | SENS, MANUAL, DECAY, MODE, VOWEL 1, VOWEL 2, RATE, MIX, INSTR (GTR / BASS) | Boss AW-3 |
 | BASSWAH | Bass Envelope Filter: a resonant low-pass that opens with your attack, for funk and slap bass; SENS how far it opens, FREQ where it rests, RES the peak (it never self-oscillates), DECAY the envelope release, BLEND dry to filter | SENS, FREQ, RES, DECAY, BLEND | — |
-| WAH | Classic Wah: a foot-controlled band-pass swept from about 350 Hz (heel) to 2.2 kHz (toe); with EXP ON it follows an expression pedal on MIDI CC 101 | PEDAL, Q, LEVEL, EXP | Dunlop Cry Baby |
-| FOXY | Foxy Foot Phaser | SPEED, DEPTH, REGEN, STAGES, MANUAL, MODE, MIX | Foxx foot phaser |
+| WAH | Classic Wah: a foot-controlled band-pass swept from about 350 Hz (heel) to 2.2 kHz (toe); with EXP ON it follows an expression pedal on MIDI CC 101 | PEDAL, Q, LEVEL, EXP, INSTR (GTR / BASS) | Dunlop Cry Baby |
+| FOXY | Foxy Foot Phaser | SPEED, DEPTH, REGEN, STAGES, MANUAL, MODE, MIX, INSTR (GTR / BASS) | Foxx foot phaser |
 | STUTTER | Kill Stutter (momentary, HOLD): a killswitch or rhythmic chopper while held | HOLD, RATE, DUTY, SLEW, MODE (STEADY / RAMP UP / RAMP DN), FOOT (BYPASS / LATCH / MOMENT) | — |
 | TAPESTOP | Tape Stop (momentary, HOLD): tape or turntable brake and spin-up; uses the delay memory | HOLD, STOP, START, TONE, CURVE (VINYL / LINEAR), FOOT (BYPASS / LATCH / MOMENT) | — |
 | GLITCH | Micro Loop Glitch (momentary, HOLD): loops the last 8-90 ms; uses a modulation memory | HOLD, SIZE, PITCH, SLIP, MIX, FOOT (BYPASS / LATCH / MOMENT) | — |
 | RICOCHET | Pitch Dive (momentary, HOLD): glides the pitch away and back; uses a modulation memory | PITCH (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT), RISE, FALL, MIX, HOLD, FOOT | DigiTech Ricochet |
-| FILTRAMP | Filter Ramp (momentary, HOLD): a filter sweep you hold | SWEEP, RES, SPEED, MODE (WAH / LOWPASS / HIGHPASS), HOLD, FOOT | — |
+| FILTRAMP | Filter Ramp (momentary, HOLD): a filter sweep you hold | SWEEP, RES, SPEED, MODE (WAH / LOWPASS / HIGHPASS), HOLD, FOOT, INSTR (GTR / BASS) | — |
 | FORMANT | Vowel Filter (momentary, HOLD): three resonant formant filters on a vowel scale (A 0, E 25, I 50, O 75, U 100); while held it glides from VOWEL to TARGET in GLIDE ms. MODE MORPH is always on, ENGAGE only while held, TOUCH follows the picking. SHIFT moves the formants ±12 semitones; LEVEL 50 is unity | VOWEL, TARGET, GLIDE, RES, HOLD, FOOT, SHIFT, MODE (MORPH / ENGAGE / TOUCH), MIX, LEVEL | — |
 | HAVOC | Feedback Havoc (momentary, HOLD): runaway-feedback noise wash; uses the delay memory | TIME, CHAOS, TONE, TAIL, HOLD, FOOT | — |
-| ENSEMBLE | Chorus Ensemble: adapted from Airwindows ChorusEnsemble; four chorus voices at one to four times a base delay, swept a radian apart, for a thick string-machine chorus. SPEED 0.9 Hz at 50, 7 Hz at 100; DEPTH spreads the voices (base delay up to 400 samples, 9 ms); MIX 0 dry, 100 voices only. Uses a modulation memory | SPEED, DEPTH, MIX | Airwindows ChorusEnsemble |
-| FLUTTER | Tape Flutter: adapted from Airwindows Flutter2; the wobble of a worn tape transport on its own, without echo or reverb. FLUTTER is the depth (up to 4 ms), SPEED the fastest rate, and each cycle picks a new random rate below it; MIX 0 dry, 100 wobble only. Uses a modulation memory | FLUTTER, SPEED, MIX | Airwindows Flutter2 |
+| ENSEMBLE | Chorus Ensemble: adapted from Airwindows ChorusEnsemble; four chorus voices at one to four times a base delay, swept a radian apart, for a thick string-machine chorus. SPEED 0.9 Hz at 50, 7 Hz at 100; DEPTH spreads the voices (base delay up to 400 samples, 9 ms); MIX 0 dry, 100 voices only. Uses a modulation memory | SPEED, DEPTH, MIX, INSTR (GTR / BASS) | Airwindows ChorusEnsemble |
+| FLUTTER | Tape Flutter: adapted from Airwindows Flutter2; the wobble of a worn tape transport on its own, without echo or reverb. FLUTTER is the depth (up to 4 ms), SPEED the fastest rate, and each cycle picks a new random rate below it; MIX 0 dry, 100 wobble only. Uses a modulation memory | FLUTTER, SPEED, MIX, INSTR (GTR / BASS) | Airwindows Flutter2 |
 
 ## Dynamics / EQ
 
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
-| SQUASH | Squash Comp | OUTPUT, SENS | MXR M102 Dyna Comp |
-| BLEND | Blend Comp | SUSTAIN, LEVEL, BLEND, TONE, PICKUP | Keeley Compressor Plus |
+| SQUASH | Squash Comp | OUTPUT, SENS, INSTR (GTR / BASS) | MXR M102 Dyna Comp |
+| BLEND | Blend Comp; PICKUP BASS gives a slower attack, a longer release and a detector that ignores the lows under 100 Hz, for bass (no pumping on low notes) | SUSTAIN, LEVEL, BLEND, TONE, PICKUP (SINGLE / HUMBKR / BASS) | Keeley Compressor Plus |
 | EQ-9 | 9-Band Graphic EQ; ±15 dB per band and output level | 62.5, 125, 250, 500, 1K, 2K, 4K, 8K, 16K, LEVEL | MXR-style octave band layout |
-| CALIEQ | Cali 5-Band EQ: broad bands for the classic "V" (80 and 6.6K up, 750 down); best after an amp | 80, 240, 750, 2.2K, 6.6K, LEVEL | Mesa/Boogie Mark IIC+ graphic EQ |
+| CALIEQ | Cali 5-Band EQ: broad bands for the classic "V" (80 and 6.6K up, 750 down); best after an amp | 80, 240, 750, 2.2K, 6.6K, LEVEL, INSTR (GTR / BASS) | Mesa/Boogie Mark IIC+ graphic EQ |
 | NOISE | Noise Suppressor | THRESH, DECAY, MODE | Boss NS-2 |
 | NOISEX | Adaptive Suppressor | THRESH, DECAY, DAMP, MODE | Boss NS-1X |
 | MB-CMP | Three Band Compressor | LOW THR, MID THR, HI THR, RATIO, ATTACK, RELEASE, MIX, LEVEL | — |
 | SWELL | Volume Swell: each note after a pause fades in over ATTACK ms; higher SENS swells quieter notes | ATTACK, SENS, LEVEL | — |
-| OPTO | Optical Compressor: a smooth studio leveller with a soft attack and a release in two stages, quick at first and then slow; PEAK how much it squashes, GAIN the level after it, MIX blends the dry guitar back in, WARMTH a little tube colour | PEAK, GAIN, MIX, WARMTH | Teletronix LA-2A |
+| OPTO | Optical Compressor: a smooth studio leveller with a soft attack and a release in two stages, quick at first and then slow; PEAK how much it squashes, GAIN the level after it, MIX blends the dry guitar back in, WARMTH a little tube colour | PEAK, GAIN, MIX, WARMTH, INSTR (GTR / BASS) | Teletronix LA-2A |
 | DEESS | De-esser: tames harsh picked or sung "S" sounds in the 4-10 kHz band; over THRESH it cuts that band (SPLIT) or the whole signal (WIDE) by up to DEPTH, with a 1.5 ms attack and a 35 ms release; DEPTH 0 is transparent | FREQ, THRESH, DEPTH, MODE (SPLIT / WIDE) | - |
 | EXCITER | Air Exciter: adds harmonics of the band over TUNE to the dry signal for air and presence; DRIVE pushes the harmonics, MIX blends dry against harmonics | TUNE, DRIVE, MIX, MODE (AIR / CRISP) | - |
 | POINT | Pick Shaper: adapted from Airwindows Point; a transient shaper that brings the attack of the pick up or down without compressing. A fast and a slow follower of the level set the gain (fast over slow): POINT above 0 lets the attack jump out, below 0 holds it back and lifts the tail, 0 is flat. SPEED is how fast the fast follower reacts (past about 40 it follows the wave and adds grit); the gain is held to +18 dB. LEVEL 50 = unity. Mono, its own small state (no workspace) | POINT, SPEED, LEVEL | Airwindows Point |

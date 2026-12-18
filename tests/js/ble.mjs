@@ -29,7 +29,7 @@ pedal.close();
 // ---- a fake pedal on a fake GATT device: flash reads, refused writes, a link that drops ----
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FLASH = Uint8Array.from({ length: 4096 }, (_, i) => (i * 7 + 3) & 255);
-function fakeDevice({ maxRead = 64, refuseEvery = 0, opens = Infinity } = {}) {
+function fakeDevice({ maxRead = 64, refuseEvery = 0, opens = Infinity, lateFirst = 0, delay = 0 } = {}) {
   const dev = new Target(); dev.name = 'Frost'; dev.reads = []; dev.connects = 0; dev.failOpens = 0;
   let io = null, writes = 0;
   const answer = bleDecoder(m => {
@@ -40,7 +40,9 @@ function fakeDevice({ maxRead = 64, refuseEvery = 0, opens = Infinity } = {}) {
       if (n > maxRead) return;                                // too long for this link: the reply never comes
       reply = [0x7e, 0x05, 1, ...FLASH.subarray(at, at + n)];
     }
-    for (const p of encodeBle(buildSysex(reply))) io.l.characteristicvaluechanged?.({ target: { value: new DataView(p.buffer) } });
+    const send = () => { for (const p of encodeBle(buildSysex(reply))) io.l.characteristicvaluechanged?.({ target: { value: new DataView(p.buffer) } }); };
+    if (q[1] === 0x05 && lateFirst && !dev.lateDone) { dev.lateDone = true; setTimeout(send, lateFirst); return; }   // a slow radio: the first reply comes after the page gave up on it
+    if (delay) setTimeout(send, delay); else send();
   });
   const characteristic = () => {
     const c = new Target();
@@ -98,6 +100,13 @@ RECONNECT.splice(0, RECONNECT.length, 10, 20, 30);   // short pauses for the tes
   dev.drop();
   assert.deepEqual(await flashRead(p, 0x40, 64), Array.from(FLASH.subarray(0x40, 0x80)));
   assert.equal(p.readSize, 64, 'replies lost to a drop do not shrink the pieces');
+  p.close();
+}
+{ // a reply that comes late, after the page asked again: the next address must not get it (it has no address in it)
+  const dev = fakeDevice({ lateFirst: 45, delay: 20 }), p = await BlePedal.attach(dev); p.readTimeout = 30;
+  assert.deepEqual(await flashRead(p, 0x000, 64), Array.from(FLASH.subarray(0x000, 0x040)));
+  assert.deepEqual(await flashRead(p, 0x040, 64), Array.from(FLASH.subarray(0x040, 0x080)), 'the late reply of 0x000 is not taken as 0x040');
+  assert.deepEqual(await flashRead(p, 0x080, 64), Array.from(FLASH.subarray(0x080, 0x0c0)), 'later reads stay in step');
   p.close();
 }
 { // the pedal is gone for good (switched off): every try fails, then the page hears "lost", once
