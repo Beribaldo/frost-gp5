@@ -528,6 +528,9 @@ html[data-palette="poster"][data-gear] .main > .container > #view-live:not([hidd
 
 /* everything in capitals (the print on the pedals themselves stays as it is drawn) */
 html[data-palette="poster"] body :not(.gear-art, .gear-art *, .pedalkit, .pedalkit *) { text-transform: uppercase !important; }
+/* except the running text of an effect's info panel, which reads in ordinary case (its labels and names stay in capitals) */
+html[data-palette="poster"] body dialog.fx-about :is(.fx-about-text, .fx-about-tip > span:not(.fx-about-likelabel), .fx-about-knob dd, .fx-about-note) { text-transform: none !important; }
+html[data-palette="poster"] dialog.fx-about { font-family: var(--pp-head); }
 html[data-palette="poster"] :is(input, textarea)::placeholder { text-transform: uppercase; }
 html[data-palette="poster"] #view-live .editor-heading .stname::first-letter { text-transform: none; }
 
