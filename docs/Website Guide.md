@@ -174,7 +174,11 @@ a preset.
    in its **⋯** popover, and clicking an empty block opens the library.
 2. In the **Effects library** dialog, search or pick a category, then
    click an effect to load it into the selected block. You can also **drag an
-   effect** from the library onto any block.
+   effect** from the library onto any block. The round **i** in a card's
+   corner (and beside each entry of the **Effects** list) tells what the
+   effect does and names well-known pedals or plugins it resembles; the Frost
+   skin also shows this in the block's panel. Those names are only points of
+   reference; Frost is not affiliated with their makers.
 3. A newly chosen effect starts off. Use its switch to enable it.
 4. Turn its knobs: drag up or down, or scroll on a knob (hold Shift for fine
    steps); double-click a knob for its default; the arrow keys also work on a

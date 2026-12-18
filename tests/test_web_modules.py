@@ -34,6 +34,11 @@ class WebModuleTests(unittest.TestCase):
         subprocess.run(['node',str(ROOT/'tests/js/dsp_cost.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_effect_info(self):
+        """every effect has a description and references, translated in every language"""
+        subprocess.run(['node',str(ROOT/'tests/js/effect_info.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_effect_usage(self):
         """effect usage counts kept in this browser"""
         subprocess.run(['node',str(ROOT/'tests/js/effect_usage.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)

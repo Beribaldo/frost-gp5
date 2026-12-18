@@ -2,15 +2,16 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.12';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.12';
-import { keepName } from './i18n.js?v=1.18.12';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.12';
-import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.12';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.12';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.12';
-import { ICONS } from './color_icons.js?v=1.18.12';
-import { tempo as globalTempo } from './tempo.js?v=1.18.12';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.13';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.13';
+import { keepName } from './i18n.js?v=1.18.13';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.13';
+import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.13';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.13';
+import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.13';
+import { ICONS } from './color_icons.js?v=1.18.13';
+import { tempo as globalTempo } from './tempo.js?v=1.18.13';
+import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.18.13';
 /** "SQUASH on" (Color skins: "Squash on"; short codes such as NR or DST stay as they are). */
 const workbench = () => typeof document !== 'undefined' && document.documentElement?.dataset?.skin === 'frost';
 const stateText = (eff, on) => workbench() ? (on ? 'ON' : 'OFF') : `${eff.short.length > 3 ? niceName(eff.short) : eff.short} ${on ? 'on' : 'off'}`;
@@ -26,7 +27,7 @@ export function splitOpen(types, order, slot) {
 export const joinsSplit = (types, order, slot) => types[slot] === RAINSEL && splitOpen(types, order, slot);
 const JOIN_NAME = 'Join A+B';
 /** Words that find an effect in the effects lists: its names and family, and "join" for the RAINSEL that joins a SPLIT. */
-const findText = t => { const e = catalog.effects[t]; return `${e.name} ${e.short} ${catalog.categories[e.category]}${t === RAINSEL ? ' join merge a+b unir' : ''}`.toLowerCase(); };
+const findText = t => { const e = catalog.effects[t]; return `${e.name} ${e.short} ${catalog.categories[e.category]} ${likeText(t)}${t === RAINSEL ? ' join merge a+b unir' : ''}`.toLowerCase(); };
 let catalog = null;
 export async function loadCatalog() {
   if (!catalog) catalog = await (await fetch('effects.json', { cache: 'no-cache' })).json();
@@ -353,7 +354,8 @@ export class LiveView extends EventTarget {
       b.disabled = !c.editable; b.draggable = c.editable;
       const icon = el('span', 'fxp-icon'); icon.innerHTML = workbenchIcon(e);
       const info = el('span', 'fxp-info'); info.append(el('strong', '', niceName(e.name)), el('small', '', catalog.categories[e.category]));
-      b.append(el('span', 'fxp-grip'), icon, info, el('span', 'fxp-add', '+'));
+      const about = infoButton(t, catalog);
+      b.append(el('span', 'fxp-grip'), icon, info, ...(about ? [about] : []), el('span', 'fxp-add', '+'));
       b.title = full ? `${niceName(e.name)}: drag onto a block to replace it` : `${niceName(e.name)}: drag into the chain, or click to add it after the selected block`;
       b.setAttribute('aria-label', `Add ${e.name}`);
       b.ondragstart = ev => { this.dragEffect = t; this.dragging = null; b.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'copy'; ev.dataTransfer.setData('text/plain', e.name); };
@@ -1211,7 +1213,9 @@ export class LiveView extends EventTarget {
       const dragOn=b.draggable;star.onpointerdown=()=>{b.draggable=false;addEventListener('pointerup',()=>{b.draggable=dragOn;},{once:true});};
       star.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' ')ev.stopPropagation();};
       star.onclick=ev=>{ev.stopPropagation();ev.preventDefault();this.toggleFavoriteEffect(t,star);};
-      b.append(art,info,star,el('span','fx-add',t===current?'✓':'+'));
+      const about=infoButton(t,catalog);
+      // The corner button tells what the effect does (Ignacio's call: it takes the place of the old "+"); a click on the card loads it.
+      b.append(art,info,star,about||el('span','fx-add',t===current?'✓':'+'));
       b.setAttribute('aria-label',`${e.name}, ${t===current?'currently loaded':'load into slot '+(pos+1)}${cost?`, ${cost}`:''}${why?`. ${why}`:''}`);
       b.title=t===current?'Loaded in the selected block':why?`${why}${no.kind==='dsp'||!cost?'':` (${cost})`}`:'Click to load into the selected block, or drag onto any block';
       b.onclick=()=>{if(t!==current&&this.selected===s){this.closeLibrary();this.loadInto(s,t);}};
@@ -1377,7 +1381,6 @@ export class LiveView extends EventTarget {
     title.append(el('div', 'eyebrow', eff ? `Block ${pos + 1} of ${list.length} · ${catalog.categories[eff.category]}` : `Free block · ${this.filledOrder(c).length} of ${c.order.length} in use`), keepName(el('h2', '', eff ? niceName(eff.name) : 'Empty slot'), !!eff));
     if (eff) {
       const icon = el('span', 'workbench-badge'); icon.innerHTML = workbenchIcon(eff); title.prepend(icon);
-      if (d.type === 33) title.append(el('p', 'workbench-description', 'Plays a converted capture approximation.'));
     }
     const action = (text, label, fn, disabled = false, className = 'btn ghost small') => {
       const b = el('button', className, text); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.disabled = !c.editable || disabled; b.onclick = fn; actions.append(b); return b;
@@ -1418,8 +1421,19 @@ export class LiveView extends EventTarget {
       if (qualityControl) box.append(qualityControl);
       if (!eff.params.length) box.append(el('p', 'noparams', 'This effect has no settings.'));
     } else box.append(el('p', 'noparams', 'Choose an effect to fill this block. A new block starts switched off.'));
-    this.inspector.append(head, box);
+    this.inspector.append(head);
+    if (eff && effectInfo(d.type)) this.inspector.append(this.aboutBlock(d.type));
+    this.inspector.append(box);
     if (eff?.params.length) this.inspector.append(el('p', 'workbench-help', 'Drag a knob up or down or scroll on it (Shift: fine), double-click for the default, or use the arrow keys.'));
+  }
+  /** What the selected effect does and the pedals or plugins it resembles, with an "i" for the full panel. */
+  aboutBlock(type) {
+    const box = el('div', 'workbench-about'), text = el('p', 'workbench-abouttext', effectInfo(type).about);
+    const more = infoButton(type, catalog, 'fx-infobtn workbench-aboutbtn');
+    box.append(text);
+    const like = likeBlock(type); if (like) box.append(like);
+    if (more) box.append(more);
+    return box;
   }
   /** Quality uses labelled buttons over the same stored select, including pedal-side sync. */
   qualityField(s, i, p, v) {
