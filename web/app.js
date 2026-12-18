@@ -573,7 +573,7 @@ function dropZone(zone, input, take) {
 }
 async function takeAmpFile(f) {
   if (state.worker && !queueBusy()) { toast('A conversion is running. Cancel it first.', 'bad'); return; }
-  state.record = null; state.nam = null; state.converted = false; $('amp-quality').hidden = true; $('amp-progress').hidden = true;
+  state.record = null; state.nam = null; state.converted = false; $('amp-quality').hidden = true; $('amp-progress').hidden = true; $('amp-level').hidden = true;
   slotPicked.amp = null; fillSlots();   // a new file: offer the first free MODEL again
   $('amp-dropname').textContent = f.name;
   const info = $('amp-info'); info.hidden = false;
@@ -748,7 +748,7 @@ function queueButtons(hw, op, offline) {
   $('amp-queue-download').className = 'btn small ' + (!queueRun && !waiting && (!hw || !ready.length) ? 'primary' : 'ghost');
   $('amp-queue-why').textContent = !ready.length ? '' : !hw ? offline : op ? `Waiting for "${op}" to finish.` : '';
 }
-function downloadQueued(it) { save(it.record, `${slug(recordLabel(it.record), 'amp')}.fcm`); it.saved = true; }
+async function downloadQueued(it) { save(await outRecord(it.record), `${slug(recordLabel(it.record), 'amp')}.fcm`); it.saved = true; showLevel([it.record]); }
 async function writeQueued(items) {
   const free = [...Array(63).keys()].map(i => i + 1).filter(i => !state.models[i]);
   if (!free.length) { toast('No free MODEL numbers. Remove a model first.', 'bad'); return; }
@@ -759,8 +759,10 @@ async function writeQueued(items) {
     : await ask(`Write ${go.length} models?`, `They are written to the free MODEL numbers ${slots.map(pad2).join(', ')}.` + (left ? ` ${left} more stay in the queue: there are no more free MODEL numbers.` : ''), 'Write');
   if (!ok) return;
   let n = 0;
+  const outs = []; for (const it of go) outs.push(await outRecord(it.record));
+  showLevel(go.map(it => it.record));
   await exclusive(go.length === 1 ? `Writing MODEL ${pad2(slots[0])}` : `Writing ${go.length} models`, async () => {
-    for (const [k, it] of go.entries()) { await state.store.ampPut(slots[k], it.record); Object.assign(it, { status: 'written', model: slots[k] }); n++; renderQueue(); }
+    for (const [k, it] of go.entries()) { await state.store.ampPut(slots[k], outs[k]); Object.assign(it, { status: 'written', model: slots[k] }); n++; renderQueue(); }
   });
   if (n === 1) toast(`"${recordLabel(go[0].record)}" is now MODEL ${pad2(go[0].model)}.`, 'ok');
   else if (n) toast(`${n} models written to the pedal.`, 'ok');
@@ -826,9 +828,9 @@ $('amp-queue-download').onclick = async () => {
   const items = queue.filter(q => q.record);
   for (const [k, it] of items.entries()) {
     if (k) await new Promise(r => setTimeout(r, 250));   // browsers drop downloads started in the same instant
-    downloadQueued(it);
+    await downloadQueued(it);
   }
-  if (items.length > 1) toast(`${items.length} models downloaded as .fcm files.`, 'ok');
+  if (items.length > 1) { showLevel(items.map(it => it.record)); toast(`${items.length} models downloaded as .fcm files.`, 'ok'); }
 };
 $('amp-queue-clear').onclick = async () => {
   const pending = queue.some(q => q.status === 'waiting' || q.status === 'converting' || (q.status === 'done' && !q.saved));
@@ -877,16 +879,17 @@ $('bake-file').onchange = async e => {
 };
 $('bake-clear').onclick = () => { state.bakeCab = null; renderBake(); };
 $('amp-cancel').onclick = () => { if (state.worker && !queueBusy()) { state.stopConversion(); toast('Conversion cancelled.'); } };
-$('amp-download').onclick = () => {
+$('amp-download').onclick = async () => {
   if (!state.record) return; const label = recordLabel(state.record);
-  save(state.record, `${slug(label, 'amp')}.fcm`); toast(`"${label}" saved as an .fcm file.`, 'ok');
+  save(await outRecord(state.record), `${slug(label, 'amp')}.fcm`); showLevel([state.record]); toast(`"${label}" saved as an .fcm file.`, 'ok');
 };
 $('amp-write').onclick = async () => {
   const i = Number($('amp-slot').value), old = state.models[i], label = recordLabel(state.record);
   if (!(await ask(`Write MODEL ${pad2(i)}?`, `"${label}" is written to the pedal as MODEL ${pad2(i)}${old ? `, replacing "${old.label}"` : ''}.`, old ? 'Replace' : 'Write', { danger: !!old }))) return;
   // Written: forget the number before the lists are read again, so the next model is offered a free one.
-  const ok = await exclusive(`Writing MODEL ${pad2(i)}`, async () => { await state.store.ampPut(i, state.record); slotPicked.amp = null; });
-  if (ok) { state.record = null; state.nam = null; state.converted = false; $('amp-info').textContent = `Written as MODEL ${pad2(i)}.`; $('amp-quality').hidden = true; $('amp-progress').hidden = true; $('amp-dropname').textContent = 'Drop .nam or .fcm files'; toast(`"${label}" is now MODEL ${pad2(i)}.`, 'ok'); uploaded('amps', i, label); }
+  const raw = state.record, out = await outRecord(raw);
+  const ok = await exclusive(`Writing MODEL ${pad2(i)}`, async () => { await state.store.ampPut(i, out); slotPicked.amp = null; });
+  if (ok) { state.record = null; state.nam = null; state.converted = false; $('amp-info').textContent = `Written as MODEL ${pad2(i)}.`; showLevel([raw]); $('amp-quality').hidden = true; $('amp-progress').hidden = true; $('amp-dropname').textContent = 'Drop .nam or .fcm files'; toast(`"${label}" is now MODEL ${pad2(i)}.`, 'ok'); uploaded('amps', i, label); }
   updateButtons();
 };
 
@@ -905,9 +908,22 @@ function renderCabs() {
 }
 let cabSource = null;
 function processCab() {
-  try { state.cab = convertIr(cabSource, $('cab-name').value || 'CAB'); const i = state.cab.info; $('cab-info').textContent = `${i.sourceRate} Hz → 44.1 kHz, 512 taps. Ready to write.`; }
+  $('cab-level').hidden = true;
+  try { state.cab = convertIr(cabSource, $('cab-name').value || 'CAB'); const i = state.cab.info; $('cab-info').textContent = `${i.sourceRate} Hz → 44.1 kHz, 512 taps. Ready to write.`; cabLevel(state.cab); }
   catch (e) { state.cab = null; $('cab-info').textContent = e.message; }
   $('cab-info').hidden = false; updateButtons();
+}
+/** Auto-level for a cabinet: the pedal calibrates every IR to the same peak, so what differs is how loud it sounds.
+ *  The CAB block VOL that brings it to the common level is shown with the cabinet (nothing is changed in the file). */
+async function cabLevel(cab) {
+  const out = $('cab-level'); out.hidden = true;
+  if (!$('cab-autolevel').checked || !cab) return;
+  const { irLoudness, suggestVol } = await import('./level_match.js?v=1.18.14');
+  if (state.cab !== cab) return;
+  const s = suggestVol(irLoudness(cab.h)), db = `${s.offsetDb >= 0 ? '+' : ''}${s.offsetDb.toFixed(1)}`;
+  out.textContent = s.clamped ? `Auto-level: this cabinet plays ${db} dB from the common level, more than the CAB block VOL can make up. Set VOL to ${s.vol} to come closest.`
+    : `Auto-level: this cabinet plays ${db} dB from the common level. Set the CAB block VOL to ${s.vol} to match (80 is the default).`;
+  out.hidden = false;
 }
 async function takeCabFile(f) {
   slotPicked.cab = null; fillSlots();   // a new file: offer the first free CAB again
@@ -917,6 +933,7 @@ async function takeCabFile(f) {
 }
 dropZone($('cab-drop'), $('cab-file'), takeLibraryFiles);
 $('cab-name').onchange = () => { if (cabSource) processCab(); };
+$('cab-autolevel').onchange = () => { if (cabSource) processCab(); };
 $('cab-write').onclick = async () => {
   if(!await live.live?.hasCabControl()){notice('Update the pedal to the IR-control firmware (31z5 or later) before writing level-calibrated cabinets.');return;}
   const i = Number($('cab-slot').value), old = state.cabs[i], label = recordLabel(state.cab.record);
@@ -926,6 +943,77 @@ $('cab-write').onclick = async () => {
   if (ok) { state.cab = null; cabSource = null; $('cab-info').textContent = `Written as CAB ${pad2(i + 1)}.`; $('cab-dropname').textContent = 'Drop a .wav impulse response'; toast(`"${label}" is now CAB ${pad2(i + 1)}.`, 'ok'); uploaded('cabs', i + 1, label); }
   updateButtons();
 };
+
+// ---------- blend two IRs ----------
+// Two cabinet IRs mixed offline into one (equal energy, equal-power mix, polarity, alignment delay, low and high cut),
+// then handed to the cabinet import above as a 32-bit float WAV, so it is converted and written like any other file.
+const blendIr = { a: null, b: null };
+let blendTimer = 0, blendName = '';
+const blendModule = () => import('./ir_blend.js?v=1.18.14');
+const blendNum = (id, lo, hi) => { const v = Number($(id).value); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 0; };
+function blendOptions() {
+  return { mix: blendNum('blend-mix', 0, 100), invertB: $('blend-invert').checked, delayMs: blendNum('blend-delay', -20, 20),
+    highpassHz: blendNum('blend-hp', 0, 1000), lowpassHz: blendNum('blend-lp', 0, 20000) };
+}
+async function takeBlendFile(side, f) {
+  const { prepareIr } = await blendModule();
+  try { const ir = prepareIr(new Uint8Array(await f.arrayBuffer())); blendIr[side] = { name: f.name, h: ir.h }; $(`blend-${side}-name`).textContent = `${f.name} · ${ir.sourceRate} Hz`; }
+  catch (e) { blendIr[side] = null; $(`blend-${side}-name`).textContent = `${f.name}: ${e.message || 'not a usable impulse response'}`; }
+  makeBlend();
+}
+async function makeBlend() {
+  const o = blendOptions();
+  $('blend-mix-out').textContent = `${100 - o.mix}% A · ${o.mix}% B`;
+  if (!blendIr.a || !blendIr.b) { $('blend-state').textContent = 'Choose two .wav IRs to blend.'; return; }
+  const { blendIrs, floatWav } = await blendModule();
+  try {
+    cabSource = floatWav(blendIrs(blendIr.a.h, blendIr.b.h, o));
+    const auto = [blendIr.a, blendIr.b].map(x => x.name.replace(/\.wav$/i, '').slice(0, 7)).join('+').slice(0, 15).toUpperCase();
+    if (!$('cab-name').value || $('cab-name').value === blendName) $('cab-name').value = blendName = auto;
+    $('cab-dropname').textContent = `Blend of ${blendIr.a.name} and ${blendIr.b.name}`;
+    processCab();
+    $('blend-state').textContent = state.cab ? 'The blend is the cabinet above, ready to write.' : '';
+  } catch (e) { $('blend-state').textContent = e.message || 'These IRs cannot be blended.'; }
+}
+function blendSoon() { clearTimeout(blendTimer); blendTimer = setTimeout(makeBlend, 120); }
+$('blend-a-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) takeBlendFile('a', f); };
+$('blend-b-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) takeBlendFile('b', f); };
+for (const id of ['blend-mix', 'blend-delay', 'blend-hp', 'blend-lp']) $(id).oninput = blendSoon;
+$('blend-invert').onchange = blendSoon;
+const nudge = n => { $('blend-delay').value = (blendNum('blend-delay', -20, 20) + n * 1000 / 44100).toFixed(3); makeBlend(); };
+$('blend-minus').onclick = () => nudge(-1);
+$('blend-plus').onclick = () => nudge(1);
+$('blend-align').onclick = async () => {
+  if (!blendIr.a || !blendIr.b) { toast('Choose both IRs first.', 'bad'); return; }
+  const { bestLag, RATE } = await blendModule(), m = bestLag(blendIr.a.h, blendIr.b.h);
+  // A later B is lined up by delaying A, which the delay control does with a negative value.
+  $('blend-delay').value = (-m.lag * 1000 / RATE).toFixed(3); $('blend-invert').checked = m.inverted;
+  await makeBlend();
+  toast(!m.lag && !m.inverted ? 'The two IRs are already aligned.' : m.inverted ? `Aligned by ${Math.abs(m.lag)} samples, with B's polarity inverted.` : `Aligned by ${Math.abs(m.lag)} samples.`, 'ok');
+};
+
+// ---------- auto-level for AMP models ----------
+// The converted (or dropped) .fcm is kept as is; what is written or downloaded is a copy whose output stage is scaled
+// so every model plays at about the same level on the same playing. Computed once per record.
+const leveledRecords = new WeakMap();
+async function outRecord(r) {
+  if (!$('amp-autolevel').checked) return r;
+  if (!leveledRecords.has(r)) {
+    const { levelMatchFcm } = await import('./level_match.js?v=1.18.14');
+    try { leveledRecords.set(r, levelMatchFcm(r)); } catch { leveledRecords.set(r, { record: r, applied: false }); }
+  }
+  return leveledRecords.get(r).record;
+}
+/** What auto-level did to the records just written or downloaded, under the AMP import. */
+function showLevel(records) {
+  const out = $('amp-level'), done = records.map(r => leveledRecords.get(r)).filter(m => m?.applied);
+  out.hidden = !$('amp-autolevel').checked || !records.length;
+  if (out.hidden) return;
+  const db = m => `${m.gainDb >= 0 ? '+' : ''}${m.gainDb.toFixed(1)}`;
+  out.textContent = records.length > 1 ? `Auto-level: ${done.length} of ${records.length} models brought to the common level.`
+    : done.length ? `Auto-level: ${db(done[0])} dB, so this model plays at the common level.`
+    : 'Auto-level: this model is left as it is (already at the common level, or too far from it to change safely).';
+}
 
 // ---------- presets ----------
 /** Load preset i (0..59) on the pedal; asks first when live edits would be lost. */

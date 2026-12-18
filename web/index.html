@@ -238,6 +238,8 @@
           </div>
           <div class="progress" id="amp-progress" hidden><div class="meter"><i id="amp-bar"></i></div><span id="amp-stage" class="micro"></span></div>
           <p id="amp-quality" class="hint" hidden></p>
+          <p id="amp-level" class="hint" role="status" hidden></p>
+          <label class="blendrow" id="amp-autolevel-row"><input id="amp-autolevel" type="checkbox" checked><span>Auto-level: set the model's output to a common level when it is written or downloaded</span></label>
           <div class="actions" id="amp-actions">
             <button id="amp-convert" class="btn primary" disabled>Convert</button>
             <button id="amp-cancel" class="btn ghost" hidden>Cancel</button>
@@ -262,6 +264,23 @@
           <div class="panelhead flat"><h2 id="cab-import-title">Add a cabinet</h2><button class="btn ghost small" id="cab-close" aria-label="Close cabinet import">Close</button></div>
           <label class="drop" id="cab-drop"><input id="cab-file" type="file" accept=".nam,.fcm,.wav"><span class="symbol" aria-hidden="true">≋</span><b id="cab-dropname">Drop a .wav impulse response</b><small>Any sample rate, mono or stereo · or click to choose</small></label>
           <p id="cab-info" class="hint" hidden></p>
+          <p id="cab-level" class="hint" role="status" hidden></p>
+          <div class="trainbox" id="cab-blend">
+            <details class="training-help" id="blend-open"><summary>Blend two IRs</summary>
+              <div class="blendgrid">
+                <div class="blendpick"><label class="btn ghost small">IR A .wav<input id="blend-a-file" type="file" accept=".wav,audio/wav" hidden></label><span id="blend-a-name" class="trainstate">Not chosen</span></div>
+                <div class="blendpick"><label class="btn ghost small">IR B .wav<input id="blend-b-file" type="file" accept=".wav,audio/wav" hidden></label><span id="blend-b-name" class="trainstate">Not chosen</span></div>
+                <label class="blendrow"><span class="inputlabel">Mix</span><input id="blend-mix" type="range" min="0" max="100" step="1" value="50"><output id="blend-mix-out">50% B</output></label>
+                <label class="blendrow"><span class="inputlabel">Delay B (ms)</span><input id="blend-delay" type="number" min="-20" max="20" step="0.01" value="0"><button class="btn ghost small" id="blend-minus" type="button" aria-label="One sample earlier">−1 smp</button><button class="btn ghost small" id="blend-plus" type="button" aria-label="One sample later">+1 smp</button><button class="btn ghost small" id="blend-align" type="button">Auto-align</button></label>
+                <label class="blendrow"><input id="blend-invert" type="checkbox"><span>Invert B polarity</span></label>
+                <label class="blendrow"><span class="inputlabel">Low cut (Hz)</span><input id="blend-hp" type="number" min="0" max="1000" step="1" value="0" placeholder="off"></label>
+                <label class="blendrow"><span class="inputlabel">High cut (Hz)</span><input id="blend-lp" type="number" min="0" max="20000" step="10" value="0" placeholder="off"></label>
+              </div>
+              <p id="blend-state" class="why" role="status"></p>
+              <p class="hint">The two IRs are resampled to 44.1 kHz, trimmed and set to equal energy, then mixed with an equal-power law and baked into one IR. A negative delay moves A instead of B. Low and high cut are baked in (0 = off). The result fills the cabinet above, ready to write. The files stay on your computer.</p>
+            </details>
+          </div>
+          <label class="blendrow"><input id="cab-autolevel" type="checkbox" checked><span>Auto-level: suggest an IR block VOL that matches other cabinets</span></label>
           <div class="inputrow">
             <label><span class="inputlabel">Name</span><input id="cab-name" maxlength="15" placeholder="e.g. V30 4X12" autocomplete="off"></label>
             <label><span class="inputlabel">CAB number</span><select id="cab-slot"></select></label>

@@ -1324,6 +1324,12 @@ dialog p {
 .import-panel .drop { min-height:130px; }
 .training-help { margin-top:12px; color:var(--muted); font-size:12px; }
 .training-help summary { cursor:pointer; color:var(--blue); }
+.blendgrid { display:grid; gap:8px; margin:10px 0 4px; }
+.blendpick { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.blendrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0; }
+.blendrow input[type="number"] { width:90px; }
+.blendrow input[type="range"] { flex:1; min-width:140px; }
+.blendrow .inputlabel { min-width:110px; margin:0; }
 .upload-result { border-color:#3678a5; flex-wrap:wrap; }
 .upload-result .actions { margin:0; flex-wrap:wrap; }
 #view-models.over { outline:2px dashed var(--blue); outline-offset:8px; }

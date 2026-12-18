@@ -114,6 +114,17 @@ class WebModuleTests(unittest.TestCase):
         subprocess.run(['node',str(ROOT/'tests/js/chocolate.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_ir_blend(self):
+        """two cabinet IRs blended offline: length, mix law, polarity, alignment, cuts, no clipping"""
+        subprocess.run(['node',str(ROOT/'tests/js/ir_blend.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_auto_level(self):
+        """cabinet loudness and suggested VOL; AMP models scaled to a common output level"""
+        subprocess.run(['node',str(ROOT/'tests/js/level_match.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+        subprocess.run(['node',str(ROOT/'tests/js/app_blend_level.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=120)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_looper_engine(self):
         subprocess.run(['node',str(ROOT/'tests/js/looper.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
 
