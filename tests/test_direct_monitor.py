@@ -48,6 +48,24 @@ class DirectMonitorTests(settings.GlobalSettingsTests):
         c.ge_press();c.ge_turn(1);c.ge_press();c.ge_turn(1);c.ge_press()
         self.assertEqual((c.ge_monitor_saved(),c.ge_monitor_now()),(1,1))
 
+    def test_instrument_bass_reaches_the_dsp_and_is_saved(self):
+        """AUDIO -> INSTRUMENT BASS: bit 4 of the output flags; the DSP keeps it apart from its output mode (BALANCED
+        and USB DRY read frost_global_mode), the record keeps it in byte 31, RESET SETTINGS puts GTR back."""
+        c=self.lib;c.ge_bass_input_label.restype=ct.c_char_p
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label(),c.ge_dsp_bass_input()),(0,b'GTR',0))
+        self.open_settings();self.set_value(nav.INSTRUMENT,1);self.leave();self.blocks(8);self.settle();self.blocks(8)
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label(),c.ge_dsp_bass_input(),c.ge_dsp_global_flags()&16),(1,b'BASS',1,0))
+        c.ge_reboot();self.settle();self.blocks(8);self.settle();self.assertEqual((c.ge_bass_input(),c.ge_dsp_bass_input()),(1,1))
+        self.open_settings();self.set_value(nav.INSTRUMENT,1);self.leave();self.blocks(8);self.settle();self.blocks(8)
+        self.assertEqual((c.ge_bass_input(),c.ge_dsp_bass_input()),(0,0))
+        self.open_settings();self.set_value(nav.INSTRUMENT,1);self.leave()
+        self.open_settings();self.go_row(nav.RESET);c.ge_press();c.ge_turn(1);c.ge_press()
+        self.assertEqual(c.ge_bass_input(),0)
+        for encoded,want in ((0,0),(1,0),(2,1)):   # 0: a record from before INSTRUMENT
+            c.ge_bass_input_record(encoded);c.ge_reboot();self.settle();self.assertEqual(c.ge_bass_input(),want,encoded)
+        c.ge_bass_input_record(3);c.ge_reboot();self.settle();self.assertEqual(c.ge_bass_input(),0)   # invalid: defaults
+        c.ge_bass_input_record(1);c.ge_reboot();self.settle()
+
     def test_usb_recording_wet_dry_reaches_the_dsp_and_is_saved(self):
         c=self.lib;c.ge_usb_rec_label.restype=ct.c_char_p
         self.assertEqual((c.ge_usb_rec(),c.ge_usb_rec_label(),c.ge_dsp_global_flags()&8),(0,b'STEREO',0))

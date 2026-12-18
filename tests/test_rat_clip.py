@@ -36,7 +36,7 @@ class RatClipTests(unittest.TestCase):
     # ---------------- helpers ----------------
     def render(self,x,p,which='rc_sample',chunk=64):
         c=self.c;c.rc_reset()
-        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*4)(*p)
+        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*8)(*p)
         (c.rc_block(a,b,len(x),q,chunk) if which=='rc_block' else getattr(c,which)(a,b,len(x),q))
         return list(b)
     def params(self,dist=50.,filt=50.,vol=50.,clip=STD):return [dist,filt,vol,clip]

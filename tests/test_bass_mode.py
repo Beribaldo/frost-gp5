@@ -59,7 +59,7 @@ class BassModeTests(unittest.TestCase):
         c.bm_render.argtypes=[ct.c_uint,F,ct.c_uint,F,F,ct.c_uint,ct.c_uint];c.bm_render.restype=ct.c_int
         c.bm_has_block.restype=ct.c_int;c.lib_bound.restype=ct.c_float
         c.lib_name.restype=c.lib_parameter_name.restype=ct.c_char_p
-        c.bm_set_engage.argtypes=[ct.c_float];c.bm_continue.argtypes=c.bm_render.argtypes
+        c.bm_set_engage.argtypes=[ct.c_float];c.bm_continue.argtypes=c.bm_render.argtypes;c.bm_set_bass_input.argtypes=[ct.c_uint]
     def params(self,t,instr=0.):
         n=self.c.lib_parameter_count(t);p=[self.c.lib_bound(t,j,2) for j in range(n)]
         if t in INSTR_TYPES:p[-1]=instr
@@ -189,6 +189,25 @@ class BassModeTests(unittest.TestCase):
         for i,f in enumerate((50,125,400,1000,4000)):
             p=self.params(59,1.);p[i]=12.
             self.assertAlmostEqual(self.gain(59,p,f,.05,FS//2),12.,delta=.5,msg=f)
+
+    def test_global_bass_input_plays_every_instr_as_bass(self):
+        """GLOBAL SETTINGS > AUDIO > INSTRUMENT BASS (FROST_GLOBAL_BASS): a model left at GTR renders as with INSTR BASS,
+        through both entries; GTR (the default) leaves each model's own INSTR."""
+        n=4096;x=composite(n);a=(ct.c_float*n)(*x)
+        def play(t,instr,chunk):
+            p=self.params(t,instr)
+            if t==59:p[0]=12.   # CALIEQ is flat at its initial knobs: boost the lowest band so BASS shows
+            if t!=98:return bytes(self.render(t,x,p,chunk))
+            p[3]=0.;p[4]=0.;self.render(98,[0.]*2205,p,chunk)   # FILTRAMP sweeps on HOLD's change: off, then held
+            p[4]=1.;y=(ct.c_float*n)();self.assertEqual(self.c.bm_continue(98,(ct.c_float*10)(*p),len(p),a,y,n,chunk),1);return bytes(y)
+        try:
+            for t in INSTR_TYPES:
+                for chunk in sorted({0,64 if self.c.bm_has_block(t) else 0}):
+                    self.c.bm_set_bass_input(0);gtr=play(t,0.,chunk);bass=play(t,1.,chunk)
+                    self.assertTrue(gtr!=bass,(t,chunk))
+                    self.c.bm_set_bass_input(1)
+                    self.assertTrue(play(t,0.,chunk)==bass,(t,chunk));self.assertTrue(play(t,1.,chunk)==bass,(t,chunk))
+        finally:self.c.bm_set_bass_input(0)
 
     def test_old_presets_load_instr_as_gtr(self):
         """firmware/controller/preset_store.h: a SCREAM saved with its four values plays with INSTR 0 (GTR)."""

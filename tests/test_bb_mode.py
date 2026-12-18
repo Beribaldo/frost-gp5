@@ -37,7 +37,7 @@ class BbModeTests(unittest.TestCase):
     # ---------------- helpers ----------------
     def render(self,x,p,which='bm_sample',chunk=64):
         c=self.c;c.bm_reset()
-        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*4)(*p)
+        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*8)(*p)
         (c.bm_block(a,b,len(x),q,chunk) if which=='bm_block' else getattr(c,which)(a,b,len(x),q))
         return list(b)
     def params(self,gain=50.,tone=50.,vol=50.,mode=OD):return [gain,tone,vol,mode]
@@ -48,7 +48,7 @@ class BbModeTests(unittest.TestCase):
         c=self.c;c.bm_reset();out=[];bounds=[];pos=0
         for mode,count in pieces:
             seg=x[pos:pos+count];pos+=count
-            a=(ct.c_float*len(seg))(*seg);b=(ct.c_float*len(seg))();q=(ct.c_float*4)(*self.params(mode=mode))
+            a=(ct.c_float*len(seg))(*seg);b=(ct.c_float*len(seg))();q=(ct.c_float*8)(*self.params(mode=mode))
             (c.bm_block(a,b,len(seg),q,64) if block else c.bm_sample(a,b,len(seg),q))
             out+=list(b);bounds.append(pos)
         return out,bounds[:-1]
