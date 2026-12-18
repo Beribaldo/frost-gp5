@@ -50,6 +50,7 @@ typedef struct {
     unsigned chain_size;             /* DISPLAY -> SIGNAL CHAIN: 0 small, 1 medium (default, the 2x3 grid), 2 large */
     unsigned list_mode;              /* DISPLAY -> LIST: LIST_PRESETS (default) or LIST_SETLIST, the screen before block 1 */
     unsigned ab_preset;              /* FOOTSWITCH = A/B: the other preset of the pair, as last written, 255 = none */
+    unsigned bass_input;             /* AUDIO -> INSTRUMENT: 0 GTR (default, each model's INSTR as set), 1 BASS (every INSTR plays BASS) */
 } FrostGlobals;
 /* DISPLAY -> LED ON / LED OFF choices (slot_editor.h led_colour). EFFECT follows the selected effect's category colour. */
 enum { FROST_LED_ON_MINT, FROST_LED_ON_GREEN, FROST_LED_ON_BLUE, FROST_LED_ON_ICE, FROST_LED_ON_PURPLE, FROST_LED_ON_PINK, FROST_LED_ON_RED, FROST_LED_ON_ORANGE, FROST_LED_ON_YELLOW, FROST_LED_ON_WHITE, FROST_LED_ON_EFFECT, FROST_LED_ON_CHOICES };
@@ -63,14 +64,14 @@ static unsigned midi_tap_tempo=255u,midi_tap_note=255u,midi_tap_target=255u;
 static unsigned tap_tempo_on(void){return midi_tap_tempo<=1u?midi_tap_tempo:globals.tap_tempo;}
 static unsigned tap_note_now(void){return midi_tap_note<=2u?midi_tap_note:globals.tap_note;}
 static unsigned tap_target_now(void){return midi_tap_target<=1u?midi_tap_target:globals.tap_target;}
-static unsigned global_output_flags(void){return (globals.out_mode==2u?FROST_GLOBAL_BALANCED:(globals.out_mode&1u)) | (globals.usb_rec?FROST_GLOBAL_USB_DRY:0u) | (midi_bypass?FROST_GLOBAL_BYPASS:0u);}
+static unsigned global_output_flags(void){return (globals.out_mode==2u?FROST_GLOBAL_BALANCED:(globals.out_mode&1u)) | (globals.usb_rec?FROST_GLOBAL_USB_DRY:0u) | (globals.bass_input?FROST_GLOBAL_BASS:0u) | (midi_bypass?FROST_GLOBAL_BYPASS:0u);}
 void gp5_backlight_duty(unsigned percent);
 static void globals_defaults(FrostGlobals *g)
-{g->eq_db[0]=g->eq_db[1]=g->eq_db[2]=0;g->in_gain_db=0;g->out_level=100;g->out_mode=0;g->cab_override=0;g->brightness=100;g->home=HOME_CHAIN;g->usb_rec=0;g->last_preset=255;g->tuner_ref=440;g->foot_hold=0;g->factory_state=0;g->tap_note=0;g->tempo_light=1;g->tap_tempo=0;g->tap_target=0;g->footswitch_ctl=0;g->direct_monitor=1;g->bluetooth=1;g->led_on=FROST_LED_ON_EFFECT;g->led_off=FROST_LED_OFF_DARK;g->chain_size=1u;g->list_mode=LIST_PRESETS;g->ab_preset=255;}
+{g->eq_db[0]=g->eq_db[1]=g->eq_db[2]=0;g->in_gain_db=0;g->out_level=100;g->out_mode=0;g->cab_override=0;g->brightness=100;g->home=HOME_CHAIN;g->usb_rec=0;g->last_preset=255;g->tuner_ref=440;g->foot_hold=0;g->factory_state=0;g->tap_note=0;g->tempo_light=1;g->tap_tempo=0;g->tap_target=0;g->footswitch_ctl=0;g->direct_monitor=1;g->bluetooth=1;g->led_on=FROST_LED_ON_EFFECT;g->led_off=FROST_LED_OFF_DARK;g->chain_size=1u;g->list_mode=LIST_PRESETS;g->ab_preset=255;g->bass_input=0;}
 static int globals_valid(const FrostGlobals *g)
 {return g->eq_db[0]>=-12 && g->eq_db[0]<=12 && g->eq_db[1]>=-12 && g->eq_db[1]<=12 && g->eq_db[2]>=-12 && g->eq_db[2]<=12 && g->in_gain_db>=-20 && g->in_gain_db<=20 && g->out_level<=100 && g->out_mode<=2 && g->usb_rec<=1u && g->cab_override<=1 &&
-        g->brightness<=100 && g->brightness%10u==0 && g->home<HOMES && g->foot_hold<=1u && (g->last_preset<FROST_PRESETS || g->last_preset==255) && g->tuner_ref>=425u && g->tuner_ref<=450u && g->tap_note<=2u && g->tempo_light<=1u && g->tap_tempo<=1u && g->tap_target<=1u && g->footswitch_ctl<=FOOT_AB && g->direct_monitor<=1u && g->bluetooth<=1u && g->led_on<FROST_LED_ON_CHOICES && g->led_off<FROST_LED_OFF_CHOICES && g->chain_size<=2u && g->list_mode<LISTS && (g->ab_preset<FROST_PRESETS || g->ab_preset==255);}
-/* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 A/B @29 A/B pair+1 @30 | 0... | crc32 @60 */
+        g->brightness<=100 && g->brightness%10u==0 && g->home<HOMES && g->foot_hold<=1u && (g->last_preset<FROST_PRESETS || g->last_preset==255) && g->tuner_ref>=425u && g->tuner_ref<=450u && g->tap_note<=2u && g->tempo_light<=1u && g->tap_tempo<=1u && g->tap_target<=1u && g->footswitch_ctl<=FOOT_AB && g->direct_monitor<=1u && g->bluetooth<=1u && g->led_on<FROST_LED_ON_CHOICES && g->led_off<FROST_LED_OFF_CHOICES && g->chain_size<=2u && g->list_mode<LISTS && (g->ab_preset<FROST_PRESETS || g->ab_preset==255) && g->bass_input<=1u;}
+/* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 A/B @29 A/B pair+1 @30 instrument+1 @31 | 0... | crc32 @60 */
 static void globals_load(void)
 {
     char name[8];uint32_t d;FrostGlobals g;
@@ -98,6 +99,7 @@ static void globals_load(void)
     g.list_mode=FROST_FILE_AT(d)[27]?FROST_FILE_AT(d)[27]-1u:g.home==HOME_SETLIST?LIST_SETLIST:LIST_PRESETS;
     g.usb_rec=FROST_FILE_AT(d)[28]?FROST_FILE_AT(d)[28]-1u:0u;                    /* older record = stereo */
     g.ab_preset=FROST_FILE_AT(d)[30]?FROST_FILE_AT(d)[30]-1u:255u;                /* older record = none yet */
+    g.bass_input=FROST_FILE_AT(d)[31]?FROST_FILE_AT(d)[31]-1u:0u;                 /* older record = GTR */
     if(g.home==HOME_PRESET || g.home==HOME_SETLIST){g.list_mode=g.home==HOME_SETLIST?LIST_SETLIST:LIST_PRESETS;g.home=HOME_CHAIN;}   /* older homes: the chain with that LIST */
     if(globals_valid(&g))globals=g;
 }
@@ -122,6 +124,7 @@ static int globals_save(uint32_t now)
     store_buf[23]=(uint8_t)(globals.bluetooth+1u);
     store_buf[24]=(uint8_t)(globals.led_on+1u);store_buf[25]=(uint8_t)(globals.led_off+1u);store_buf[26]=(uint8_t)(globals.chain_size+1u);store_buf[27]=(uint8_t)(globals.list_mode+1u);store_buf[28]=(uint8_t)(globals.usb_rec+1u);
     store_buf[30]=globals.ab_preset<FROST_PRESETS?(uint8_t)(globals.ab_preset+1u):0u;
+    store_buf[31]=(uint8_t)(globals.bass_input+1u);
     frost_wire_put32(store_buf+60,store_crc_ram(store_buf,60));
     store_group_name(name,'g','l','b',0);
     return store_write_group(FROST_GLB_FIRM,name,bytes);

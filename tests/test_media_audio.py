@@ -85,7 +85,9 @@ class MediaOutputTests(unittest.TestCase):
                     self.assertEqual(self.recorded(i),(int(wet*32768),((a+i*65536)//2-b//2)>>16),(half,flags,i))
         self.assertEqual(self.mode(0),0);self.c.media_render_dry(.5,-.25,a,b,0)
         self.assertEqual(self.recorded(63),(16384,-8192))   # STEREO: the outputs, as before
-        self.assertEqual(self.mode(16),10)                  # unknown flag bits rejected
+        self.assertEqual(self.mode(8|16),0);self.c.media_render_dry(.5,-.25,a,b,0)   # INSTRUMENT BASS leaves WET+DRY as it is
+        self.assertEqual(self.recorded(63),(int(.125*32768),((a+63*65536)//2-b//2)>>16))
+        self.assertEqual(self.mode(32),10)                  # unknown flag bits rejected
     def test_balanced_recording_does_not_cancel_in_mono(self):
         self.assertEqual(self.mode(4),0);self.render(l=.25,r=-.25)
         self.assertEqual(self.recorded(63),(8192,8192))

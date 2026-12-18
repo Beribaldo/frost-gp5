@@ -740,6 +740,14 @@ tune, and only the mids and highs are driven, filtered or modulated.
 - **CALIEQ**: the five sliders move to a bass amp's bands, 50, 125, 400,
   1000 and 4000 Hz (the sliders keep their printed names).
 
+To play every preset on bass without changing them, set **GLOBAL SETTINGS →
+AUDIO → INSTRUMENT** to **BASS**: every model above then plays its BASS
+voicing, whatever its own INSTR says. **GTR** (the default) plays each INSTR as
+it is set. The presets keep their own values, so going back to GTR brings them
+back as they were. BLEND's PICKUP switch is not changed by this setting. In the
+web editor, **All BASS** (in the edit tools) sets every INSTR of the preset on
+screen to BASS in one step, for a preset that is saved for bass.
+
 ### Two amps with SPLIT
 
 **SPLIT** (UTILITY / CAB) plays two chains side by side. The order of the blocks
@@ -1121,6 +1129,7 @@ and exits.
 | AUDIO → GLOBAL EQ | **BASS**, **MIDDLE**, **TREBLE** | -12 to +12 dB, default +0 dB | Three-band output EQ; 0 dB is flat |
 | AUDIO | **MONITOR** (direct monitoring) | ON (default), OFF | ON (default) mixes the chain with USB playback; OFF hears USB playback alone. Recording is unchanged; without USB playback, direct sound remains audible |
 | AUDIO | **REC** (USB recording) | STEREO (default), WET+DRY | What the computer records. STEREO: the pedal's output (in BALANCED, the mono signal on both channels). WET+DRY: left the effects in mono, right the dry guitar before INPUT and the effects |
+| AUDIO | **INSTR** (instrument) | GTR (default), BASS | BASS plays every guitar model's INSTR as BASS without changing the presets; GTR plays each INSTR as set (section "Guitar pedals on bass") |
 | DISPLAY | **HOME** | CHAIN (default), STOMP | The home screen |
 | DISPLAY | **LIST** | PRESETS (default), SETLIST | What the LIST screen before block 1 shows: the preset card or the song card. With SETLIST the pedal starts on the song card |
 | DISPLAY | **CHAIN** (signal chain size) | SMALL, MEDIUM (default), LARGE | Size of the CHAIN home screen. SMALL: every block in a 3×3 grid. MEDIUM (default): the 2×3 grid; with more than six blocks, turning PARA past the last block shows the next page (dots at the bottom right). LARGE: the selected block large in the centre with its category, its neighbours either side and a dot per block below. PARA and the footswitch work the same in all three |

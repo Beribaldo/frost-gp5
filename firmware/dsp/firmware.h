@@ -477,6 +477,7 @@ FROST_NOINLINE float frost_expr_volume_gain(void)
     v->ramp=r;return r*r;
 }
 static int32_t frost_global_gain_ddb;static uint32_t frost_global_mode;
+extern volatile unsigned frost_bass_input;   /* bit FROST_GLOBAL_BASS: every INSTR plays BASS (effects/common/frost_bass.h) */
 static float frost_bypass_mix;
 /* Continue the chain/IR transport while crossfading to dry. Tuner and numeric
  * safety mutes take priority. No effect targets or histories are replaced. */
@@ -551,7 +552,7 @@ FROST_COLD static void fw_init(void)
 {
     frost_bypass_mix=0.0f;frost_global_eq_init();
     frost_expr_volume.target=frost_expr_volume.last=frost_expr_volume.ramp=1.0f;frost_expr_volume.step=0.0f;frost_expr_volume.blocks=FROST_EXPR_RAMP_MAX;
-    frost_in_gain=frost_in_gain_target=1.0f;frost_global_gain_ddb=0;frost_global_mode=0;frost_stereo_output=0;frost_tuner_stop(&frost_tuner);
+    frost_in_gain=frost_in_gain_target=1.0f;frost_global_gain_ddb=0;frost_global_mode=0;frost_bass_input=0;frost_stereo_output=0;frost_tuner_stop(&frost_tuner);
     frost_ir_file_init();
     frost_ir_bypass=0;frost_ir_bypass_pending=2u;
 #ifdef FROST_IR_LINK
@@ -997,14 +998,14 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
             else if((int32_t)v[3]<FROST_GLOBAL_GAIN_MIN || (int32_t)v[3]>FROST_GLOBAL_GAIN_MAX || v[4]>1 || v[5]>FROST_GLOBAL_FLAGS)status=FROST_SLOT_BAD_VALUE;
             else if(v[4]!=frost_ir_bypass && !frost_chain_request_ir_bypass(&frost_chain,v[4]))status=FROST_SLOT_BUSY;
             else {
-                frost_global_gain_ddb=(int32_t)v[3];frost_global_mode=v[5];
+                frost_global_gain_ddb=(int32_t)v[3];frost_global_mode=v[5]&~FROST_GLOBAL_BASS;frost_bass_input=(v[5]&FROST_GLOBAL_BASS)!=0u;   /* the mode keeps the output bits only (media_audio.h reads mode>>2) */
                 frost_stereo_output=(v[5]&1u) && !(v[5]&FROST_GLOBAL_BALANCED);   /* STEREO enables side signals; BALANCED runs mono */
                 frost_in_gain_target=frost_db_to_gain((float)frost_global_gain_ddb*0.1f);status=FROST_SLOT_APPLIED;
             }
         }
         for(i=0;i<FROST_GLOBAL_REPLY_BYTES;++i)reply[i]=0;
         reply[0]=0x4a;reply[1]=0x7f;reply[2]=FROST_GLOBAL_REPLY_BYTES;
-        {uint32_t r[7]={1,v[1],status,(uint32_t)frost_global_gain_ddb,frost_ir_bypass_pending<2u?frost_ir_bypass_pending:frost_ir_bypass,frost_global_mode,frost_ir_bypass_pending<2u};
+        {uint32_t r[7]={1,v[1],status,(uint32_t)frost_global_gain_ddb,frost_ir_bypass_pending<2u?frost_ir_bypass_pending:frost_ir_bypass,frost_global_mode|(frost_bass_input?FROST_GLOBAL_BASS:0u),frost_ir_bypass_pending<2u};
          for(i=0;i<7;++i)for(b=0;b<4;++b)reply[4+4*i+b]=(uint8_t)(r[i]>>(8*b));}
         gp5_reply(reply,sizeof(reply));return 1;
     }

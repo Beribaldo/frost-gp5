@@ -39,6 +39,8 @@ FROST_HOT FROST_CORE FROST_NOINLINE FROST_AUDIO_RAM float frost_soft_clip(float 
 
 
 
+/* GLOBAL SETTINGS > AUDIO > INSTRUMENT (effects/common/frost_bass.h): set by the global request. */
+FROST_RAM_TAIL volatile unsigned frost_bass_input;
 #ifdef FROST_OVERLAYS
 /* 31i: absolute call targets for overlay modules (see engine/overlay_far_on.h). */
 /* The pointers name LARGE forwarders, so the helpers' own addresses are never

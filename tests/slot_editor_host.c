@@ -115,6 +115,10 @@ API unsigned ge_midi_pending(void){return midi_preset;}
 API int ge_midi_editable(void){return midi_editable();}
 API void ge_host_wrote_flash(void){files_host_written=1;files_host_write_ms=now;}   /* as after a USB file write: busy for the store guard */
 API unsigned ge_dsp_global_flags(void){return frost_global_mode;}
+/* AUDIO -> INSTRUMENT: saved choice, its label, and the DSP's copy (every INSTR as BASS). */
+API unsigned ge_bass_input(void){return globals.bass_input;}
+API const char *ge_bass_input_label(void){static char text[24];settings_value(SET_INSTRUMENT,text);return text;}
+API unsigned ge_dsp_bass_input(void){return frost_bass_input;}
 API float ge_bypass_sample(unsigned on,float dry,float wet){float d[64],w[64];unsigned i;frost_global_mode=on?2u:0u;for(i=0;i<64u;++i){d[i]=dry;w[i]=wet;}frost_bypass_blend(d,w);return w[63];}
 API unsigned ge_editable(void){return editor_editable(&editor);}
 API unsigned ge_selected(void){return selected;}
@@ -354,6 +358,7 @@ static void ge_media_record(unsigned offset,unsigned encoded)
 API void ge_monitor_record(unsigned encoded){ge_media_record(22,encoded);}
 API void ge_bluetooth_record(unsigned encoded){ge_media_record(23,encoded);}
 API void ge_usb_rec_record(unsigned encoded){ge_media_record(28,encoded);}
+API void ge_bass_input_record(unsigned encoded){ge_media_record(31,encoded);}
 #endif
 /* Plant a named IR (index 0..FROST_IR_SLOTS-1) or NAM model (index 0..FROST_FCM_MODELS-1) record in the simulated flash, keeping the
  * other records of its group; the name is the record's first 16 bytes, the record CRCs are valid. 1 = written. */
