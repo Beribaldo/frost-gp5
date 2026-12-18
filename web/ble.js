@@ -176,13 +176,17 @@ export class BlePedal extends MidiPedal {
     for (let o = 0; o < n;) {
       const size = this.readSize, at = start + o, k = Math.min(size, n - o);
       const request = [0x7e, 0x05, at & 255, (at >>> 8) & 255, (at >>> 16) & 255, (at >>> 24) & 255, k];
-      let r = null, smaller = false;
+      let r = null, smaller = false, asked = 0;
       for (let i = 0; i < 4 && !(r && r.length === 3 + k); i++) {
         const drops = this.drops;
-        r = await super.ask(request, this.readTimeout);
+        asked++; r = await super.ask(request, this.readTimeout);
         if (r && r.length === 3 + k) { this.misses = 0; break; }
         if (drops === this.drops && ++this.misses >= 2 && this.read < READS.length - 1) { this.read++; this.misses = 0; smaller = true; break; }
       }
+      // Asked more than once: the answer to the other ask may still be on its way, and a reply carries no
+      // address, so the next piece would take it for its own and every read after it would be one piece
+      // behind (wrong headers and checksums: the page then saw an empty preset list). Wait for it to pass.
+      if (asked > 1) await this.settle();
       if (smaller) continue;   // the same address again, in the smaller size
       if (!r || r.length !== 3 + k || r[2] !== 1) return r;
       out.push(...r.subarray(3));
@@ -190,6 +194,10 @@ export class BlePedal extends MidiPedal {
     }
     return Uint8Array.from(out);
   }
+
+  /** The link keeps the pedal's replies in order: once the answer to a question asked now has come, every
+   *  older reply has come too, and a flash read nobody waits for any longer has been dropped. */
+  async settle() { await super.ask([0x7e, 0x0d], Math.max(this.readTimeout, 1000)); }
 
   close() { super.close(); this.release?.(); this.release = null; }
 }
