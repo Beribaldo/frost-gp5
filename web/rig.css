@@ -1111,3 +1111,23 @@ dialog.fx-about :is(.fx-about-like, .fx-about-controls) { font-size: 14px; line-
 .fx-about-name { font-weight: 600; }
 .fx-about-sep { color: var(--muted); }
 dialog.fx-about .fx-about-note { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--stroke); font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+/* Report a bug (bug_report.js): the top bar's bug button, drawn like the GitHub link; the facts sent with it. */
+button.ghlink { padding: 0; font: inherit; background: none; cursor: pointer; }
+.bugdialog .buginfo { margin: 0; padding: 10px 10px 10px 28px; border-radius: 8px; background: #0006; border: 1px solid var(--rig-line, var(--stroke)); font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--txt); }
+.bugdialog .buginfo:empty::before { content: '…'; }
+.bugdialog a.btn:not([href]) { opacity: .5; pointer-events: none; }
+@media (max-width: 560px) { .topright .buglink { width: 34px; height: 34px; } }
+
+/* The chain's INPUT end opens the input panel (input_panel.js): GLOBAL SETTINGS -> AUDIO -> INSTRUMENT. */
+.rig .signal > .chainin { cursor: pointer; }
+.rig .signal > .chainin:hover { color: var(--txt); }
+.rig .signal > .chainin:focus-visible { outline: 2px solid var(--focus, var(--blue)); outline-offset: 3px; }
+.rig .signal > .chainin svg, .rig .signal > .chainin span { pointer-events: none; }
+.inputdialog { width: min(440px, 94vw); }
+.inputseg { display: inline-flex; border: 1px solid var(--stroke2); border-radius: 9px; overflow: hidden; width: max-content; }
+.inputseg button { all: unset; box-sizing: border-box; min-width: 84px; padding: 10px 16px; text-align: center; font: 700 13px/1 var(--head, inherit); letter-spacing: .08em; cursor: pointer; color: var(--muted); }
+.inputseg button + button { border-left: 1px solid var(--stroke2); }
+.inputseg button.on { background: var(--blue); color: #fff; }
+.inputseg button:disabled { cursor: default; opacity: .55; }
+.inputseg button:focus-visible { outline: 2px solid var(--focus, var(--blue)); outline-offset: -3px; }

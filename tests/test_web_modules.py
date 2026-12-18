@@ -39,6 +39,21 @@ class WebModuleTests(unittest.TestCase):
         subprocess.run(['node',str(ROOT/'tests/js/effect_info.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_telemetry(self):
+        """opt-in anonymous usage counters and the stats page's reading"""
+        subprocess.run(['node',str(ROOT/'tests/js/telemetry.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_bug_report(self):
+        """Report a bug: versions, connection and browser in a pre-filled GitHub issue"""
+        subprocess.run(['node',str(ROOT/'tests/js/bug_report.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_input_panel(self):
+        """the chain's INPUT panel: INSTRUMENT GTR / BASS read from glb-0 and set with CC 45"""
+        subprocess.run(['node',str(ROOT/'tests/js/input_panel.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_effect_usage(self):
         """effect usage counts kept in this browser"""
         subprocess.run(['node',str(ROOT/'tests/js/effect_usage.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)

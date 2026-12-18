@@ -1037,6 +1037,30 @@ export default {
     "A thick string-machine chorus with four voices.": "Un chorus espeso de máquina de cuerdas, con cuatro voces.",
     "The wobble of a worn tape transport on its own, with no echo or reverb.": "El vaivén de un transporte de cinta gastado, solo, sin eco ni reverb.",
     "A vowel formant filter that makes the guitar \"talk\" (A, E, I, O, U); it can glide between two vowels while you hold the switch.": "Un filtro de formantes de vocales que hace \"hablar\" a la guitarra (A, E, I, O, U); puede deslizarse entre dos vocales mientras manténs el pedal.",
+    // Anonymous usage counters (telemetry.js)
+    "Share anonymous effect usage?": "¿Compartir el uso de efectos de forma anónima?",
+    "Help decide which effects to improve: once a week this website can send which effects your presets use and the firmware version. No preset names, no files, nothing about you; a random number counts each browser once. You can turn it off on Presets → Effect usage.": "Ayuda a decidir qué efectos mejorar: una vez por semana este sitio puede enviar qué efectos usan tus presets y la versión de firmware. Sin nombres de presets, sin archivos, nada sobre ti; un número al azar cuenta cada navegador una sola vez. Puedes desactivarlo en Presets → Effect usage.",
+    "Share": "Compartir",
+    "Share anonymous effect usage with the Frost developer (once a week: which effects your presets use and the firmware version; no names, no files)": "Compartir de forma anónima el uso de efectos con el desarrollador de Frost (una vez por semana: qué efectos usan tus presets y la versión de firmware; sin nombres, sin archivos)",
+    // Report a bug (bug_report.js)
+    "Report a bug": "Reportar un error",
+    "Say what you did, what happened and what you expected. The report adds the versions, how the pedal is connected and your browser; no preset names, no files. Nothing is sent by itself: open a GitHub issue with it, or copy it.": "Cuenta qué hiciste, qué pasó y qué esperabas. El reporte agrega las versiones, cómo está conectado el pedal y tu navegador; sin nombres de presets ni archivos. No se envía nada solo: abre un issue de GitHub con él, o cópialo.",
+    "Sent with it": "Se envía con el reporte",
+    "Copy info": "Copiar info",
+    "Full diagnostic report": "Reporte de diagnóstico completo",
+    "GitHub asks you to sign in to open an issue. Without an account, copy the info and send it another way.": "GitHub pide iniciar sesión para abrir un issue. Sin cuenta, copia la info y envíala por otro medio.",
+    // Input panel (input_panel.js)
+    "Input: instrument GTR or BASS": "Entrada: instrumento GTR o BASS",
+    "Instrument": "Instrumento",
+    "GTR plays each amp and drive with its own INSTR setting. BASS plays every one of them as BASS, for a bass guitar, without changing your presets. Same as GLOBAL SETTINGS → AUDIO → INSTRUMENT on the pedal.": "GTR toca cada ampli y drive con su propio ajuste INSTR. BASS los toca todos como BASS, para un bajo, sin cambiar tus presets. Es lo mismo que GLOBAL SETTINGS → AUDIO → INSTRUMENT en el pedal.",
+    "Setting it on the pedal…": "Ajustándolo en el pedal…",
+    "Saved on the pedal.": "Guardado en el pedal.",
+    "This pedal's firmware has no INSTRUMENT setting yet. It comes with the next Frost build.": "El firmware de este pedal todavía no tiene el ajuste INSTRUMENT. Viene con la próxima versión de Frost.",
+    "The pedal did not answer. Try again.": "El pedal no respondió. Inténtalo de nuevo.",
+    "Connect the GP-5 to see and change its input.": "Conecta el GP-5 para ver y cambiar su entrada.",
+    "Could not read the pedal's settings.": "No se pudieron leer los ajustes del pedal.",
+    "Not set on this pedal yet (GTR). An older firmware has no INSTRUMENT setting: then a choice here is not kept.": "Todavía no está ajustado en este pedal (GTR). Un firmware anterior no tiene el ajuste INSTRUMENT: en ese caso lo que elijas aquí no se guarda.",
+    "Reading the input setting": "Leyendo el ajuste de entrada",
   },
 
   patterns: {

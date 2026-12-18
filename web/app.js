@@ -1,33 +1,37 @@
 // Frost web: connection, navigation, live editor, AMP models, cabinets, presets, firmware.
 // Device protocols live in pedal.js / store.js / live.js / firmware.js; this file is the page glue.
-import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.13';
-import { BlePedal } from './ble.js?v=1.18.13';
-import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.13';
-import { convertIr, readWav, irWav } from './ir.js?v=1.18.13';
-import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.13';
-import { chainColor } from './color.js?v=1.18.13';
-import { niceName, gearKind } from './gear.js?v=1.18.13';
-import { initFirmware, isBusy } from './firmware.js?v=1.18.13';
-import { SetlistView } from './setlist_view.js?v=1.18.13';
-import { SetlistStore } from './setlist.js?v=1.18.13';
-import { simulatedPedal } from './sim.js?v=1.18.13';
-import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.13';
-import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.13';
-import { storedValuesToHuman } from './stored_units.js?v=1.18.13';
-import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.13';
-import { startI18n, keepName, translate } from './i18n.js?v=1.18.13';
-import { startSkins } from './skin.js?v=1.18.13';
-import { startPoster } from './poster.js?v=1.18.13';
-import { ControllerView } from './controller_view.js?v=1.18.13';
-import { LooperView } from './looper_view.js?v=1.18.13';
-import { TunerPedal } from './tuner_view.js?v=1.18.13';
-import { MetronomeView } from './metronome_view.js?v=1.18.13';
-import { UsageView } from './usage_view.js?v=1.18.13';
-import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.13';
-import { detectFrost } from './onboarding.js?v=1.18.13';
-import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.13';
+import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.14';
+import { BlePedal } from './ble.js?v=1.18.14';
+import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.14';
+import { convertIr, readWav, irWav } from './ir.js?v=1.18.14';
+import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.14';
+import { chainColor } from './color.js?v=1.18.14';
+import { niceName, gearKind } from './gear.js?v=1.18.14';
+import { initFirmware, isBusy } from './firmware.js?v=1.18.14';
+import { SetlistView } from './setlist_view.js?v=1.18.14';
+import { SetlistStore } from './setlist.js?v=1.18.14';
+import { simulatedPedal } from './sim.js?v=1.18.14';
+import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.14';
+import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.14';
+import { storedValuesToHuman } from './stored_units.js?v=1.18.14';
+import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.14';
+import { startI18n, keepName, translate } from './i18n.js?v=1.18.14';
+import { startSkins } from './skin.js?v=1.18.14';
+import { startPoster } from './poster.js?v=1.18.14';
+import { ControllerView } from './controller_view.js?v=1.18.14';
+import { LooperView } from './looper_view.js?v=1.18.14';
+import { TunerPedal } from './tuner_view.js?v=1.18.14';
+import { MetronomeView } from './metronome_view.js?v=1.18.14';
+import { UsageView } from './usage_view.js?v=1.18.14';
+import { afterConnect as reportUsage } from './telemetry.js?v=1.18.14';
+import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.14';
+import { detectFrost } from './onboarding.js?v=1.18.14';
+import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.14';
+import { openBugReport } from './bug_report.js?v=1.18.14';
+import { openInputPanel } from './input_panel.js?v=1.18.14';
+import { firmwareVersion } from './telemetry.js?v=1.18.14';
 
-export const VERSION = '1.18.13';
+export const VERSION = '1.18.14';
 const $ = id => document.getElementById(id);
 const pad2 = i => String(i).padStart(2, '0');
 const state = {
@@ -248,6 +252,17 @@ const diagnosticHooks = {
   looper: () => ({ mode: looper.mode, running: looper.running, drums: !!looper.state?.drumMode, audio: !!looper.ctx }),
 };
 for (const id of ['diag-open', 'diag-open-controller']) { const b = $(id); if (b) b.onclick = () => openDiagnostic(diagnosticHooks, toast); }
+// "Report a bug" (top bar, About page): versions, connection and browser for a GitHub issue; no preset names.
+const bugHooks = { mode: () => state.mode, link: () => state.link, firmware: () => state.pedal ? firmwareVersion(p => state.pedal.ask(p)) : '' };
+// The chain's INPUT end: GLOBAL SETTINGS -> AUDIO -> INSTRUMENT (input_panel.js), read from glb-0, set with CC 45 on channel 16.
+const inputHooks = {
+  connected: () => state.mode === 'frost' && !!state.store && !!state.pedal?.out,
+  read: async () => { let group = null; const ok = await exclusive('Reading the input setting', async () => { group = await state.store.readGroup('glb', 0); }, async () => {}); return ok ? group : null; },
+  send: bytes => state.pedal.out.send(bytes),
+  device: () => state.pedal,
+};
+{ const b = $('chain-in'); if (b) { b.onclick = () => openInputPanel(inputHooks); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }; } }
+for (const id of ['bug-open', 'bug-open-about']) { const b = $(id); if (b) b.onclick = () => openBugReport(bugHooks, { site: VERSION, toast, openDiagnostic: () => openDiagnostic(diagnosticHooks, toast) }); }
 async function connect(link) {
   const ble = link === 'ble';   // anything else (a click event, nothing) is USB
   if (state.checking || state.mode === 'connecting') return;
@@ -339,8 +354,16 @@ async function refreshAll() {
     state.presets = await state.store.presets();
     try { state.current = (await live.live?.presetStatus())?.current; } catch { state.current = null; }
     await attachSetlists();
+    shareUsage();
   } catch (e) { notice('Could not read the pedal: ' + (e.message || e)); }
   renderLists();
+}
+/** The opt-in, anonymous, at most weekly usage report (telemetry.js), after a pedal's presets are read; off while
+ * TELEMETRY_URL is empty, never in the demo. */
+function shareUsage() {
+  const pedal = state.pedal;
+  if (state.mode !== 'frost' || !pedal) return;
+  loadCatalog().then(catalog => reportUsage({ storage: localStorage, confirm: ask, pedalAsk: p => pedal.ask(p), catalog, records: state.presets?.records, store: state.store, site: VERSION })).catch(() => {});
 }
 /** The setlist editor reads the pedal's storage: never in the demo (it only learns the preset names). */
 const attachSetlists = () => setlists.attach(state.mode === 'demo' ? null : state.store, state.presets);
@@ -576,7 +599,7 @@ $('amp-name').oninput = () => { $('amp-name').value = $('amp-name').value.replac
  *  { record, quality }; state.stopConversion() rejects it with an error marked cancelled. */
 function convertNam(nam, name, { progress = () => {}, info = () => {} } = {}) {
   const workers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
-  const w = new Worker(new URL('./convert_worker.js?v=1.18.13', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./convert_worker.js?v=1.18.14', import.meta.url), { type: 'module' });
   const t = state.train, trainAudio = t ? { x: Float32Array.from(t.x), rate: t.rate } : null;
   const cabIr = state.bakeCab ? Float32Array.from(state.bakeCab.h) : null;
   return new Promise((resolve, reject) => {
