@@ -23,8 +23,8 @@ FROST_COLD void frost_ir_file_builtin(unsigned slot)
 #else
         ir->coefficients[i]=i<taps?frost_test_ir[i]:0.0f;
 #endif
-        ir->history[i]=0.0f;
     }
+    for(i=0;i<FROST_IR_HISTORY;++i)ir->history[i]=0.0f;
     ir->taps=taps;ir->position=0;++frost_ir_generation;frost_ir_rx.state=FROST_IR_PREPARING;frost_ir_rx.next=0;
 }
 /* Rare (IR uploads): runs from dsp-data flash, keeping DSP main flash free for the library tables. */
@@ -89,7 +89,7 @@ FROST_XCODE FROST_COLD void frost_ir_file_command(const uint8_t *p,unsigned n,ui
                 }
             }else if(frost_ir_rx.state==FROST_IR_EXPANDING){
                 unsigned end=frost_ir_rx.next+64;
-                for(i=frost_ir_rx.next;i<end;++i){int v=(int)(int16_t)(data[20+2*i]|data[21+2*i]<<8);ir->coefficients[i]=(float)v*frost_ir_rx.scale;ir->history[i]=0.0f;}
+                for(i=frost_ir_rx.next;i<end;++i){int v=(int)(int16_t)(data[20+2*i]|data[21+2*i]<<8);ir->coefficients[i]=(float)v*frost_ir_rx.scale;if(i<FROST_IR_HISTORY)ir->history[i]=0.0f;}
                 frost_ir_rx.next=end;status=FROST_SLOT_APPLIED;
                 if(end==512){ir->taps=512;ir->position=0;++frost_ir_generation;frost_ir_rx.next=0;frost_ir_rx.state=FROST_IR_PREPARING;}
             }else if(frost_ir_rx.state==FROST_IR_PREPARING){

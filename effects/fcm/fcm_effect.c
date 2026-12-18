@@ -19,7 +19,7 @@
 #include "fcm_iir.c"
 #include "fcm_default_model.h"   /* frost_fcm_default_model (public, MIT-derived) */
 #if defined(__arm__) && defined(GP5_FIRMWARE)
-__attribute__((section(".large")))   /* zeroed at start-up = EMPTY */
+FROST_LARGE_WORKSPACE   /* zeroed at start-up = EMPTY */
 #endif
 FrostFcmRx frost_fcm_rx;
 #ifdef FROST_OVERLAYS

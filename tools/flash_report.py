@@ -5,7 +5,8 @@
 
 OpenGP5's DSP builder prints "DSP <src>: N bytes @0x..., section 0x63 len 0xL" (the resident
 image in a section of L bytes, 0x400 of them header) and "DSP RAM: variables V of 19968 bytes,
-GP5_LARGE G of 124928 bytes". The report lists used and free bytes for each, writes a table to
+GP5_LARGE G of 124928 bytes (code and data)". Older logs omit LARGE code, so their free space
+is unknown. The report lists used and free bytes for each, writes a table to
 GITHUB_STEP_SUMMARY when it is set, and exits 1 when resident flash has under --min-free bytes."""
 import argparse
 import os
@@ -15,7 +16,8 @@ import sys
 
 HEADER = 0x400
 IMAGE = re.compile(r'^DSP (\S+): (\d+) bytes @0x[0-9a-f]+, reset=0x[0-9a-f]+, section 0x63 len 0x([0-9a-f]+)', re.M | re.I)
-RAM = re.compile(r'^DSP RAM: variables (\d+) of (\d+) bytes, GP5_LARGE (\d+) of (\d+) bytes', re.M)
+RAM = re.compile(r'^DSP RAM: variables (\d+) of (\d+) bytes, GP5_LARGE (\d+) of (\d+) bytes( \(code and data\))?$', re.M)
+LARGE_DATA_ONLY = 'GP5_LARGE (data only)'
 
 
 def report(text):
@@ -23,15 +25,18 @@ def report(text):
     if not image or not ram:
         raise ValueError('No DSP size lines in the log: is it the output of tools/build.py or build_gp5.sh?')
     _, used, section = image[-1]
-    variables, variables_max, large, large_max = (int(x) for x in ram[-1])
+    variables, variables_max, large, large_max = (int(x) for x in ram[-1][:4])
+    large_name = 'GP5_LARGE (code and data)' if ram[-1][4] else LARGE_DATA_ONLY
     resident_max = int(section, 16) - HEADER
     return [('DSP resident flash', int(used), resident_max), ('DSP variables (RAM)', variables, variables_max),
-            ('GP5_LARGE (code and data)', large, large_max)]
+            (large_name, large, large_max)]
 
 
 def table(rows):
     lines = ['| Region | Used | Size | Free |', '|---|---:|---:|---:|']
-    lines += [f'| {name} | {used:,} | {size:,} | {size - used:,} |' for name, used, size in rows]
+    for name, used, size in rows:
+        free = 'unknown' if name == LARGE_DATA_ONLY else f'{size - used:,}'
+        lines.append(f'| {name} | {used:,} | {size:,} | {free} |')
     return '\n'.join(lines)
 
 
@@ -49,7 +54,7 @@ def main(argv=None):
             out.write('### Firmware size\n\n' + text + '\n')
     free = rows[0][2] - rows[0][1]
     if free < args.min_free:
-        print(f'DSP resident flash has {free} bytes free, under {args.min_free}: move cold code to .lcode (FROST_LARGE_ONLY).', file=sys.stderr)
+        print(f'DSP resident flash has {free} bytes free, under {args.min_free}.', file=sys.stderr)
         return 1
     return 0
 

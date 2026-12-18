@@ -13,7 +13,7 @@ static void gate_reset(FrostEffectState *s)
 static void eq_reset(FrostEffectState *s)
 { s->eq.low=s->eq.high_low=0.0f; }
 static void ir_reset(FrostEffectState *s)
-{ unsigned i;for(i=0;i<s->ir->taps;++i)s->ir->history[i]=0.0f; }
+{ unsigned i,taps=frost_ir_history_taps(s->ir->taps);for(i=0;i<taps;++i)s->ir->history[i]=0.0f; }
 FROST_HOT static float gain_sample(FrostEffectState *s,float x,const float *p)
 {return frost_gainboost_sample(&s->gainboost,x,p);}
 FROST_HOT static float gate_sample(FrostEffectState *s,float x,const float *p)
@@ -719,15 +719,17 @@ return frost_amphead_sample(&s->amphead,x,p);
  * the strings out (DSP code flash is nearly full). Host builds keep them. */
 #if defined(__arm__) && defined(GP5_FIRMWARE)
 #define FROST_DSP_NAME(s) 0
+#define FROST_EFFECT_ENTRY(name,count,params,bytes,ws,reset,sample) {count,params,reset,sample}
 #else
 #define FROST_DSP_NAME(s) s
+#define FROST_EFFECT_ENTRY(name,count,params,bytes,ws,reset,sample) {name,count,params,bytes,ws,reset,sample}
 #endif
 #define FROST_PARAMETER_DSP_NAMED(name,label,unit,lo,hi,step,initial,scale,dlo,dhi,dinitial) {FROST_DSP_NAME(name),dlo,dhi,dinitial,0u}
 /* REVERB's QUALITY switch is stepped (like a library switch): same named
  * entry, with the STEPPED flag the plain macro never sets. */
 #define FROST_PARAMETER_DSP_NAMED_STEPPED(name,label,unit,lo,hi,step,initial,scale,dlo,dhi,dinitial) {FROST_DSP_NAME(name),dlo,dhi,dinitial,FROST_PARAM_STEPPED}
 #define FROST_LIB_DSP_NAMED(label,unit,lo,hi,step,initial,scale,flags,labels)     {FROST_DSP_NAME(label),(float)(lo)/(float)(scale),(float)(hi)/(float)(scale),(float)(initial)/(float)(scale),flags}
-#define FROST_LIB_ENTRY(id,short_name,title,LIST,category,stem,bytes,ws)     {FROST_DSP_NAME(short_name),FROST_LIB_COUNT(LIST),frost_params_##id,bytes,ws,stem##_reset,stem##_sample}
+#define FROST_LIB_ENTRY(id,short_name,title,LIST,category,stem,bytes,ws)     FROST_EFFECT_ENTRY(short_name,FROST_LIB_COUNT(LIST),frost_params_##id,bytes,ws,stem##_reset,stem##_sample)
 
 static const FrostParameter frost_params_gain[] FROST_XRODATA={FROST_GAIN_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
 static const FrostParameter frost_params_gate[] FROST_XRODATA={FROST_GATE_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
@@ -742,22 +744,22 @@ static const FrostParameter frost_params_reverb[] FROST_XRODATA={FROST_PARAM_REV
 FROST_LIBRARY_MODELS(FROST_LIB_PARAMS)
 #undef FROST_LIB_PARAMS
 const FrostEffect frost_effects[FROST_EFFECTS] = {
-    {FROST_DSP_NAME(FROST_GAIN_NAME),FROST_GAIN_PARAMETER_COUNT,frost_params_gain,sizeof(FrostGainBoost),0,gain_reset,gain_sample},
-    {FROST_DSP_NAME(FROST_GATE_NAME),FROST_GATE_PARAMETER_COUNT,frost_params_gate,
-        sizeof(((FrostEffectState *)0)->gate),0,gate_reset,gate_sample},
-    {FROST_DSP_NAME(FROST_EQ_NAME),FROST_EQ_PARAMETER_COUNT,frost_params_eq,
-        sizeof(((FrostEffectState *)0)->eq),0,eq_reset,eq_sample},
-    {FROST_DSP_NAME(FROST_IR_NAME),FROST_IR_PARAMETER_COUNT,frost_params_ir,sizeof(FrostIR *),sizeof(FrostIR),ir_reset,ir_sample},
-    {FROST_DSP_NAME(FROST_OVERDRIVE_NAME),FROST_OVERDRIVE_PARAMETER_COUNT,frost_params_overdrive,
-        sizeof(FrostOverdrive),0,overdrive_reset,overdrive_sample},
-    {FROST_DSP_NAME(FROST_DELAY_NAME),FROST_DELAY_PARAMETER_COUNT,frost_params_delay,
-        sizeof(FrostDelay *),sizeof(FrostDelay),delay_reset,delay_sample},
-    {FROST_DSP_NAME(FROST_CHORUS_NAME),FROST_CHORUS_PARAMETER_COUNT,frost_params_chorus,
-        sizeof(FrostModulation *),sizeof(FrostModulation),modulation_reset,chorus_sample},
-    {FROST_DSP_NAME(FROST_FLANGER_NAME),FROST_FLANGER_PARAMETER_COUNT,frost_params_flanger,
-        sizeof(FrostModulation *),sizeof(FrostModulation),modulation_reset,flanger_sample},
-    {FROST_DSP_NAME(FROST_REVERB_NAME),FROST_REVERB_PARAMETER_COUNT,frost_params_reverb,
-        sizeof(FrostReverbWorkspace *),sizeof(FrostReverbWorkspace),reverb_reset,reverb_sample},
+    FROST_EFFECT_ENTRY(FROST_GAIN_NAME,FROST_GAIN_PARAMETER_COUNT,frost_params_gain,sizeof(FrostGainBoost),0,gain_reset,gain_sample),
+    FROST_EFFECT_ENTRY(FROST_GATE_NAME,FROST_GATE_PARAMETER_COUNT,frost_params_gate,
+        sizeof(((FrostEffectState *)0)->gate),0,gate_reset,gate_sample),
+    FROST_EFFECT_ENTRY(FROST_EQ_NAME,FROST_EQ_PARAMETER_COUNT,frost_params_eq,
+        sizeof(((FrostEffectState *)0)->eq),0,eq_reset,eq_sample),
+    FROST_EFFECT_ENTRY(FROST_IR_NAME,FROST_IR_PARAMETER_COUNT,frost_params_ir,sizeof(FrostIR *),sizeof(FrostIR),ir_reset,ir_sample),
+    FROST_EFFECT_ENTRY(FROST_OVERDRIVE_NAME,FROST_OVERDRIVE_PARAMETER_COUNT,frost_params_overdrive,
+        sizeof(FrostOverdrive),0,overdrive_reset,overdrive_sample),
+    FROST_EFFECT_ENTRY(FROST_DELAY_NAME,FROST_DELAY_PARAMETER_COUNT,frost_params_delay,
+        sizeof(FrostDelay *),sizeof(FrostDelay),delay_reset,delay_sample),
+    FROST_EFFECT_ENTRY(FROST_CHORUS_NAME,FROST_CHORUS_PARAMETER_COUNT,frost_params_chorus,
+        sizeof(FrostModulation *),sizeof(FrostModulation),modulation_reset,chorus_sample),
+    FROST_EFFECT_ENTRY(FROST_FLANGER_NAME,FROST_FLANGER_PARAMETER_COUNT,frost_params_flanger,
+        sizeof(FrostModulation *),sizeof(FrostModulation),modulation_reset,flanger_sample),
+    FROST_EFFECT_ENTRY(FROST_REVERB_NAME,FROST_REVERB_PARAMETER_COUNT,frost_params_reverb,
+        sizeof(FrostReverbWorkspace *),sizeof(FrostReverbWorkspace),reverb_reset,reverb_sample),
     FROST_LIB_ENTRY(FROST_TS,"SCREAM",0,FROST_LIB_TS,0,ts,sizeof(FrostDrive),0),
     FROST_LIB_ENTRY(FROST_BD2,"BLUESY",0,FROST_LIB_BD2,0,bd2,sizeof(FrostDrive),0),
     FROST_LIB_ENTRY(FROST_KLON,"HORSE",0,FROST_LIB_KLON,0,klon,sizeof(FrostDrive),0),
@@ -782,7 +784,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_COMPPLUS,"BLEND",0,FROST_LIB_COMPPLUS,0,compplus,sizeof(FrostCompPlus),0),
     FROST_LIB_ENTRY(FROST_GE9,"EQ-9",0,FROST_LIB_GE9,0,ge9,sizeof(FrostGE9),0),
     FROST_LIB_ENTRY(FROST_NS2,"NOISE",0,FROST_LIB_NS2,0,ns2,sizeof(FrostNS2),0),
-    {FROST_DSP_NAME("AMP"),FROST_LIB_COUNT(FROST_LIB_FCM),frost_params_FROST_FCM,sizeof(FrostFcm),sizeof(FrostModulation),frost_fcm_state_reset,frost_fcm_state_sample},
+    FROST_EFFECT_ENTRY("AMP",FROST_LIB_COUNT(FROST_LIB_FCM),frost_params_FROST_FCM,sizeof(FrostFcm),sizeof(FrostModulation),frost_fcm_state_reset,frost_fcm_state_sample),
     FROST_LIB_ENTRY(FROST_DROP,"DROP",0,FROST_LIB_DROP,0,drop,sizeof(FrostDropTune),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_NS1X,"NOISEX",0,FROST_LIB_NS1X,0,frost_new_ns1x,sizeof(FrostNS1X),0),
     FROST_LIB_ENTRY(FROST_MULTIBAND,"MB-CMP",0,FROST_LIB_MULTIBAND,0,frost_new_multiband,sizeof(FrostMultiband),0),
@@ -794,7 +796,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_TAPE,"TAPE",0,FROST_LIB_TAPE,0,frost_new_tape,sizeof(FrostTape),sizeof(FrostDelay)),
     FROST_LIB_ENTRY(FROST_VINTAGE_FUZZ,"FACE",0,FROST_LIB_VINTAGE_FUZZ,0,frost_new_vintage_fuzz,sizeof(FrostVintageFuzz),0),
     FROST_LIB_ENTRY(FROST_ACOUSTIC,"ACOUST",0,FROST_LIB_ACOUSTIC,0,frost_new_acoustic,sizeof(FrostAcoustic),0),
-#define FROST_AMP_ENTRY(id,name,LIST,reset) {FROST_DSP_NAME(name),FROST_LIB_COUNT(LIST),frost_params_##id,sizeof(FrostAmpHead),0,reset,frost_ampheads_sample}
+#define FROST_AMP_ENTRY(id,name,LIST,reset) FROST_EFFECT_ENTRY(name,FROST_LIB_COUNT(LIST),frost_params_##id,sizeof(FrostAmpHead),0,reset,frost_ampheads_sample)
     FROST_AMP_ENTRY(FROST_DELUXE,"US-DLX",FROST_LIB_DELUXE,frost_deluxe_reset),
     FROST_AMP_ENTRY(FROST_TWIN,"US-DBL",FROST_LIB_TWIN,frost_twin_reset),
     FROST_AMP_ENTRY(FROST_AC30,"CHIME",FROST_LIB_AC30,frost_ac30_reset),
@@ -861,6 +863,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_FLUTTER,"FLUTTER",0,FROST_LIB_FLUTTER,0,frost_x_flutter,sizeof(FrostFlutter),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_FORMANT,"FORMANT",0,FROST_LIB_FORMANT,0,frost_x_formant,sizeof(FrostFormant),0),
 };
+#undef FROST_EFFECT_ENTRY
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
 { return type<FROST_EFFECTS?&frost_effects[type]:0; }
 void frost_instance_init(FrostInstance *s,unsigned type,FrostIR *ir_workspace)

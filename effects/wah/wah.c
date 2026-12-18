@@ -4,7 +4,7 @@
 #include "../../engine/overlay_far_on.h"
 /* Zeroed at start-up (no expression yet). In LARGE on the pedal, like the overlay tables. */
 #if defined(GP5_LARGE) && defined(__arm__) && defined(GP5_FIRMWARE)
-uint32_t frost_expression_q GP5_LARGE;
+uint32_t frost_expression_q FROST_LARGE_WORKSPACE;
 #else
 uint32_t frost_expression_q;
 #endif

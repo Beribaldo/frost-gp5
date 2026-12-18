@@ -31,9 +31,23 @@ typedef struct {
     float twiddle[FROST_IR_FFT_SIZE]; /* W128^k = (cos, -sin), k = 0..63 */
     unsigned parts,head,fill,dirty; /* dirty: FDL/frame hold data since the last clear */
 } FrostIRFFT;
-typedef struct { float coefficients[FROST_IR_MAX],history[FROST_IR_MAX];unsigned taps,position; } FrostIR;
-/* The FrostIR layout is unchanged since 30b; workspaces attach through a small
- * registry keyed by the FrostIR address (the target binds one). */
+/* The IR-link release profile keeps full coefficients for the controller.
+ * Its local convolution only needs the fallback history. */
+#ifdef FROST_COMPACT_IR_HISTORY
+#define FROST_IR_HISTORY FROST_IR_LOCAL_TAPS
+#else
+#define FROST_IR_HISTORY FROST_IR_MAX
+#endif
+typedef struct { float coefficients[FROST_IR_MAX],history[FROST_IR_HISTORY];unsigned taps,position; } FrostIR;
+static inline unsigned frost_ir_history_taps(unsigned taps)
+{
+#ifdef FROST_COMPACT_IR_HISTORY
+    return taps<FROST_IR_HISTORY?taps:FROST_IR_HISTORY;
+#else
+    return taps;
+#endif
+}
+/* FFT workspaces attach through a small registry keyed by the FrostIR address. */
 #ifndef FROST_IR_FFT_BINDINGS
 #if defined(__arm__) && defined(GP5_FIRMWARE)
 #define FROST_IR_FFT_BINDINGS 1u
@@ -74,7 +88,7 @@ float frost_ir_sample(FrostIR *s,float input);
  * second input to history only after both sums, retaining output0's oldest
  * history sample. Output pointers must be distinct and not alias s. */
 void frost_ir_pair(FrostIR *s,float input0,float input1,float *output0,float *output1);
-/* Block form (25a): requires frost_ir_block_fits (taps+count<=FROST_IR_MAX).
+/* Block form (25a): requires frost_ir_block_fits (taps+count<=FROST_IR_HISTORY).
  * Raw FIR sums for count consecutive inputs, bit-identical to frost_ir_sample;
  * input/output may alias. Leaves position=0 with chronological history. */
 int frost_ir_block_fits(const FrostIR *s,unsigned count);

@@ -123,6 +123,13 @@
 #else
 #define FROST_LARGE_ONLY
 #endif
+/* Keep the workspaces at the start of LARGE while allowing the linker to use
+ * the free space between the smaller chain and the pinned dispatch tables. */
+#ifdef FROST_PINNED_LARGE_WORKSPACES
+#define FROST_LARGE_WORKSPACE __attribute__((section(".frost_large_workspaces")))
+#else
+#define FROST_LARGE_WORKSPACE __attribute__((section(".large")))
+#endif
 /* FROST_OVL(id) (31i, FROST_OVERLAYS staged target): the function belongs to
  * overlay module <id>, linked in dsp-data flash and copied into the LARGE
  * overlay pool when a route uses it. Placement only. Else empty. */

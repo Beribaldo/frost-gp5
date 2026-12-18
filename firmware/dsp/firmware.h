@@ -79,7 +79,7 @@ FROST_NOINLINE void frost_tuner_run(const float *dry,float *wet)
 #ifdef GP5_LARGE
 /* 31b: chain state (slots, IR pool, buffers; 13.9 KB) lives in LARGE, the
  * data side of the RAM-resident audio path; VARS keeps code and control. */
-static FrostChain frost_chain GP5_LARGE;
+static FrostChain frost_chain FROST_LARGE_WORKSPACE;
 #else
 static FrostChain frost_chain;
 #endif
@@ -123,14 +123,14 @@ static FrostOutputMeter frost_output_meter;
 static FrostInputMeter frost_input_meter;
 static FrostLinkRx frost_link_rx;
 #ifdef GP5_LARGE
-static FrostDelay frost_delay_workspace GP5_LARGE;
+static FrostDelay frost_delay_workspace FROST_LARGE_WORKSPACE;
 #ifdef FROST_LARGE_CODE
 /* 31d: modulation buffers move to VARS so LARGE holds the library code. */
 static FrostModulation frost_modulation_pool[FROST_MOD_WORKSPACES];
 #else
 static FrostModulation frost_modulation_pool[FROST_MOD_WORKSPACES] GP5_LARGE;
 #endif
-static FrostReverbWorkspace frost_reverb_workspace GP5_LARGE;
+static FrostReverbWorkspace frost_reverb_workspace FROST_LARGE_WORKSPACE;
 /* 31a: one FFT cabinet workspace (the first IR workspace); a second IR keeps
  * the direct form. 4.6 KB of the ~6 KB LARGE left by 30b. */
 #if defined(FROST_IR_LINK)
@@ -181,7 +181,7 @@ static float frost_ir_fft_spectrum[FROST_IR_FFT_PARTS][FROST_IR_FFT_SIZE];
  * otherwise). Before the first load every entry is NULL and overlay types
  * pass their input; a module that still does not fit counts an overflow. */
 #define FROST_OVL_POOL 10496u  /* NAM STANDARD antiderivative anti-aliasing and the fused NAM cascades: +448 (>= the NAM overlay's growth) so every chain that fit still fits; 10496 = 0xA4<<6 is a Thumb immediate like 10048, so the compare keeps its size and LARGE code does not move. The array is 32 bytes longer (unused): with preset_transfer moved to the LARGE tail, every LARGE object after the pool keeps its earlier address; a shift of +576 or +1024 there made route adds late on the pedal (2026-12-07). half-rate SPACE wrapper in LARGE: -64 (2026-12-01). nine slots: +2256 from the 750 ms delay ring (was 7856). 32l: was 8960; 256 bytes to frost_ovl_kernel; beta.10: 768 to the tail code (LARGE); drives2: 16 and BASS-era: 64 to frost_ovl_kernel (room for 16 more effects) */
-static uint32_t frost_ovl_pool[(FROST_OVL_POOL+32u)/4u] GP5_LARGE;   /* + 32 unused: see FROST_OVL_POOL */
+static uint32_t frost_ovl_pool[(FROST_OVL_POOL+32u)/4u] FROST_LARGE_WORKSPACE;   /* + 32 unused: see FROST_OVL_POOL */
 /* 2026-12-12: a second pool in the free end of LARGE, so no existing object moves. Pool offsets run on from the
  * first pool (FROST_OVL_POOL = the start of the second); a module never crosses from one into the other. The
  * first pool fills first: a chain that fitted it loads as before. */

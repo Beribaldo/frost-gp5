@@ -37,7 +37,10 @@ FROST_COLD int frost_ir_load_any(FrostIR *s,const float *c,const int16_t *q,floa
         sum+=v<0?-v:v;
     }
     if(sum>8.0f)return 0;
-    for(i=0;i<FROST_IR_MAX;++i){s->coefficients[i]=i<taps?frost_ir_source(c,q,scale,i):0.0f;s->history[i]=0.0f;}
+    for(i=0;i<FROST_IR_MAX;++i){
+        s->coefficients[i]=i<taps?frost_ir_source(c,q,scale,i):0.0f;
+        if(i<FROST_IR_HISTORY)s->history[i]=0.0f;
+    }
     s->taps=taps;s->position=0;
     {FrostIRFFT *f=frost_ir_fft_of(s);if(f)frost_ir_fft_prepare(s,f);}
     ++frost_ir_generation;
@@ -58,7 +61,7 @@ FROST_HOT FROST_CORE float frost_ir_sample(FrostIR *s,float input)
 {
     if(frost_ir_fft_replay)return *frost_ir_fft_replay++;
 #ifdef FROST_IR_SCALAR
-    unsigned k=0,j=s->position;float sum=0.0f;
+    unsigned k=0,j=s->position,taps=frost_ir_history_taps(s->taps);float sum=0.0f;
 #if !(defined(__arm__) && defined(GP5_FIRMWARE))
     /* Host: keep the FFT window in step with per-sample calls. On the target
      * an FFT-bound IR never runs per-sample with sample calls (64-sample
@@ -69,13 +72,13 @@ FROST_HOT FROST_CORE float frost_ir_sample(FrostIR *s,float input)
     s->history[j]=input;
     /* Two spans avoid division/modulo inside the MAC loop. Coefficients and
      * history are both caller-owned RAM, not serial flash reads. */
-    do {sum+=s->coefficients[k++]*s->history[j];}while(j-- && k<s->taps);
-    j=s->taps;
-    while(k<s->taps)sum+=s->coefficients[k++]*s->history[--j];
-    if(++s->position==s->taps)s->position=0;
+    do {sum+=s->coefficients[k++]*s->history[j];}while(j-- && k<taps);
+    j=taps;
+    while(k<taps)sum+=s->coefficients[k++]*s->history[--j];
+    if(++s->position==taps)s->position=0;
     return sum;
 #else
-    unsigned first=s->position+1;float sum;
+    unsigned first=s->position+1,taps=frost_ir_history_taps(s->taps);float sum;
 #if !(defined(__arm__) && defined(GP5_FIRMWARE))
     /* Host: keep the FFT window in step with per-sample calls. On the target
      * an FFT-bound IR never runs per-sample with sample calls (64-sample
@@ -87,14 +90,14 @@ FROST_HOT FROST_CORE float frost_ir_sample(FrostIR *s,float input)
 #ifdef FROST_IR_LINK
     /* Stage 4: the controller runs the full IR; this local fallback reads the
      * first FROST_IR_LOCAL_TAPS taps only (bounded cost without an FFT). */
-    {unsigned len=s->taps<FROST_IR_LOCAL_TAPS?s->taps:FROST_IR_LOCAL_TAPS,n1=first<len?first:len;
+    {unsigned len=taps<FROST_IR_LOCAL_TAPS?taps:FROST_IR_LOCAL_TAPS,n1=first<len?first:len;
      sum=frost_ir_dot(0.0f,s->coefficients,s->history+s->position,n1);
-     if(n1<len)sum=frost_ir_dot(sum,s->coefficients+first,s->history+s->taps-1,len-n1);}
+     if(n1<len)sum=frost_ir_dot(sum,s->coefficients+first,s->history+taps-1,len-n1);}
 #else
     sum=frost_ir_dot(0.0f,s->coefficients,s->history+s->position,first);
-    sum=frost_ir_dot(sum,s->coefficients+first,s->history+s->taps-1,s->taps-first);
+    sum=frost_ir_dot(sum,s->coefficients+first,s->history+taps-1,taps-first);
 #endif
-    if(++s->position==s->taps)s->position=0;
+    if(++s->position==taps)s->position=0;
     return sum;
 #endif
 }
@@ -109,7 +112,7 @@ FROST_HOT FROST_CORE float frost_ir_sample(FrostIR *s,float input)
  * the reference accumulation: sum starts at 0.0f and adds c[k]*x[n-k] for
  * k=0..taps-1 in order, written as the same `acc+=c*h` statement, so results
  * are bit-identical to frost_ir_sample/frost_ir_pair under the same compiler
- * contraction. The unused tail of history[] (taps+count<=FROST_IR_MAX) holds
+ * contraction. The unused tail of history[] (taps+count<=FROST_IR_HISTORY) holds
  * the block linearly; no extra RAM, no algorithmic delay. */
 static void frost_ir_reverse(float *a,unsigned begin,unsigned end)
 {
@@ -155,7 +158,7 @@ FROST_HOT FROST_CORE float frost_ir_dot1(const float *c,const float *h,unsigned 
     return sum;
 }
 int frost_ir_block_fits(const FrostIR *s,unsigned count)
-{ return s->taps && count && s->taps+count<=FROST_IR_MAX; }
+{ return s->taps && count && s->taps+count<=FROST_IR_HISTORY; }
 FROST_HOT FROST_CORE void frost_ir_block(FrostIR *s,const float *input,float *output,unsigned count)
 {
     unsigned taps=s->taps,p=s->position,i;float *h=s->history;
@@ -182,7 +185,7 @@ FROST_HOT FROST_CORE void frost_ir_block(FrostIR *s,const float *input,float *ou
 /* Host/reference only since 26a; the target uses frost_ir_block or the scalar path. */
 FROST_HOT void frost_ir_pair(FrostIR *s,float input0,float input1,float *output0,float *output1)
 {
-    unsigned position=s->position,taps=s->taps,next,span,count;
+    unsigned position=s->position,taps=frost_ir_history_taps(s->taps),next,span,count;
     const float *c=s->coefficients+1,*h;
     float a=0.0f,b=0.0f,previous=input0;
     s->history[position]=input0;
@@ -336,7 +339,7 @@ FROST_COLD int frost_ir_bind_fft(FrostIR *s,FrostIRFFT *workspace)
     }
     if(slot==FROST_IR_FFT_BINDINGS)return workspace?0:1;
     frost_ir_fft_bindings[slot].ir=workspace?s:0;frost_ir_fft_bindings[slot].fft=workspace;
-    for(i=0;i<FROST_IR_MAX;++i)s->history[i]=0.0f;
+    for(i=0;i<FROST_IR_HISTORY;++i)s->history[i]=0.0f;
     s->position=0;
     if(workspace)frost_ir_fft_prepare(s,workspace);
     return 1;
@@ -345,7 +348,7 @@ void frost_ir_fft_reset(const FrostIR *s)
 { FrostIRFFT *f=frost_ir_fft_of(s);if(f)frost_ir_fft_clear(f); }
 void frost_ir_clear(FrostIR *s)
 {
-    unsigned i;for(i=0;i<s->taps;++i)s->history[i]=0.0f;
+    unsigned i,taps=frost_ir_history_taps(s->taps);for(i=0;i<taps;++i)s->history[i]=0.0f;
     frost_ir_fft_reset(s);
 }
 int frost_ir_fft_ready(const FrostIR *s)
@@ -369,7 +372,7 @@ void frost_ir_fft_push(FrostIRFFT *f,float input)
 FROST_IR_FFT_CODE FROST_CORE void frost_ir_fft_block(FrostIR *s,const float *input,float *output)
 {
     FrostIRFFT *f=frost_ir_fft_of(s);const float *w=f->twiddle;float *z=f->scratch;
-    unsigned i,k,p,slot,parts=f->parts,taps=s->taps,position=s->position;
+    unsigned i,k,p,slot,parts=f->parts,taps=frost_ir_history_taps(s->taps),position=s->position;
     for(i=0;i<FROST_IR_FFT_BLOCK;++i){
         const float x=input[i];
         f->frame[FROST_IR_FFT_BLOCK+i]=x;
