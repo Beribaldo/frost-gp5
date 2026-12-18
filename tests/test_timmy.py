@@ -97,7 +97,8 @@ class TimmyTests(unittest.TestCase):
         self.assertLess(max(jumps),0.5,jumps)
     def test_rms_table_matches_break_within_1db(self):
         x=sine(20000,220.5,.3)
-        br=rms(self.render(x,[40.,50.,50.],'tm_break_sample')[10000:])
+        break_params=[40.,50.,50.,0.,0.]  # GAIN, TONE, VOLUME, MODE (OD), INSTR (GTR)
+        br=rms(self.render(x,break_params,'tm_break_sample')[10000:])
         print('BREAK  RMS %.5f'%br);out={}
         for mode,name in ((CLEAR,'CLEAR'),(ASYM,'ASYM'),(RAY,'RAY')):
             out[name]=rms(self.render(x,self.params(mode=mode))[10000:])
