@@ -262,12 +262,18 @@ typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_M
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
-    uint32_t unused[2];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
+    uint32_t bass_input;                    /* frost_bass_input (AUDIO -> INSTRUMENT), here so LARGE and VARS do not grow (was unused) */
+    uint32_t unused[1];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
                                               * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module) */
 } FrostOvlPlanCache;
 /* The size is pinned: preset_transfer (0x1001C7E0) and frost_ovl_pool2 (0x1001CBE0) follow this object in LARGE. */
 typedef char FrostOvlPlanCacheSize[(sizeof(FrostOvlPlanCache)==1252u)?1:-1];
 extern FrostOvlPlanCache frost_ovl_plan_cache;
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+/* Every new LARGE object moves pinned addresses (tools/prepare_gp5.py): the INSTRUMENT choice takes a spare word
+ * of the plan cache, zeroed with LARGE at start-up (0 = GTR). effects/common/frost_bass.h reads it by this name. */
+#define frost_bass_input (*(volatile uint32_t *)&frost_ovl_plan_cache.bass_input)
+#endif
 void frost_ovl_plan_load(const void *chain);
 void frost_ovl_plan_init(void);
 void frost_ovl_plan_copy_start(void);
@@ -477,7 +483,9 @@ FROST_NOINLINE float frost_expr_volume_gain(void)
     v->ramp=r;return r*r;
 }
 static int32_t frost_global_gain_ddb;static uint32_t frost_global_mode;
+#ifndef frost_bass_input
 extern volatile unsigned frost_bass_input;   /* bit FROST_GLOBAL_BASS: every INSTR plays BASS (effects/common/frost_bass.h) */
+#endif
 static float frost_bypass_mix;
 /* Continue the chain/IR transport while crossfading to dry. Tuner and numeric
  * safety mutes take priority. No effect targets or histories are replaced. */
