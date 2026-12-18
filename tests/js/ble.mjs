@@ -15,26 +15,29 @@ for (let n = 0; n <= 100; n++) {   // every split position, the longest frames i
 class Target { constructor() { this.l = {}; } addEventListener(t, f) { this.l[t] = f; } removeEventListener(t) { delete this.l[t]; } }
 const io = new Target(), device = new Target();
 device.name = 'Frost'; device.gatt = { disconnect() {} };
-const request = bleDecoder(m => {   // the fake pedal echoes the command with one data byte
+const infoReply = [0x7e, 0x0d, 1, 0, 0, 0, 0];
+const request = bleDecoder(m => {
   const q = parseSysex(m);
-  for (const p of encodeBle(buildSysex([q[0], q[1], 1]))) io.l.characteristicvaluechanged?.({ target: { value: new DataView(p.buffer) } });
+  const reply = q[1] === 0x0d ? infoReply : [q[0], q[1], 1];
+  for (const p of encodeBle(buildSysex(reply))) io.l.characteristicvaluechanged?.({ target: { value: new DataView(p.buffer) } });
 });
 io.writeValueWithoutResponse = async p => request(p);
 const pedal = new BlePedal(device, io);
 const replies = await Promise.all([pedal.ask([0x7e, 0x0d]), pedal.ask([0x7e, 0x05, ...new Array(60).fill(7)])]);
-assert.deepEqual(replies.map(r => [...r]), [[0x7e, 0x0d, 1], [0x7e, 0x05, 1]]);
+assert.deepEqual(replies.map(r => [...r]), [infoReply, [0x7e, 0x05, 1]]);
 let lost = 0; pedal.onlost = () => lost++;
 pedal.close();
 
 // ---- a fake pedal on a fake GATT device: flash reads, refused writes, a link that drops ----
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FLASH = Uint8Array.from({ length: 4096 }, (_, i) => (i * 7 + 3) & 255);
-function fakeDevice({ maxRead = 64, refuseEvery = 0, opens = Infinity, lateFirst = 0, delay = 0 } = {}) {
+function fakeDevice({ maxRead = 64, refuseEvery = 0, opens = Infinity, lateFirst = 0, delay = 0, replyTimes } = {}) {
+  let started;
   const dev = new Target(); dev.name = 'Frost'; dev.reads = []; dev.connects = 0; dev.failOpens = 0;
   let io = null, writes = 0;
   const answer = bleDecoder(m => {
     const q = parseSysex(m); if (!q || dev.down) return;
-    let reply = [q[0], q[1], 1];
+    let reply = infoReply;
     if (q[1] === 0x05) {
       const at = q[2] | (q[3] << 8) | (q[4] << 16) | (q[5] << 24), n = q[6]; dev.reads.push(n);
       if (n > maxRead) return;                                // too long for this link: the reply never comes
@@ -42,7 +45,10 @@ function fakeDevice({ maxRead = 64, refuseEvery = 0, opens = Infinity, lateFirst
     }
     const send = () => { for (const p of encodeBle(buildSysex(reply))) io.l.characteristicvaluechanged?.({ target: { value: new DataView(p.buffer) } }); };
     if (q[1] === 0x05 && lateFirst && !dev.lateDone) { dev.lateDone = true; setTimeout(send, lateFirst); return; }   // a slow radio: the first reply comes after the page gave up on it
-    if (delay) setTimeout(send, delay); else send();
+    if (replyTimes) {
+      started ??= performance.now();
+      setTimeout(send, started + replyTimes.shift() - performance.now());
+    } else if (delay) setTimeout(send, delay); else send();
   });
   const characteristic = () => {
     const c = new Target();
@@ -107,6 +113,16 @@ RECONNECT.splice(0, RECONNECT.length, 10, 20, 30);   // short pauses for the tes
   assert.deepEqual(await flashRead(p, 0x000, 64), Array.from(FLASH.subarray(0x000, 0x040)));
   assert.deepEqual(await flashRead(p, 0x040, 64), Array.from(FLASH.subarray(0x040, 0x080)), 'the late reply of 0x000 is not taken as 0x040');
   assert.deepEqual(await flashRead(p, 0x080, 64), Array.from(FLASH.subarray(0x080, 0x0c0)), 'later reads stay in step');
+  p.close();
+}
+{ // A times out at 500 ms. Its first reply triggers sync at 650 ms, which times out at 1650 ms.
+  // The duplicate A, sync reply and any B reply would arrive in order at 1900, 1950 and 2000 ms.
+  const replyTimes = [650, 1900, 1950, 2000];
+  const dev = fakeDevice({ replyTimes }), p = await BlePedal.attach(dev); p.readTimeout = 500;
+  await assert.rejects(flashRead(p, 0, 128), /sync.*reconnect/i);
+  await assert.rejects(flashRead(p, 64, 64), /sync.*reconnect/i);
+  assert.deepEqual(dev.reads, [64, 64]);
+  assert.deepEqual(replyTimes, [2000], 'sync was requested and B was never sent');
   p.close();
 }
 { // the pedal is gone for good (switched off): every try fails, then the page hears "lost", once

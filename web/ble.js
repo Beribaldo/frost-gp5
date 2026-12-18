@@ -172,6 +172,7 @@ export class BlePedal extends MidiPedal {
   /** 7E 05 addr(4) n -> 7E 05 01 data. A reply has no address in it, so a lost one is simply asked again.
    *  The piece size starts at READS[0]; two missing replies in a row move it down one step for good. */
   async readFlash(payload) {
+    if (this.flashSyncError) throw this.flashSyncError;
     const [, , a, b, c, d, n] = payload, start = (a | (b << 8) | (c << 16) | (d << 24)) >>> 0, out = [0x7e, 0x05, 1];
     for (let o = 0; o < n;) {
       const size = this.readSize, at = start + o, k = Math.min(size, n - o);
@@ -197,7 +198,13 @@ export class BlePedal extends MidiPedal {
 
   /** The link keeps the pedal's replies in order: once the answer to a question asked now has come, every
    *  older reply has come too, and a flash read nobody waits for any longer has been dropped. */
-  async settle() { await super.ask([0x7e, 0x0d], Math.max(this.readTimeout, 1000)); }
+  async settle() {
+    const reply = await super.ask([0x7e, 0x0d], Math.max(this.readTimeout, 1000));
+    if (reply && reply.length >= 7 && reply[2] === 1) return reply;
+    // A queued transfer could still consume the duplicate. Require a fresh connection.
+    this.flashSyncError = new Error('Bluetooth flash synchronization failed. Reconnect the pedal and try again.');
+    throw this.flashSyncError;
+  }
 
   close() { super.close(); this.release?.(); this.release = null; }
 }
