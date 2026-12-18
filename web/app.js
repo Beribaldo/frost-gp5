@@ -66,6 +66,9 @@ function showStatus() {
   if (state.detectedFrost) return status('ok', 'Frost detected · ready to connect', true);
   status($('status').dataset.kind === 'error' ? 'error' : 'off', $('status').dataset.kind === 'error' ? $('status-text').textContent : 'Not connected');
 }
+// Unsaved edits kept so they can be put back (see "unsaved edits" below); declared here because renderDirty reads them.
+const DRAFT_KEY = 'frost-live-draft';
+let draft = null, draftTimer = 0, offered = null;
 function toast(text, kind = '') {
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = text; t.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
   $('toasts').appendChild(t); setTimeout(() => t.remove(), kind === 'bad' ? 7000 : 4200);
@@ -163,7 +166,7 @@ const live = new LiveView($('chain-strip'), $('inspector'), {
   cabs: () => state.cabs,
   addFile: (kind, slot) => openImport(kind, slot),
   state: t => { $('live-state').textContent = t; },
-  edited: () => { if (state.partial) clearPartial(); if (!state.dirty) { state.dirty = true; renderDirty(); } },
+  edited: () => { if (state.partial) clearPartial(); if (!state.dirty) { state.dirty = true; renderDirty(); } keepDraft(); },
   refused: t => toast(t, 'bad'),
   limit: kind => limitPopup(kind),
   changed: () => { if (!state.op) refreshCurrent(); },   // the chain changed (maybe a preset switched on the pedal)
@@ -182,6 +185,8 @@ function renderDirty() {
   $('preset-dirty').hidden = !(shown && state.dirty);
   const dot = $('live-dirty-dot'); if (dot) { dot.hidden = !shown || cmp; dot.classList.toggle('dirty', state.dirty); dot.title = state.dirty ? 'Unsaved changes' : 'All changes saved'; }
   $('view-live').classList.toggle('comparing', cmp);
+  if (!state.dirty && draft) forgetDraft();
+  const db = $('draft-banner'); if (db) { db.hidden = !(offered && shown && !cmp && !state.dirty); if (!db.hidden) offerDraft(offered); }
   renderEditTools();
 }
 /** Undo, Redo, Compare and the save buttons: what each can do right now. */
@@ -224,6 +229,7 @@ const looper = new LooperView($('looper'), {
   feet: () => controller?.feet() || null,
 });
 const metronome = new MetronomeView($('metronome'), { toast: (text, kind) => toast(text, kind) });
+import('./di_player.js?v=1.18.14').then(m => m.mountDiPlayer($('di-player'), { toast: (text, kind) => toast(text, kind) })).catch(() => { $('di-player').hidden = true; });
 // The one global tempo, tapped to the pedal when the "Send to pedal" option is on: on the pedal's own
 // already-open MIDI output (the same one the editor and controller use, never a second connection), and
 // only while a real pedal is connected -- in the demo (or with nothing connected) getOutput() is null and
@@ -384,7 +390,7 @@ async function readCurrent() { try { state.current = (await live.live?.presetSta
 async function refreshCurrent() {
   const was = state.current; await readCurrent();
   if (state.compare && state.current != null && state.compare.index !== state.current) { dropCompare(); updateButtons(); }   // the pedal moved to another preset: the comparison is over
-  if (was != null && state.current != null && state.current !== was) { dropCompare(); state.dirty = false; clearPartial(); live.clearHistory?.(); renderDirty(); }   // another preset is playing: the old edits are not its edits
+  if (was != null && state.current != null && state.current !== was) { const lost = state.dirty ? takeDraft() : null; dropCompare(); state.dirty = false; clearPartial(); live.clearHistory?.(); renderDirty(); if (lost) offerDraft(lost); }   // another preset is playing: the old edits are not its edits (kept to restore)
   if (state.current !== was) { renderPresets(); fillPresetSlots(); renderPresetNav(); }
 }
 /** The pedal's own refusal popup, mirrored (slot_editor.h popup: CHAIN TOO BIG / DSP LIMIT). */
@@ -840,7 +846,7 @@ $('amp-queue-clear').onclick = async () => {
   renderQueue();
 };
 // Leaving the page loses running conversions and converted models not yet written or downloaded.
-addEventListener('beforeunload', e => { if (state.worker || queue.some(q => q.status === 'waiting' || (q.status === 'done' && !q.saved))) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (state.dirty || state.worker || queue.some(q => q.status === 'waiting' || (q.status === 'done' && !q.saved))) e.preventDefault(); });
 // Training audio: the user's own copy of NAM's official input.wav (not redistributable, so not bundled).
 function renderTrain() {
   const t = state.train, s = $('train-state');
@@ -992,6 +998,47 @@ $('blend-align').onclick = async () => {
   toast(!m.lag && !m.inverted ? 'The two IRs are already aligned.' : m.inverted ? `Aligned by ${Math.abs(m.lag)} samples, with B's polarity inverted.` : `Aligned by ${Math.abs(m.lag)} samples.`, 'ok');
 };
 
+// ---------- TONE3000 ----------
+// Pick a capture or an IR on tone3000.com and load it here (web/tone3000.js). Without a registered TONE3000 app the
+// button opens tone3000.com in a new tab: download the file there and drop it on this page.
+async function tone3000Pick(kind) {
+  const T = await import('./tone3000.js?v=1.18.14'), note = $(`${libraryPrefix(kind)}-tone3000-note`);
+  if (!T.CLIENT_ID) {
+    window.open(T.SITE, '_blank', 'noopener');
+    note.textContent = kind === 'cabs' ? 'TONE3000 opened in a new tab. Download an IR (.wav) there, then drop it here.'
+      : 'TONE3000 opened in a new tab. Download a NAM A2 capture (.nam, "lite" converts fastest) there, then drop it here.';
+    return;
+  }
+  const redirectUri = new URL('tone3000_callback.html', location.href).href.replace(/[?#].*$/, '');
+  const { verifier, challenge } = await T.pkcePair(), st = T.base64url(crypto.getRandomValues(new Uint8Array(16)));
+  const pop = window.open(T.authorizeUrl({ clientId: T.CLIENT_ID, redirectUri, challenge, state: st, kind }), 'tone3000', 'width=520,height=760');
+  if (!pop) { toast('Allow pop-ups for this site to pick on TONE3000.', 'bad'); return; }
+  note.textContent = 'Pick a tone in the TONE3000 window.';
+  const search = await new Promise(done => {
+    const timer = setInterval(() => { if (pop.closed) finish(null); }, 600);
+    const on = e => { if (e.origin === location.origin && e.source === pop && typeof e.data?.tone3000 === 'string') finish(e.data.tone3000); };
+    function finish(v) { clearInterval(timer); removeEventListener('message', on); done(v); }
+    addEventListener('message', on);
+  });
+  const cb = search == null ? { canceled: true } : T.parseCallback(search);
+  if (cb.canceled || !cb.code) { note.textContent = cb.error ? `TONE3000: ${cb.error}` : 'Nothing picked on TONE3000.'; return; }
+  if (cb.state !== st) { note.textContent = 'The TONE3000 answer did not match this request, so it was ignored.'; return; }
+  try {
+    note.textContent = 'Loading from TONE3000…';
+    const base = T.apiBase(), token = await T.exchangeCode({ code: cb.code, verifier, redirectUri, base });
+    const { tone, models } = await T.toneFiles({ toneId: cb.toneId, token, base }), pick = T.usable(models, kind)[0];
+    if (!pick) { note.textContent = kind === 'cabs' ? 'This tone has no IR file.' : 'This tone has no NAM A2 capture, which is what Frost converts.'; return; }
+    const f = new File([await T.download({ model: pick, token, relay: T.relayRoot() })], T.fileName(pick, tone, kind));
+    note.textContent = `${f.name}, ${T.credit(tone)}.`;
+    if (kind === 'cabs' && $('blend-open').open) await takeBlendFile(!blendIr.a ? 'a' : 'b', f);
+    else await takeLibraryFiles([f]);
+  } catch (e) {
+    note.textContent = `${e.message || 'TONE3000 could not be reached.'} You can still download the file on tone3000.com and drop it here.`;
+  }
+}
+$('amp-tone3000').onclick = () => tone3000Pick('amps');
+$('cab-tone3000').onclick = () => tone3000Pick('cabs');
+
 // ---------- auto-level for AMP models ----------
 // The converted (or dropped) .fcm is kept as is; what is written or downloaded is a copy whose output stage is scaled
 // so every model plays at about the same level on the same playing. Computed once per record.
@@ -1033,9 +1080,53 @@ async function loadPreset(i) {
 async function pedalCurrent() { try { return (await live.live?.presetStatus())?.current ?? null; } catch { return null; } }
 /** The pedal moved to another preset (footswitch) while the page still showed the old one: nothing here belongs to it any more. */
 function pedalSwitched(now) {
+  const lost = state.dirty ? takeDraft() : null;
   dropCompare(); state.dirty = false; state.fresh = false; clearPartial(); live.clearHistory?.(); renderDirty(); updateButtons();
   toast(`The pedal switched to ${now != null ? 'preset ' + pad2(now + 1) : 'another preset'}. Your edits to the previous preset are no longer shown here, and nothing was written.`, 'bad');
+  if (lost) offerDraft(lost);
 }
+// ---------- unsaved edits: kept so they can be put back ----------
+// While a preset has unsaved edits, the chain as edited (what the Editor shows: order, effects, switches, knob values)
+// is kept in memory and in this browser. If the pedal switches away (from its own footswitch or another page), or the
+// tab is closed, the edits can be put back on that preset with one press; nothing is written until it is saved.
+function snapshotDraft() {
+  const c = live.chainState; if (!c || state.current == null) return null;
+  const slots = c.types.map((type, s) => { const v = live.vals?.[s]; return { type, enabled: v?.enabled ?? !!c.enabled?.[s], values: v && v.type === type ? [...v.values] : [], cab: null }; });
+  return { index: state.current, at: Date.now(), order: [...c.order], slots, ctl: null };
+}
+function keepDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    if (!state.dirty) return;
+    draft = snapshotDraft(); if (draft) offered = null;   // new edits replace an older offer
+    try { if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
+  }, 400);
+}
+/** The edits as last kept, and forgotten here (the chain shown may already be the new preset's, so it is not read again). */
+function takeDraft() { clearTimeout(draftTimer); const d = draft; draft = null; return d; }
+function forgetDraft() { clearTimeout(draftTimer); draft = null; try { localStorage.removeItem(DRAFT_KEY); } catch {} }
+function offerDraft(d) {
+  offered = d; const b = $('draft-banner'); if (!b) return;
+  b.hidden = false;
+  $('draft-text').textContent = `Your edits to preset ${pad2(d.index + 1)} were not saved. Restore them to keep working, then save.`;
+}
+function hideDraft() { offered = null; $('draft-banner').hidden = true; }
+$('draft-drop').onclick = () => { hideDraft(); forgetDraft(); };
+$('draft-restore').onclick = async () => {
+  const d = offered; if (!d || !live.attached || state.op || isBusy()) { if (!live.attached) toast('Connect the pedal to restore the edits.', 'bad'); return; }
+  if (!(await ask(`Restore your edits to preset ${pad2(d.index + 1)}?`, `The pedal goes to preset ${pad2(d.index + 1)} and your edits are put back on it. Nothing is saved until you press Save.`, 'Restore'))) return;
+  let failed = 0;
+  const ok = await exclusive('Restoring your edits', async () => {
+    try { await live.live.loadPreset(d.index); } finally { await live.ackRefusals(); }
+    failed = await restoreChain(d);
+  });
+  if (!ok) return;
+  hideDraft(); await refreshCurrent();
+  state.dirty = true; renderDirty(); keepDraft();
+  toast(failed ? `Edits restored, but the pedal refused ${failed} step${failed > 1 ? 's' : ''}. Check the preset before saving.` : `Your edits to preset ${pad2(d.index + 1)} are back. Save to keep them.`, failed ? 'bad' : 'ok');
+};
+// Edits left from a closed tab: offered once the pedal is connected.
+try { const old = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (old && Array.isArray(old.slots) && Number.isInteger(old.index)) offered = old; } catch {}
 /** A comparison or restore that did not fully reach the pedal: a persistent warning, and no quick save until a reload or a new edit. */
 function setPartial() {
   state.partial = true;
@@ -1425,6 +1516,7 @@ function libDetailBuild() {
   const sub = (txt, fn, label, cls = 'ghost') => { const b = hx('button', 'btn ' + cls, txt); b.type = 'button'; b.disabled = !!state.op; if (label) b.setAttribute('aria-label', label); b.onclick = fn; row.append(b); return b; };
   const moved = j => ok => { if (ok) { lib.sel = j; lib.checked = new Set(); renderPresets(); } };
   sub('Export', () => exportPresets([i]), `Export preset ${pad2(i + 1)}`);
+  const rf = sub('Replace from file…', () => { $('import-slot').value = String(i); $('import-file').click(); }, `Replace preset ${pad2(i + 1)} from a preset file`); rf.disabled ||= $('import-file').disabled;
   sub('Duplicate to…', () => duplicateTo(i));
   const up = sub('↑', () => swapPresets(i, i - 1).then(moved(i - 1)), `Move preset ${pad2(i + 1)} up`, 'ghost narrow'); up.disabled ||= i === 0;
   const dn = sub('↓', () => swapPresets(i, i + 1).then(moved(i + 1)), `Move preset ${pad2(i + 1)} down`, 'ghost narrow'); dn.disabled ||= i === PRESETS - 1;

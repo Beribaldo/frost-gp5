@@ -215,5 +215,29 @@ console.log('### 5. a rejected in-flight poll must not wedge exclusive()');
   await dirtyUp(); const w2 = writes(); byId('save-preset').onclick(); await settle();
   assert.equal(writes(), w2 + 1, 'state.op was released: a second operation runs');
 }
+console.log('### 6. edits lost to a preset change on the pedal can be put back');
+{
+  // These edits go to the pedal directly; the Editor's own knobs also update what it shows, so read it back first.
+  const edited = await dirtyUp(); await V.pollOnce(); V.ui.edited(); await sleep(500);   // kept 400 ms after the last edit
+  const w = writes();
+  await raw([0x7e, 0x1d, 3]); V.ui.changed(); await V.pollOnce(); await settle();   // the footswitch moves to preset 04
+  assert.equal(dirty(), false, 'the edits are no longer shown');
+  assert.equal(byId('draft-banner').hidden, false, 'restoring them is offered');
+  assert.match(byId('draft-text').textContent, /preset 01 were not saved/);
+  assert.ok(JSON.parse(store.get('frost-live-draft')).index === 0, 'kept in this browser too');
+  await byId('draft-restore').onclick(); await settle();
+  assert.equal(await chainKey(), edited, 'preset 01 with the edits exactly');
+  assert.equal(dirty(), true, 'still unsaved'); assert.equal(writes(), w, 'nothing written');
+  assert.equal(byId('draft-banner').hidden, true);
+  // Discard: the offer goes and is not store.
+  await sleep(500); await raw([0x7e, 0x1d, 3]); V.ui.changed(); await V.pollOnce(); await settle();
+  assert.equal(byId('draft-banner').hidden, false);
+  byId('draft-drop').onclick();
+  assert.equal(byId('draft-banner').hidden, true); assert.equal(store.has('frost-live-draft'), false);
+  // Saving clears what was store.
+  await dirtyUp(); await V.pollOnce(); V.ui.edited(); await sleep(500); assert.ok(store.has('frost-live-draft'));
+  byId('save-preset').onclick(); await settle();
+  assert.equal(dirty(), false); assert.equal(store.has('frost-live-draft'), false, 'saved edits are not offered again');
+}
 console.log('app pedal fault checks passed');
 process.exit(0);

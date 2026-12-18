@@ -95,6 +95,7 @@
           </div>
           <div class="presetmeta">
             <span id="edit-state" class="presetstate sr-only" role="status" hidden></span>
+            <span id="draft-banner" class="comparebanner" role="status" hidden><b id="draft-title">Edits not saved</b><small id="draft-text"></small><button class="btn primary small" id="draft-restore" type="button">Restore edits</button><button class="btn ghost small" id="draft-drop" type="button">Discard</button></span>
             <span id="compare-banner" class="comparebanner" role="status" hidden><b>Playing the saved version</b><small>Your edits are kept. Press Compare to go back to them.</small></span>
             <span id="demo-badge" class="demobadge" hidden title="Nothing is sent to a pedal or stored: presets live in this page until you reload it.">Demo · simulated pedal</span>
           </div>
@@ -186,6 +187,7 @@
     <section id="view-looper" class="view" aria-labelledby="h-looper" hidden>
       <div class="heading"><div><div class="eyebrow">Live looping</div><h1 id="h-looper">Looper.</h1><p>Loop with the GP-5 as your audio interface: four tracks in sync, unlimited undo, and the footswitch controller in Loop mode.</p></div></div>
       <div class="lp" id="looper"></div>
+      <section class="panel pad" id="di-player" aria-label="DI riff player"></section>
     </section>
     <section id="view-metronome" class="view" aria-labelledby="h-metronome" hidden>
       <div class="heading"><div><div class="eyebrow">Tempo</div><h1 id="h-metronome">Drums.</h1><p>Drum patterns and a standalone click, outside the Looper: add a built-in pattern (or your own loop), set the tempo, tap it in, and hear every beat (beat 1 higher) with the drums in time, on the browser's output or the GP-5's USB output.</p></div></div>
@@ -208,6 +210,7 @@
         <section class="panel pad import-panel" id="amp-import" aria-labelledby="amp-import-title" hidden>
           <div class="panelhead flat"><h2 id="amp-import-title">Add a model</h2><button class="btn ghost small" id="amp-close" aria-label="Close model import">Close</button></div>
           <label class="drop" id="amp-drop"><input id="amp-file" type="file" accept=".nam,.fcm,.wav" multiple><span class="symbol" aria-hidden="true">⇧</span><b id="amp-dropname">Drop .nam or .fcm files</b><small>NAM A2 captures, or a ready-made Frost model · several captures are converted one by one · or click to choose</small></label>
+          <div class="blendrow tone3000row"><button class="btn ghost small" id="amp-tone3000" type="button">Find on TONE3000</button><span id="amp-tone3000-note" class="micro" role="status"></span></div>
           <p id="amp-info" class="hint" hidden></p>
           <div class="inputrow" id="amp-fields">
             <label><span class="inputlabel">Name</span><input id="amp-name" maxlength="15" placeholder="e.g. MY CRUNCH" autocomplete="off"></label>
@@ -263,6 +266,7 @@
         <section class="panel pad import-panel" id="cab-import" aria-labelledby="cab-import-title" hidden>
           <div class="panelhead flat"><h2 id="cab-import-title">Add a cabinet</h2><button class="btn ghost small" id="cab-close" aria-label="Close cabinet import">Close</button></div>
           <label class="drop" id="cab-drop"><input id="cab-file" type="file" accept=".nam,.fcm,.wav"><span class="symbol" aria-hidden="true">≋</span><b id="cab-dropname">Drop a .wav impulse response</b><small>Any sample rate, mono or stereo · or click to choose</small></label>
+          <div class="blendrow tone3000row"><button class="btn ghost small" id="cab-tone3000" type="button">Find on TONE3000</button><span id="cab-tone3000-note" class="micro" role="status"></span></div>
           <p id="cab-info" class="hint" hidden></p>
           <p id="cab-level" class="hint" role="status" hidden></p>
           <div class="trainbox" id="cab-blend">

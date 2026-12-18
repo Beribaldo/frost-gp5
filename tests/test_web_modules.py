@@ -125,6 +125,16 @@ class WebModuleTests(unittest.TestCase):
         subprocess.run(['node',str(ROOT/'tests/js/app_blend_level.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=120)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_tone3000(self):
+        """TONE3000 picker: PKCE, authorize address, file choice, token on every call, localhost-only relay"""
+        subprocess.run(['node',str(ROOT/'tests/js/tone3000.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_di_player(self):
+        """DI riff player: loop region, position, play/pause/stop, volume and output"""
+        subprocess.run(['node',str(ROOT/'tests/js/di_player.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_looper_engine(self):
         subprocess.run(['node',str(ROOT/'tests/js/looper.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
 
