@@ -623,10 +623,10 @@ export default {
     "The controller did not answer. Unplug it, plug it in again (switch on U) and try again.": "El controlador no respondió. Desconecta el cable, vuelve a conectarlo (llave en U) e inténtalo otra vez.",
     "The controller did not answer a read. Check its USB cable and that it is on U.": "El controlador no respondió a una lectura. Revisa el cable USB y que la llave esté en U.",
     "The controller did not confirm the write.": "El controlador no confirmó la grabación.",
-    "The controller did not keep the new setup. Read it again and retry.": "El controlador no guardó la configuración nueva. Léelo de nuevo e inténtalo otra vez.",
+    "The controller did not switch to Advanced Custom. Choose Write to controller to retry.": "El controlador no cambió a Advanced Custom. Elige Grabar en el controlador para volver a intentarlo.",
     "Demo: a simulated controller. Nothing is written to a real one.": "Demo: un controlador simulado. No se graba nada en uno real.",
     "Saved in the simulated controller.": "Grabado en el controlador simulado.",
-    "Saved in the controller. It keeps this setup on the GP-5 too.": "Grabado en el controlador. Mantiene esta configuración también conectado directo a la GP-5.",
+    "Write verified over USB.": "Grabación verificada por USB.",
     "Writing to the controller failed.": "La grabación en el controlador falló.",
     "Press": "Pisada",
     "Double press": "Pisada doble",
@@ -926,6 +926,7 @@ export default {
 
   patterns: {
     "Group {}": "Grupo {0}",
+    "Footswitch {} in group {} did not match after writing. Choose Write to controller to retry.": "La configuración del botón {0} del grupo {1} no coincidió después de grabar. Elige Grabar en el controlador para volver a intentarlo.",
     "Group {} · not written": "Grupo {0} · sin grabar",
     "Group {} · PC 0 on every footswitch": "Grupo {0} · PC 0 en todos los botones",
     "The setup of group {} is now in every group. Choose Write to controller to keep it.": "La configuración del grupo {0} ahora está en todos los grupos. Haz clic en Grabar en el controlador para guardarla.",
