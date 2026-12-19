@@ -66,6 +66,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_ENSEMBLE,  /* effects/ensemble: four-voice chorus (Airwindows ChorusEnsemble, modulation ring) */
        FROST_FLUTTER,   /* effects/flutter: tape wow and flutter (Airwindows Flutter2, modulation ring) */
        FROST_FORMANT,   /* effects/formant: vowel formant filter, momentary glide (its own overlay module since 2026-12-16) */
+       FROST_ANTDLY,    /* effects/antdly: ANT DELAY, a slapback in the delay ring's tail, beside SHIMMER (no workspace class of its own) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.
@@ -123,6 +124,19 @@ FROST_META_INLINE unsigned frost_type_is_delay(unsigned type)
 {return frost_type_workspace(type)==FROST_WORKSPACE_DELAY;}
 FROST_META_INLINE unsigned frost_type_is_reverb(unsigned type)
 {return frost_type_workspace(type)==FROST_WORKSPACE_REVERB;}
+/* ANT DELAY (effects/antdly) uses the delay ring's words FROST_ANTDLY_OFF.. (the tail), so it is not a
+ * delay-class type: it joins at most one delay-class block, and only one that leaves the tail unused (frost_antdly_step).
+ * Ring words each partner uses from the start (effects/antdly/antdly.c checks them against the partners'
+ * own constants); any other delay-class type uses the whole ring. */
+#define FROST_ANTDLY_OFF 18432u
+FROST_META_INLINE unsigned frost_antdly_partner_ok(unsigned type)
+{return type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_DUCKVERB || type==FROST_PITCHDLY;}
+/* Route admission, one type at a time inside the existing slot loops: start at 0, step every type, and
+ * frost_antdly_admits says whether the route may hold it: at most one ANT DELAY (a second adds 4), and the
+ * ring's owner, if any, a partner (bit 1 marks one that fills the tail; bit 0 is ANT DELAY). */
+FROST_META_INLINE unsigned frost_antdly_step(unsigned st,unsigned type)
+{if(type==FROST_ANTDLY)return st+((st&1u)?4u:1u);if(frost_type_is_delay(type) && !frost_antdly_partner_ok(type))st|=2u;return st;}
+#define frost_antdly_admits(st) ((st)<3u)
 /* Defaults are a preset contract, not the number of registered effect types. */
 static inline unsigned frost_default_type(unsigned slot)
 {

@@ -7,7 +7,7 @@
 // them up: no affiliation, and Frost's models are its own DSP (see NOTE). When unsure, an effect has none.
 // tests/js/effect_info.mjs checks that every effect in effects.json has an entry.
 
-import { controlNotes, tipFor } from './effect_controls.js?v=1.18.17';
+import { controlNotes, tipFor } from './effect_controls.js?v=1.18.18';
 
 export const NOTE = 'References are for comparison only. Product and company names are trademarks of their owners; Frost is not affiliated with or endorsed by them, and its models are its own DSP, not exact copies.';
 export const LIKE = 'Similar to / inspired by';
@@ -55,6 +55,7 @@ export const INFO = {
   60: ['A stereo delay whose echoes bounce between left and right; WIDTH sets the spread.', []],
   80: ['Two independent delays side by side, each with its own time and feedback; in stereo A plays left and B right.', ['Valeton GP-200 Dual Echo']],
   96: ['An echo whose repeats come back pitch-shifted (up to an octave up or down, or reversed), through a filter in the repeats.', ['Airwindows PitchDelay']],
+  109: ['A short slapback echo, the quick repeat of a 1950s tape machine; it shares the delay memory with SHIMMER and the reverbs that leave room, so it can follow them.', []],
   // REVERB
   19: ['A versatile reverb with four modes: ROOM, HALL, PLATE and a modulated MOD.', ['Boss RV-6']],
   20: ['A drippy surf spring reverb from a tube reverb tank; DWELL drives the tank.', ['Fender 6G15 reverb unit']],

@@ -543,6 +543,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | PING | **0 TIME** (20–400 ms); **1 F.BACK** (0–100); **2 E.LEVEL** (0–100); **3 WIDTH** (0–100); **4 TAIL** (OFF / ON) |
 | DUALECHO | **0 TIME A** (20–1000 ms); **1 TIME B** (20–1000 ms); **2 FBACK A** (0–100); **3 FBACK B** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
 | PITCHDLY | **0 TIME** (0–100); **1 REGEN** (0–100); **2 FREQ** (0–100); **3 RESO** (0–100); **4 PITCH** (0–100); **5 MIX** (0–100) |
+| ANTDLY | **0 TIME** (40–165 ms); **1 LEVEL** (0–100); **2 REPEAT** (0–100); **3 TONE** (0–100) |
 
 ### Reverb
 

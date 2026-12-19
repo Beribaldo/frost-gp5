@@ -570,6 +570,15 @@ FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float
 #else
 FROST_XCODE float frost_x_formant_sample(FrostEffectState *s,float x,const float *p){return frost_formant_sample(&s->formant,x,p);}
 #endif
+/* effects/antdly (ANT DELAY): its own overlay module, the same wrapper pattern; the ring is the delay workspace's tail. */
+FROST_XCODE void frost_x_antdly_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_antdly_reset(FrostEffectState *s){frost_antdly_reset(&s->antdly);}
+FROST_XCODE float frost_x_antdly_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_antdly_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->antdly,x,p,FROST_ANTDLY);}
+#else
+FROST_XCODE float frost_x_antdly_sample(FrostEffectState *s,float x,const float *p){return frost_antdly_sample(&s->antdly,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -870,6 +879,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_ENSEMBLE,"ENSEMBLE",0,FROST_LIB_ENSEMBLE,0,frost_x_ensemble,sizeof(FrostEnsemble),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_FLUTTER,"FLUTTER",0,FROST_LIB_FLUTTER,0,frost_x_flutter,sizeof(FrostFlutter),sizeof(FrostModulation)),
     FROST_LIB_ENTRY(FROST_FORMANT,"FORMANT",0,FROST_LIB_FORMANT,0,frost_x_formant,sizeof(FrostFormant),0),
+    FROST_LIB_ENTRY(FROST_ANTDLY,"ANTDLY",0,FROST_LIB_ANTDLY,0,frost_x_antdly,sizeof(FrostAntDelay),0),
 };
 #undef FROST_EFFECT_ENTRY
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)
@@ -901,6 +911,7 @@ FROST_COLD void frost_instance_init_workspace(FrostInstance *s,unsigned type,voi
     else if(d && (type==FROST_TAPE || type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_VERBITY2 || type==FROST_DUCKVERB || type==FROST_CLEARCOAT || type==FROST_DUALECHO || type==FROST_TAPESTOP || type==FROST_PITCHDLY)){s->state.tape.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* SHIMMER, FREEZE: ring at the same offset */
     else if(d && (type==FROST_TAPE || type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_VERBITY2 || type==FROST_DUCKVERB || type==FROST_CLEARCOAT || type==FROST_DUALECHO || type==FROST_TAPESTOP || type==FROST_HAVOC)){s->state.tape.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* SHIMMER, FREEZE: ring at the same offset */
     else if(d && type==FROST_PINGPONG){s->state.pingpong.ring=(FrostDelay *)workspace;d->reset(&s->state);}
+    else if(d && type==FROST_ANTDLY){s->state.antdly.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* no ring: dry (effects/antdly) */
     else if(d && (type==FROST_DM2)){s->state.dm2.ring=(FrostDelay *)workspace;d->reset(&s->state);}
     else if(d && (type==FROST_RV6 || type==FROST_SPRING)){s->state.reverb_model.ws=(FrostReverbWorkspace *)workspace;d->reset(&s->state);}
     else if(d && type==FROST_POG){s->state.octave.ring=(FrostModulation *)workspace;d->reset(&s->state);}

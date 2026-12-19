@@ -1526,7 +1526,13 @@ export default {
     "Use INTERVAL for harmonies or BEND with an expression pedal for whammy dives.": "Usa INTERVAL para armonías o BEND con un pedal de expresión para caídas tipo whammy.",
     "A thick, string-machine chorus: great on clean arpeggios.": "Un chorus grueso tipo máquina de cuerdas: ideal en arpegios limpios.",
     "Add a little to clean chords for a worn tape feel.": "Súmale un poco a acordes limpios para el aire de una cinta gastada.",
-    "Try MODE TOUCH to make the guitar talk as you pick.": "Prueba MODE en TOUCH para que la guitarra hable mientras tocas."
+    "Try MODE TOUCH to make the guitar talk as you pick.": "Prueba MODE en TOUCH para que la guitarra hable mientras tocas.",
+    "A short slapback echo, the quick repeat of a 1950s tape machine; it shares the delay memory with SHIMMER and the reverbs that leave room, so it can follow them.": "Un eco slapback corto, la repetición rápida de una grabadora de cinta de los 50; comparte la memoria de delay con SHIMMER y las reverbs que dejan lugar, así que puede ir después de ellas.",
+    "The slap time, 40 to 165 ms.": "El tiempo del slap, de 40 a 165 ms.",
+    "How loud the slap is; the guitar always passes at full level.": "Qué tan fuerte suena el slap; la guitarra siempre pasa a nivel completo.",
+    "0 is one slap; turn it up for a few fading repeats.": "En 0 es un solo golpe; súbelo para unas pocas repeticiones que se apagan.",
+    "Dark, tape-like repeats at 0, bright at 100.": "Repeticiones oscuras, como de cinta, en 0; brillantes en 100.",
+    "Put it after SHIMMER at about 110 ms for a slap in front of the shimmer.": "Ponlo después de SHIMMER, a unos 110 ms, para un slap delante del shimmer."
   },
 
   patterns: {

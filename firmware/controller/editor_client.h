@@ -126,7 +126,7 @@ static int editor_queue_enable(FrostEditor *e,unsigned slot,unsigned value)
 }
 static int editor_queue_route(FrostEditor *e,const uint8_t *types,const uint8_t *order,unsigned pre)
 {
-    unsigned i,irs=0,delays=0,mods=0,reverbs=0,mask=0;
+    unsigned i,irs=0,delays=0,mods=0,reverbs=0,ants=0,mask=0;
     if(!editor_editable(e) || pre>FROST_SLOT_COUNT)return 0;
     for(i=0;i<FROST_SLOT_COUNT;++i){
         if(!frost_control_find(types[i]) || order[i]>=FROST_SLOT_COUNT || (mask&(1u<<order[i])))return 0;
@@ -134,7 +134,9 @@ static int editor_queue_route(FrostEditor *e,const uint8_t *types,const uint8_t 
         if(frost_type_is_delay(types[i]) && ++delays>FROST_DELAY_WORKSPACES){e->error=3;return 0;}
         if(frost_type_is_modulation(types[i]) && ++mods>FROST_MOD_WORKSPACES){e->error=3;return 0;}
         if(frost_type_is_reverb(types[i]) && ++reverbs>FROST_REVERB_WORKSPACES){e->error=3;return 0;}
+        ants=frost_antdly_step(ants,types[i]);
     }
+    if(!frost_antdly_admits(ants)){e->error=3;return 0;}
     for(i=0;i<FROST_SLOT_COUNT;++i){
         e->route_types[i]=types[i];e->route_order[i]=order[i];
         e->basis_types[i]=e->types[i];e->basis_order[i]=e->order[i];
