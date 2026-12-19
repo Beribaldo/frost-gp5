@@ -1081,6 +1081,7 @@ async function pedalCurrent() { try { return (await live.live?.presetStatus())?.
 /** The pedal moved to another preset (footswitch) while the page still showed the old one: nothing here belongs to it any more. */
 function pedalSwitched(now) {
   const lost = state.dirty ? takeDraft() : null;
+  if (live.live) { live.live.cabSeen = {}; live.live.ctlSeen = undefined; }   // what was seen belonged to the old preset
   dropCompare(); state.dirty = false; state.fresh = false; clearPartial(); live.clearHistory?.(); renderDirty(); updateButtons();
   toast(`The pedal switched to ${now != null ? 'preset ' + pad2(now + 1) : 'another preset'}. Your edits to the previous preset are no longer shown here, and nothing was written.`, 'bad');
   if (lost) offerDraft(lost);
@@ -1091,8 +1092,8 @@ function pedalSwitched(now) {
 // tab is closed, the edits can be put back on that preset with one press; nothing is written until it is saved.
 function snapshotDraft() {
   const c = live.chainState; if (!c || state.current == null) return null;
-  const slots = c.types.map((type, s) => { const v = live.vals?.[s]; return { type, enabled: v?.enabled ?? !!c.enabled?.[s], values: v && v.type === type ? [...v.values] : [], cab: null }; });
-  return { index: state.current, at: Date.now(), order: [...c.order], slots, ctl: null };
+  const slots = c.types.map((type, s) => { const v = live.vals?.[s]; return { type, enabled: v?.enabled ?? !!c.enabled?.[s], values: v && v.type === type ? [...v.values] : [], cab: type === 3 ? live.live?.cabSeen?.[s] ?? null : null }; });
+  return { index: state.current, at: Date.now(), order: [...c.order], slots, ctl: live.live?.ctlSeen ?? null };
 }
 function keepDraft() {
   clearTimeout(draftTimer);

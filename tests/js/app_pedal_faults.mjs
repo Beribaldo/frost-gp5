@@ -239,5 +239,26 @@ console.log('### 6. edits lost to a preset change on the pedal can be put back')
   byId('save-preset').onclick(); await settle();
   assert.equal(dirty(), false); assert.equal(store.has('frost-live-draft'), false, 'saved edits are not offered again');
 }
+console.log('### 7. a restored draft brings back the cabinet and the CTL group');
+{
+  await dirtyUp();
+  const c = await V.live.chain(); let s = c.types.indexOf(3);
+  if (s < 0) { s = c.types.indexOf(255); assert.ok(s >= 0); assert.equal(await V.live.setType(s, 3), true); V.ui.edited(); }
+  const cab = ((await V.live.cab(s)).number + 5) % 40 || 7;
+  await V.act(() => V.live.setCab(s, cab), 'cabinet');
+  const mask = ((await V.live.ctl()) ^ 0b101) & 0x1ff;
+  await V.act(() => V.live.setCtl(mask), 'CTL'); V.ui.edited();
+  const edited = await chainKey(); await V.pollOnce(); V.ui.edited(); await sleep(500);
+  const kept = JSON.parse(store.get('frost-live-draft'));
+  assert.equal(kept.slots[s].cab, cab, 'the draft keeps the cabinet'); assert.equal(kept.ctl, mask, 'and the CTL group');
+  const w = writes();
+  await raw([0x7e, 0x1d, 3]); V.ui.changed(); await V.pollOnce(); await settle();   // the footswitch moves to preset 04
+  assert.equal(byId('draft-banner').hidden, false);
+  await byId('draft-restore').onclick(); await settle();
+  assert.equal(await chainKey(), edited, 'the chain is back');
+  assert.equal((await raw([0x7e, 0x19, s]))[4], cab, 'the cabinet is back');
+  const m = await raw([0x7e, 0x23]); assert.equal(m[3] | (m[4] << 8), mask, 'the CTL group is back');
+  assert.equal(dirty(), true); assert.equal(writes(), w, 'nothing written');
+}
 console.log('app pedal fault checks passed');
 process.exit(0);

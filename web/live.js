@@ -58,9 +58,9 @@ export class LiveChain {
   async setParam(s, p, v) { const r = await this.ask([0x7e, 0x15, s, p, v & 255, (v >> 8) & 255]); return !!(r && r[2]); }
   /** The preset's CTL group (the blocks the footswitch switches together in FOOTSWITCH CTL), a mask of slots: 7E 23 ->
    *  7E 23 1 lo hi. null when the firmware does not answer it (CTL from the website needs a Frost firmware with 7E 23). */
-  async ctl() { const r = await this.ask([0x7e, 0x23]); return r && r.length >= 5 && r[1] === 0x23 && r[2] === 1 ? r[3] | (r[4] << 8) : null; }
+  async ctl() { const r = await this.ask([0x7e, 0x23]); const m = r && r.length >= 5 && r[1] === 0x23 && r[2] === 1 ? r[3] | (r[4] << 8) : null; if (m != null) this.ctlSeen = m; return m; }
   /** Put slot `s` in the CTL group or take it out (7E 23 lo hi, the whole mask -> 7E 23 ok), as the block's CTL row on the pedal. */
-  async setCtl(mask) { const r = await this.ask([0x7e, 0x23, mask & 255, (mask >> 8) & 255]); return !!(r && r[1] === 0x23 && r[2] === 1); }
+  async setCtl(mask) { const r = await this.ask([0x7e, 0x23, mask & 255, (mask >> 8) & 255]); const ok = !!(r && r[1] === 0x23 && r[2] === 1); if (ok) this.ctlSeen = mask; return ok; }
   async setEnabled(s, on) { const r = await this.ask([0x7e, 0x16, s, on ? 1 : 0]); return !!(r && r[2]); }
   /** Replace block `s`. A queued route can still report ready before the DSP starts rebuilding it.
    *  Wait until editing resumes, then verify the resulting type (an accepted queue can still hit a DSP limit).
@@ -71,7 +71,7 @@ export class LiveChain {
    *  On false, `why` says the cause (typeRefusalText): busy, limit (DSP LIMIT), memory (CHAIN TOO BIG), link (the
    *  replies kept going missing) or other (the block holds something else: another controller changed it). */
   async setType(s, type, { timeout = 6000, delay = ms => new Promise(r => setTimeout(r, ms)), lostMax = 4 } = {}) {
-    this.why = null;
+    this.why = null; if (this.cabSeen) delete this.cabSeen[s];
     let until = Date.now() + timeout, lost = 0, sends = 0, accepted = false, busy = false;
     const read = async () => {   // the chain, or null when its reply went missing (that time is given back)
       const t = Date.now(), c = await this.chain();
@@ -129,6 +129,7 @@ export class LiveChain {
   }
   async loadPreset(index, { timeout = 15000, delay = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
     if (!Number.isInteger(index) || index < 0 || index >= 60) throw new Error('Preset must be 1–60.');
+    this.cabSeen = {}; this.ctlSeen = undefined;   // the preset brings its own cabinets and CTL group
     if (!await this.presetStatus()) throw new Error('Patch loading needs Frost 0.1.0-beta.2 or newer.');
     // A recall is sent once. Poll completion; never repeat a timed-out load.
     const r = await this.ask([0x7e, 0x1d, index]);
@@ -151,9 +152,10 @@ export class LiveChain {
   async cab(s) {
     const r=await this.ask([0x7e,0x19,s]);
     if(!r || r.length!==25 || !r[2])return null;
+    (this.cabSeen ??= {})[s]=r[4];   // the last cabinet seen per slot, kept for the unsaved-edits draft
     return {number:r[4],busy:!!r[5],error:!!r[6],exists:!!r[7],override:!!r[24],name:new TextDecoder().decode(r.slice(8,24)).replace(/\0.*$/s,'')};
   }
-  async setCab(s,cab) { if(!Number.isInteger(cab) || cab<0 || cab>63)return false;const r=await this.ask([0x7e,0x1a,s,cab]);return !!(r && r[2]); }
+  async setCab(s,cab) { if(!Number.isInteger(cab) || cab<0 || cab>63)return false;const r=await this.ask([0x7e,0x1a,s,cab]);const ok=!!(r && r[2]);if(ok)(this.cabSeen ??= {})[s]=cab;return ok; }
   async hasCabControl() { const r=await this.ask([0x7e,0x19,255]);return !!(r && r.length===3 && r[0]===0x7e && r[1]===0x19); }
 }
 
