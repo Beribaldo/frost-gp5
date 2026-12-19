@@ -21,6 +21,8 @@ def reference(x,p):
     for xi in x:
         v=xi+fb*fbk
         if abs(fb)>1:v/=abs(fb)
+        if fbk>0 and abs(v)>.5:
+            u=min(3.0,2*(abs(v)-.5));v=math.copysign(.5+.5*u*(27+u*u)/(27+9*u*u),v)   # the knee (nasty.c na_knee)
         d[i]=store(v);i+=1;o+=speed
         if tr and o>i:sw=1.0;tr=False
         if i>=w:i-=w
