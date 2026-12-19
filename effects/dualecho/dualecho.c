@@ -57,7 +57,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(dualecho) void frost_dualecho_block(void *sta
     const unsigned hq=p[7]>0.5f,stereo=frost_side_on();   /* QUALITY: 0 STD, 1 HQ */
     const float mix=p[5]*0.01f,rate=hq?22.05f:11.025f;
     (void)p_start;
-    if(hq!=s->hq){frost_dualecho_reset(s);s->hq=hq;}     /* QUALITY changed: empty lines */
+    if(hq!=s->hq){FROST_FAR(frost_dualecho_reset)(s);s->hq=hq;}     /* QUALITY changed: empty lines */
     /* The ring holds another effect's words after a reset: clear it first, dry meanwhile. */
     if(s->clear<DE_CLEAR){
         uint32_t *w=(uint32_t *)(void *)m->line.pcm;unsigned len=DE_CLEAR-s->clear,b,end;
