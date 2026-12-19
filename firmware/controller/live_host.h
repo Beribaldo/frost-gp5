@@ -68,7 +68,7 @@ static unsigned live_host(const uint8_t *q,unsigned n,uint8_t *pl,unsigned max)
         if((type<FROST_EFFECTS || type==FROST_EMPTY) && editor_editable(&editor)){
             uint8_t types[FROST_SLOT_COUNT],order[FROST_SLOT_COUNT];
             for(i=0;i<FROST_SLOT_COUNT;++i){types[i]=editor.types[i];order[i]=editor.order[i];}
-            types[slot]=(uint8_t)type;ok=(unsigned)editor_queue_route(&editor,types,order,editor.pre);if(ok){changed=1;++generation;}
+            types[slot]=(uint8_t)type;ok=(unsigned)editor_queue_route(&editor,types,order,editor.pre);if(ok){changed=1;++generation;if(editor.types[slot]!=type)arm_new_effect(slot,type);}
         }
     }else return 0;
     pl[2]=(uint8_t)ok;return 3;

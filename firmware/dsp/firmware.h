@@ -287,18 +287,12 @@ typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_M
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
-    uint32_t bass_input;                    /* frost_bass_input (AUDIO -> INSTRUMENT), here so LARGE and VARS do not grow (was unused) */
-    uint32_t unused[1];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
+    uint32_t unused[2];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
                                               * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module) */
 } FrostOvlPlanCache;
 /* The size is pinned: preset_transfer (0x1001C7E0) and frost_ovl_pool2 (0x1001CBE0) follow this object in LARGE. */
 typedef char FrostOvlPlanCacheSize[(sizeof(FrostOvlPlanCache)==1252u)?1:-1];
 extern FrostOvlPlanCache frost_ovl_plan_cache;
-#if defined(__arm__) && defined(GP5_FIRMWARE)
-/* Every new LARGE object moves pinned addresses (tools/prepare_gp5.py): the INSTRUMENT choice takes a spare word
- * of the plan cache, zeroed with LARGE at start-up (0 = GTR). effects/common/frost_bass.h reads it by this name. */
-#define frost_bass_input (*(volatile uint32_t *)&frost_ovl_plan_cache.bass_input)
-#endif
 void frost_ovl_plan_load(const void *chain);
 void frost_ovl_plan_init(void);
 void frost_ovl_plan_copy_start(void);
@@ -508,9 +502,6 @@ FROST_NOINLINE float frost_expr_volume_gain(void)
     v->ramp=r;return r*r;
 }
 static int32_t frost_global_gain_ddb;static uint32_t frost_global_mode;
-#ifndef frost_bass_input
-extern volatile unsigned frost_bass_input;   /* bit FROST_GLOBAL_BASS: every INSTR plays BASS (effects/common/frost_bass.h) */
-#endif
 static float frost_bypass_mix;
 /* Continue the chain/IR transport while crossfading to dry. Tuner and numeric
  * safety mutes take priority. No effect targets or histories are replaced. */
@@ -585,7 +576,7 @@ FROST_COLD static void fw_init(void)
 {
     frost_bypass_mix=0.0f;frost_global_eq_init();
     frost_expr_volume.target=frost_expr_volume.last=frost_expr_volume.ramp=1.0f;frost_expr_volume.step=0.0f;frost_expr_volume.blocks=FROST_EXPR_RAMP_MAX;
-    frost_in_gain=frost_in_gain_target=1.0f;frost_global_gain_ddb=0;frost_global_mode=0;frost_bass_input=0;frost_stereo_output=0;
+    frost_in_gain=frost_in_gain_target=1.0f;frost_global_gain_ddb=0;frost_global_mode=0;frost_stereo_output=0;
 #ifdef FROST_CONTROLLER_DELAY
     FROST_TUNER_ACTIVE=0;
 #else
@@ -1047,14 +1038,14 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
             else if((int32_t)v[3]<FROST_GLOBAL_GAIN_MIN || (int32_t)v[3]>FROST_GLOBAL_GAIN_MAX || v[4]>1 || v[5]>FROST_GLOBAL_FLAGS)status=FROST_SLOT_BAD_VALUE;
             else if(v[4]!=frost_ir_bypass && !frost_chain_request_ir_bypass(&frost_chain,v[4]))status=FROST_SLOT_BUSY;
             else {
-                frost_global_gain_ddb=(int32_t)v[3];frost_global_mode=v[5]&~FROST_GLOBAL_BASS;frost_bass_input=(v[5]&FROST_GLOBAL_BASS)!=0u;   /* the mode keeps the output bits only (media_audio.h reads mode>>2) */
+                frost_global_gain_ddb=(int32_t)v[3];frost_global_mode=v[5];
                 frost_stereo_output=(v[5]&1u) && !(v[5]&FROST_GLOBAL_BALANCED);   /* STEREO enables side signals; BALANCED runs mono */
                 frost_in_gain_target=frost_db_to_gain((float)frost_global_gain_ddb*0.1f);status=FROST_SLOT_APPLIED;
             }
         }
         for(i=0;i<FROST_GLOBAL_REPLY_BYTES;++i)reply[i]=0;
         reply[0]=0x4a;reply[1]=0x7f;reply[2]=FROST_GLOBAL_REPLY_BYTES;
-        {uint32_t r[7]={1,v[1],status,(uint32_t)frost_global_gain_ddb,frost_ir_bypass_pending<2u?frost_ir_bypass_pending:frost_ir_bypass,frost_global_mode|(frost_bass_input?FROST_GLOBAL_BASS:0u),frost_ir_bypass_pending<2u};
+        {uint32_t r[7]={1,v[1],status,(uint32_t)frost_global_gain_ddb,frost_ir_bypass_pending<2u?frost_ir_bypass_pending:frost_ir_bypass,frost_global_mode,frost_ir_bypass_pending<2u};
          for(i=0;i<7;++i)for(b=0;b<4;++b)reply[4+4*i+b]=(uint8_t)(r[i]>>(8*b));}
         gp5_reply(reply,sizeof(reply));return 1;
     }

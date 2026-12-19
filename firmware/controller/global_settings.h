@@ -50,7 +50,7 @@ typedef struct {
     unsigned chain_size;             /* DISPLAY -> SIGNAL CHAIN: 0 small, 1 medium (default, the 2x3 grid), 2 large */
     unsigned list_mode;              /* DISPLAY -> LIST: LIST_PRESETS (default) or LIST_SETLIST, the screen before block 1 */
     unsigned ab_preset;              /* FOOTSWITCH = A/B: the other preset of the pair, as last written, 255 = none */
-    unsigned bass_input;             /* AUDIO -> INSTRUMENT: 0 GTR (default, each model's INSTR as set), 1 BASS (every INSTR plays BASS) */
+    unsigned bass_input;             /* AUDIO -> INSTRUMENT: the INSTR a newly added effect starts with, 0 GTR (default), 1 BASS (slot_editor.h arm_new_effect) */
 } FrostGlobals;
 /* DISPLAY -> LED ON / LED OFF choices (slot_editor.h led_colour). EFFECT follows the selected effect's category colour. */
 enum { FROST_LED_ON_MINT, FROST_LED_ON_GREEN, FROST_LED_ON_BLUE, FROST_LED_ON_ICE, FROST_LED_ON_PURPLE, FROST_LED_ON_PINK, FROST_LED_ON_RED, FROST_LED_ON_ORANGE, FROST_LED_ON_YELLOW, FROST_LED_ON_WHITE, FROST_LED_ON_EFFECT, FROST_LED_ON_CHOICES };
@@ -64,7 +64,7 @@ static unsigned midi_tap_tempo=255u,midi_tap_note=255u,midi_tap_target=255u;
 static unsigned tap_tempo_on(void){return midi_tap_tempo<=1u?midi_tap_tempo:globals.tap_tempo;}
 static unsigned tap_note_now(void){return midi_tap_note<=2u?midi_tap_note:globals.tap_note;}
 static unsigned tap_target_now(void){return midi_tap_target<=1u?midi_tap_target:globals.tap_target;}
-static unsigned global_output_flags(void){return (globals.out_mode==2u?FROST_GLOBAL_BALANCED:(globals.out_mode&1u)) | (globals.usb_rec?FROST_GLOBAL_USB_DRY:0u) | (globals.bass_input?FROST_GLOBAL_BASS:0u) | (midi_bypass?FROST_GLOBAL_BYPASS:0u);}
+static unsigned global_output_flags(void){return (globals.out_mode==2u?FROST_GLOBAL_BALANCED:(globals.out_mode&1u)) | (globals.usb_rec?FROST_GLOBAL_USB_DRY:0u) | (midi_bypass?FROST_GLOBAL_BYPASS:0u);}
 void gp5_backlight_duty(unsigned percent);
 static void globals_defaults(FrostGlobals *g)
 {g->eq_db[0]=g->eq_db[1]=g->eq_db[2]=0;g->in_gain_db=0;g->out_level=100;g->out_mode=0;g->cab_override=0;g->brightness=100;g->home=HOME_CHAIN;g->usb_rec=0;g->last_preset=255;g->tuner_ref=440;g->foot_hold=0;g->factory_state=0;g->tap_note=0;g->tempo_light=1;g->tap_tempo=0;g->tap_target=0;g->footswitch_ctl=0;g->direct_monitor=1;g->bluetooth=1;g->led_on=FROST_LED_ON_EFFECT;g->led_off=FROST_LED_OFF_DARK;g->chain_size=1u;g->list_mode=LIST_PRESETS;g->ab_preset=255;g->bass_input=0;}

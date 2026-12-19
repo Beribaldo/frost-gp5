@@ -40,7 +40,7 @@ export function openInputPanel(hooks) {
       <div class="inputseg" role="radiogroup" aria-label="Instrument">
         <button type="button" role="radio" data-v="gtr">GTR</button><button type="button" role="radio" data-v="bass">BASS</button>
       </div>
-      <p class="hint">GTR plays each amp and drive with its own INSTR setting. BASS plays every one of them as BASS, for a bass guitar, without changing your presets. Same as GLOBAL SETTINGS → AUDIO → INSTRUMENT on the pedal.</p>
+      <p class="hint">With BASS, every amp and drive you add from now on starts with INSTR at BASS. GTR is the default. Effects already in your chain and presets keep their own INSTR. Same as GLOBAL SETTINGS → AUDIO → INSTRUMENT on the pedal.</p>
       <p class="micro" data-role="state" role="status"></p>
       <div class="diagrow"><button class="btn ghost" value="close">Close</button></div>
     </form>`;

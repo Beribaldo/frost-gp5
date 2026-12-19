@@ -264,8 +264,8 @@ static void fsw_service(uint32_t now)
 /* The website's colour picker, also on channel 16: CC 40 = LED ON colour (0..10), CC 41 = LED OFF colour (0..4), in the
  * order of GLOBAL SETTINGS -> DISPLAY. The footswitch shows it at once; the global settings are saved 1.5 s after the
  * last change, so trying colours does not write the storage at every click. CC 45 = GLOBAL SETTINGS -> AUDIO ->
- * INSTRUMENT (0..63 GTR, 64..127 BASS), from the website's INPUT panel: it reaches the DSP with the output flags at once
- * (global_settings.h) and is saved the same way. */
+ * INSTRUMENT (0..63 GTR, 64..127 BASS), from the website's INPUT panel: the INSTR the next added effects start with
+ * (slot_editor.h arm_new_effect), saved the same way. */
 #define FROST_LED_SAVE_MS 1500u
 static void led_service(uint32_t now)
 {

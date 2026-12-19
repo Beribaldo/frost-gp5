@@ -1125,7 +1125,7 @@ export default {
     // Input panel (input_panel.js)
     "Input: instrument GTR or BASS": "Entrada: instrumento GTR ou BASS",
     "Instrument": "Instrumento",
-    "GTR plays each amp and drive with its own INSTR setting. BASS plays every one of them as BASS, for a bass guitar, without changing your presets. Same as GLOBAL SETTINGS → AUDIO → INSTRUMENT on the pedal.": "GTR toca cada amp e drive com o seu próprio ajuste INSTR. BASS toca todos como BASS, para um baixo, sem mudar os seus presets. É o mesmo que GLOBAL SETTINGS → AUDIO → INSTRUMENT no pedal.",
+    "With BASS, every amp and drive you add from now on starts with INSTR at BASS. GTR is the default. Effects already in your chain and presets keep their own INSTR. Same as GLOBAL SETTINGS → AUDIO → INSTRUMENT on the pedal.": "Com BASS, cada amp e drive que você adicionar a partir de agora começa com INSTR em BASS. GTR é o padrão. Os efeitos que já estão na sua cadeia e nos seus presets mantêm o próprio INSTR. É o mesmo que GLOBAL SETTINGS → AUDIO → INSTRUMENT no pedal.",
     "Setting it on the pedal…": "Ajustando no pedal…",
     "Saved on the pedal.": "Salvo no pedal.",
     "This pedal's firmware has no INSTRUMENT setting yet. It comes with the next Frost build.": "O firmware deste pedal ainda não tem o ajuste INSTRUMENT. Ele vem na próxima versão do Frost.",

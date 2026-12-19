@@ -467,8 +467,8 @@ Controller page uses them for its colour picker.
 ### Instrument (GTR / BASS)
 
 Also on channel 16, **CC 45 = GLOBAL SETTINGS → AUDIO → INSTRUMENT**: **0–63** GTR
-(each guitar model plays its own INSTR) and **64–127** BASS (every INSTR plays as
-BASS; the presets keep their own values). It takes effect at once and is saved with
+and **64–127** BASS, the INSTR that an effect starts with when it is added to a block.
+Effects already in the chain or in presets keep their own INSTR. It is saved with
 the global settings 1.5 s after the last change. The website sets it from the
 INPUT end of the signal chain.
 

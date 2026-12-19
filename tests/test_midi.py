@@ -187,16 +187,16 @@ class MidiTests(live_tests.LiveHostTests):
         c.ge_reboot();self.settle()
         self.assertEqual((c.ge_led_choice(0),c.ge_led_choice(1)),(2,3))                # saved with the global settings
     def test_instrument_from_the_website(self):
-        """CC 45 on channel 16 (the website's INPUT panel): GLOBAL SETTINGS > AUDIO > INSTRUMENT, at once on the DSP, saved 1.5 s later."""
+        """CC 45 on channel 16 (the website's INPUT panel): GLOBAL SETTINGS > AUDIO > INSTRUMENT (the INSTR new effects start with), saved 1.5 s later."""
         c=self.c;c.ge_bass_input_label.restype=ct.c_char_p
         self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label()),(0,b'GTR'))
         c.ge_midi(11,0xbf,45,127);self.settle()
-        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label(),c.ge_dsp_bass_input()),(1,b'BASS',1))
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label()),(1,b'BASS'))
         c.ge_midi(11,0xbf,45,64);self.assertEqual(c.ge_bass_input(),1)                 # 64..127: BASS
         self.settle(100);c.ge_reboot();self.settle()
-        self.assertEqual((c.ge_bass_input(),c.ge_dsp_bass_input()),(1,1))                # saved with the global settings
+        self.assertEqual(c.ge_bass_input(),1)                                           # saved with the global settings
         c.ge_midi(11,0xbf,45,0);self.settle(100);c.ge_reboot();self.settle()
-        self.assertEqual((c.ge_bass_input(),c.ge_dsp_bass_input()),(0,0))                # back to GTR, saved
+        self.assertEqual(c.ge_bass_input(),0)                                           # back to GTR, saved
         c.ge_midi(11,0xb0,45,127);self.settle();self.assertEqual(c.ge_bass_input(),0)     # channel 1 CC 45 is not this
     def test_led_colour_waiting_to_be_saved_survives_a_dsp_reconnect(self):
         """A DSP reconnect (fw_dsp_ready -> midi_init) within the 1.5 s save delay used to drop the pending save."""

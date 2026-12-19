@@ -11,13 +11,7 @@
  * Three floats of state (lp, sub, aux), zero when settled. Each model keeps them where its own reset clears
  * them: free slots of a shared z[] array, or a FrostBassSplit inside a struct whose reset zeroes it all. */
 typedef struct { float lp,sub,aux; } FrostBassSplit;
-/* GLOBAL SETTINGS > AUDIO > INSTRUMENT BASS (bit FROST_GLOBAL_BASS, firmware/protocol/global_wire.h): every
- * model plays its BASS voicing whatever its own INSTR says; 0 (the default) leaves INSTR alone. Read where
- * INSTR is read, so GTR with the setting off stays the model's original output bit for bit. */
-#ifndef frost_bass_input
-extern volatile unsigned frost_bass_input;
-#endif
-static inline __attribute__((always_inline)) unsigned frost_bass_on(float v){return v>0.5f || frost_bass_input;}
+static inline __attribute__((always_inline)) unsigned frost_bass_on(float v){return v>0.5f;}
 /* BASS split of one sample: lp follows x through a one-pole of coefficient g; returns the highs
  * (x - lp). lp + highs = x exactly, so a model run on the highs alone, added back to lp, leaves
  * the lows clean and in phase with the dry signal. */

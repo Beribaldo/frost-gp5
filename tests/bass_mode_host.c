@@ -22,8 +22,6 @@ API int bm_has_block(unsigned type){return bm_block(type)!=0;}
 /* The engine's ENGAGE input (current[FROST_PARAMETERS]): 0 unless a test sets it (VB2 ramps its depth only while engaged). */
 static float bm_engage;
 API void bm_set_engage(float v){bm_engage=v;}
-/* GLOBAL SETTINGS > AUDIO > INSTRUMENT: 1 plays every INSTR as BASS whatever its own value. */
-API void bm_set_bass_input(unsigned v){frost_bass_input=v;}
 API int bm_render(unsigned type,const float *p,unsigned np,const float *x,float *y,unsigned n,unsigned chunk)
 {
     const FrostEffect *d=frost_effect_find(type);FrostBlockFn blk=bm_block(type);unsigned i;

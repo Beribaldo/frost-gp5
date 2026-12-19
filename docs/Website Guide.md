@@ -228,10 +228,10 @@ Choose **Add a cabinet…** in the CAB dropdown to import one for this block.
 ### Input: guitar or bass
 
 Click **Input** at the start of the signal chain (Frost skin, wider screens) to
-see and change GLOBAL SETTINGS → AUDIO → INSTRUMENT: **GTR** plays each amp and
-drive with its own INSTR setting, **BASS** plays every one of them as BASS for a
-bass guitar, without changing your presets. The change takes effect at once and
-the pedal saves it with its global settings. It needs a Frost firmware that has
+see and change GLOBAL SETTINGS → AUDIO → INSTRUMENT: with **BASS**, every amp
+and drive that you add from then on starts with INSTR at BASS; **GTR** is the
+default. Effects already in the chain and in your presets keep their own INSTR.
+The pedal saves it with its global settings. It needs a Frost firmware that has
 INSTRUMENT; with an older one the panel says so and keeps the choice off.
 
 ### Save your live sound

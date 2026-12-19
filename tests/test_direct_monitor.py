@@ -48,16 +48,17 @@ class DirectMonitorTests(settings.GlobalSettingsTests):
         c.ge_press();c.ge_turn(1);c.ge_press();c.ge_turn(1);c.ge_press()
         self.assertEqual((c.ge_monitor_saved(),c.ge_monitor_now()),(1,1))
 
-    def test_instrument_bass_reaches_the_dsp_and_is_saved(self):
-        """AUDIO -> INSTRUMENT BASS: bit 4 of the output flags; the DSP keeps it apart from its output mode (BALANCED
-        and USB DRY read frost_global_mode), the record keeps it in byte 31, RESET SETTINGS puts GTR back."""
+    def test_instrument_is_saved_and_stays_off_the_dsp(self):
+        """AUDIO -> INSTRUMENT: GTR by default, kept in byte 31 of the record, RESET SETTINGS puts GTR back. It only
+        sets the INSTR a newly added effect starts with (test_live_host), so it sends nothing to the DSP."""
         c=self.lib;c.ge_bass_input_label.restype=ct.c_char_p
-        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label(),c.ge_dsp_bass_input()),(0,b'GTR',0))
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label()),(0,b'GTR'))
+        flags=c.ge_dsp_global_flags()
         self.open_settings();self.set_value(nav.INSTRUMENT,1);self.leave();self.blocks(8);self.settle();self.blocks(8)
-        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label(),c.ge_dsp_bass_input(),c.ge_dsp_global_flags()&16),(1,b'BASS',1,0))
-        c.ge_reboot();self.settle();self.blocks(8);self.settle();self.assertEqual((c.ge_bass_input(),c.ge_dsp_bass_input()),(1,1))
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label(),c.ge_dsp_global_flags()),(1,b'BASS',flags))
+        c.ge_reboot();self.settle();self.blocks(8);self.settle();self.assertEqual(c.ge_bass_input(),1)
         self.open_settings();self.set_value(nav.INSTRUMENT,1);self.leave();self.blocks(8);self.settle();self.blocks(8)
-        self.assertEqual((c.ge_bass_input(),c.ge_dsp_bass_input()),(0,0))
+        self.assertEqual(c.ge_bass_input(),0)
         self.open_settings();self.set_value(nav.INSTRUMENT,1);self.leave()
         self.open_settings();self.go_row(nav.RESET);c.ge_press();c.ge_turn(1);c.ge_press()
         self.assertEqual(c.ge_bass_input(),0)

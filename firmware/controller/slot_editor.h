@@ -1258,6 +1258,12 @@ unsigned fw_editor_request(uint8_t *p)
 }
 unsigned fw_bank_read(const uint8_t *request,unsigned bytes,uint8_t *reply)
 {return bank_read_command(request,bytes,reply);}
+/* GLOBAL SETTINGS > AUDIO > INSTRUMENT: the INSTR a newly added effect starts with. Picking an effect for a
+ * block (here or from the website, 7E 17) arms new_effect; once the pedal's chain shows that effect there, INSTR
+ * (a guitar model's trailing switch, engine/library.h) is set to BASS when INSTRUMENT is BASS. Effects already in
+ * the chain or in presets keep their own INSTR. */
+static unsigned new_effect_slot,new_effect_type;
+static void arm_new_effect(unsigned slot,unsigned type){new_effect_slot=globals.bass_input && type<FROST_EFFECTS?slot+1u:0u;new_effect_type=type;}
 #include "live_host.h"
 unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsigned max)
 {
@@ -1353,6 +1359,23 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
 }
 /* The JOIN picked on the pedal (join_slot = slot + 1): once the route is in, DRY and WET go from their 50 / 50 to 100.
  * Anything else in that block by then (a refused route, another preset) drops it, untouched. */
+static unsigned instr_index(unsigned type)
+{
+    const FrostControlEffect *e=frost_control_find(type);unsigned p;
+    if(!e)return FROST_PARAMETERS;
+    for(p=0;p<e->count;++p){const char *s=e->p[p].name;if(s[0]=='I' && s[1]=='N' && s[2]=='S' && s[3]=='T' && s[4]=='R' && !s[5])return p;}
+    return FROST_PARAMETERS;
+}
+static void instrument_default(void)
+{
+    unsigned s=new_effect_slot-1u,p;
+    if(!new_effect_slot)return;
+    if(!editor_editable(&editor))return;   /* also while the route is on its way: the chain read after it settles */
+    if(editor.types[s]!=new_effect_type){new_effect_slot=0;return;}   /* the route was refused or replaced */
+    if((p=instr_index(new_effect_type))<FROST_PARAMETERS &&
+       editor_integer(&editor,s,p)!=1 && !editor_queue_parameter(&editor,s,p,1))return;   /* refused now: try at the next reply */
+    new_effect_slot=0;
+}
 static unsigned join_slot;
 static void join_levels(void)
 {
@@ -1388,7 +1411,7 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
     if(quick && !preset_client.quick){unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ir_file_client.held_cab[i]=64;ir_file_client.next_check=0;}
     if(had_snapshot && editor.ready && (view==PARAMETERS || view==VALUE) && old_type!=editor.types[selected]){view=PARAMETERS;parameter=0;param_head=0;}
     if(had_snapshot && editor.ready && editor.revision!=old_revision)changed=1;
-    join_levels();
+    join_levels();instrument_default();
     ++generation;return result;
 }
 static void settings_leave(void);static void settings_up(void);
@@ -1672,6 +1695,7 @@ void fw_para_push(void)
                 types[selected]=(uint8_t)picker_type(pick_category,pick_model);
                 if(editor_queue_route(&editor,types,order,editor.pre)){
                     changed=1;
+                    arm_new_effect(selected,types[selected]);
                     /* a RAINSEL after an open SPLIT joins the two paths: DRY and WET start at 100, so both keep SPLIT's levels */
                     join_slot=types[selected]==FROST_RAINSEL && chain_split_open(types,order,FROST_SLOT_COUNT,selected)?selected+1u:0u;
                 }
