@@ -118,6 +118,7 @@ static FrostBlockFn blk_entry(unsigned type)
     case FROST_AUTOWAH:return frost_autowah_block;case FROST_FOXX:return frost_foxx_block;
     case FROST_ROTARY:return frost_rotary_block;case FROST_RINGMOD:return frost_ringmod_block;
     case FROST_HARMTREM:return frost_harmtrem_block;case FROST_SWELL:return frost_swell_block;
+    case FROST_SD1:return frost_sd1_block;case FROST_CALI_EQ:return frost_cali_eq_block;
     default:return 0;
     }
 }
@@ -159,7 +160,7 @@ static int blk_has_ref(unsigned type)
 {
     switch(type){
     case FROST_PHASE90:case FROST_TR2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_NS1X:case FROST_MULTIBAND:
-    case FROST_AUTOWAH:case FROST_FOXX:case FROST_ROTARY:case FROST_RINGMOD:case FROST_HARMTREM:case FROST_SWELL:return 1;
+    case FROST_AUTOWAH:case FROST_FOXX:case FROST_ROTARY:case FROST_RINGMOD:case FROST_HARMTREM:case FROST_SWELL:case FROST_SD1:case FROST_CALI_EQ:return 1;
     default:return 0;
     }
 }
@@ -172,7 +173,8 @@ static float blk_ref(unsigned type,FrostEffectState *s,float x,const float *p)
     case FROST_NS1X:return ref_ns1x_sample((FrostNS1X *)s,x,p);case FROST_MULTIBAND:return ref_multiband_sample((FrostMultiband *)s,x,p);
     case FROST_AUTOWAH:return ref_autowah_sample((FrostAutowah *)s,x,p);case FROST_FOXX:return ref_foxx_sample((FrostFoxx *)s,x,p);
     case FROST_ROTARY:return ref_rotary_sample((FrostRotary *)s,x,p);case FROST_RINGMOD:return ref_ringmod_sample((FrostRingMod *)s,x,p);
-    case FROST_HARMTREM:return ref_harmtrem_sample((FrostHarmTrem *)s,x,p);default:return ref_swell_sample((FrostSwell *)s,x,p);
+    case FROST_HARMTREM:return ref_harmtrem_sample((FrostHarmTrem *)s,x,p);
+    case FROST_SD1:return ref_sd1_sample((FrostDrive2 *)s,x,p);case FROST_CALI_EQ:return ref_cali_eq_sample((FrostCaliEq *)s,x,p);default:return ref_swell_sample((FrostSwell *)s,x,p);
     }
 }
 API int lib_block_reference_matches(unsigned type,unsigned total,unsigned seed)
@@ -192,7 +194,7 @@ API int lib_block_reference_matches(unsigned type,unsigned total,unsigned seed)
             p[j]=q->minimum+(q->maximum-q->minimum)*(float)(r>>8)*(1.0f/16777216.0f);
             if(q->flags&FROST_PARAM_STEPPED)p[j]=(float)(int)(p[j]+0.5f);
             if(p[j]>q->maximum)p[j]=q->maximum;
-            if(!strcmp(q->name,"INSTR"))p[j]=0.0f;   /* the references are the GTR kernels from before INSTR */
+            if(!strcmp(q->name,"INSTR") && type!=FROST_SD1 && type!=FROST_CALI_EQ)p[j]=0.0f;   /* the older references are the GTR kernels from before INSTR (SD1's and CALI EQ's have it) */
         }
         if(((r>>11)&15u)==0)p[FROST_PARAMETERS]=p[FROST_PARAMETERS]>0.5f?0.0f:1.0f;
         for(k=0;k<n;++k)in[k]=(i+k)%4000u<3?0.9f:0.3f*(float)((int)((i+k)*7919u%2001u)-1000)/1000.0f;

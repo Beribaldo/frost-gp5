@@ -10,6 +10,7 @@
 typedef struct { float z[FROST_DRIVE2_STATE]; } FrostDrive2;
 void frost_drive2_reset(FrostDrive2 *s);
 float frost_sd1_sample(FrostDrive2 *s,float x,const float *p);
+void frost_sd1_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);   /* settled block entry */
 float frost_mt2_sample(FrostDrive2 *s,float x,const float *p);
 float frost_hm2_sample(FrostDrive2 *s,float x,const float *p);
 float frost_fz2_sample(FrostDrive2 *s,float x,const float *p);

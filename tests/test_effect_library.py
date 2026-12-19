@@ -39,7 +39,7 @@ def corr(a,b):
     return num/den if den else 1.
 
 # PHASE90 TR2 MISTRESS M117 VB2 NS1X MULTIBAND AUTOWAH FOXX ROTARY RINGMOD HARMTREM SWELL
-BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58)
+BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58,62,59)
 
 class LibraryTests(unittest.TestCase):
     @classmethod
