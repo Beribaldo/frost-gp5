@@ -26,8 +26,8 @@ static int midi_scene(unsigned first,unsigned count,unsigned value)
  * controller loop. No UART IO, allocation or flash writes in this callback.
  * Performance edits use the same coalescing queue as PARA and the website. */
 static unsigned midi_expression_slot,midi_expression_param;
-static unsigned midi_expression_last=255u,midi_expression_assigned;static int midi_expression_dir;   /* CC 101 jitter filter; CC 102/103 sent */
-static uint32_t midi_expression_ms;   /* when CC 101 last moved */
+static unsigned midi_expression_last=255u,midi_expression_assigned;static int midi_expression_dir;   /* CC 102 jitter filter; CC 103/104 sent */
+static uint32_t midi_expression_ms;   /* when CC 102 last moved */
 static unsigned midi_preset=255,midi_clock_enabled,midi_clock_ticks,midi_clock_running,midi_tempo_pending;
 static uint32_t midi_tap_mark,midi_clock_mark,midi_clock_last,midi_tempo;
 static void fsw_reset(void);
@@ -97,17 +97,23 @@ static int midi_load(unsigned preset)
     if(preset>=FROST_PRESETS || !store_preset(preset))return 0;
     midi_preset=preset;return 1; /* one bounded latest-wins recall mailbox */
 }
+static void midi_step_preset(int direction)
+{
+    unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
+    unsigned next=preset_step(from,direction);
+    if(next!=255u)(void)midi_load(next);
+}
 /* External footswitches with three gestures each: tap, double press and hold (2 s). A controller (the M-VAVE
  * Chocolate Plus, set up by the website's Controller page) sends on MIDI channel 16, just before each press, the
  * twelve bytes that say what that footswitch does, so the setup lives in the controller and nothing is stored here:
  *   CC 16..27 = definition bytes: tap, double, hold, each as kind, a, b, c
  *   CC 28 = footswitch n pressed, CC 29 = footswitch n released (value n = 0..15)
- * kinds: 0 nothing; 1 CC a = b; 2 PC a; 3 toggle CC a by the pedal's state (105 tuner, 0 bypass all, 1..9 the
+ * kinds: 0 nothing; 1 CC a = b; 2 PC a; 3 toggle CC a by the pedal's state (106 tuner, 0 bypass all, 1..9 the
  * effect at a chain position; other CCs alternate 127 and 0); 4 CC a alternating b and c; 5 the current preset's CTL
  * effects, each switched the other way (as the GP-5's own footswitch does in FOOTSWITCH CTL).
  * The actions run as channel-1 messages (docs/MIDI Command.md). A tap runs on the press when the footswitch has
  * neither a double nor a hold action; otherwise on the release, 400 ms later when it has a double action. A tap
- * tempo (CC 104) tap always runs on the press so its timing is exact; such a footswitch has no double press.
+ * tempo (CC 105) tap always runs on the press so its timing is exact; such a footswitch has no double press.
  * Two neighbouring footswitches pressed together (n and n+1, within 100 ms) run a fourth action instead of their own.
  * Footswitch n sends that pair's action with its definition, before its press:
  *   CC 30 = b, CC 31 = c (left out when 0), then CC 32+kind = a (kind 1..5 as above)
@@ -168,10 +174,10 @@ static void midi_log_add(const uint8_t *p,uint32_t now)
 static void fsw_reset(void)
 {unsigned n,i;for(n=0;n<FROST_FSW;++n){for(i=0;i<16u;++i)fsw[n].def[i]=0;fsw[n].have=fsw[n].down=fsw[n].done=fsw[n].tapped=fsw[n].pending=fsw[n].alt=fsw[n].later=fsw[n].joins=fsw[n].wait=0;fsw[n].down_ms=fsw[n].up_ms=0;}for(i=0;i<16u;++i)fsw_def[i]=0;fsw_got=0;}
 static unsigned fsw_has(const FrostFsw *s,unsigned g){return s->def[4u*g]!=0u && s->def[4u*g]<=5u;}
-static unsigned fsw_tap_tempo(const FrostFsw *s){return s->def[0]==1u && s->def[1]==104u;}
+static unsigned fsw_tap_tempo(const FrostFsw *s){return s->def[0]==1u && s->def[1]==105u;}
 /* CCs that edit the chain or the view: like PARA, they wait while the pedal is busy (a preset load, a settings
  * sync after a bypass...) instead of being lost; fsw_service runs them as soon as it is idle. */
-static unsigned fsw_waits(unsigned kind,unsigned a){return kind==5u || (kind!=2u && (a==105u || a==106u || a==107u || (a>=1u && a<=9u) || midi_knob(a)>=0));}
+static unsigned fsw_waits(unsigned kind,unsigned a){return kind==5u || (kind!=2u && (a==106u || a==107u || a==108u || (a>=1u && a<=9u) || midi_knob(a)>=0));}
 /* kind 5: the CTL group of the preset playing now (foot_release in slot_editor.h does the same for the GP-5's own footswitch). */
 static void fsw_ctl(void)
 {
@@ -190,7 +196,7 @@ static void fsw_fire(FrostFsw *s,unsigned g)       /* g: 0 tap, 1 double, 2 hold
     if(kind==5u){fsw_ctl();return;}
     if(kind==2u){p[0]=0x0cu;p[1]=0xc0u;p[2]=(uint8_t)a;p[3]=0;midi_log_self=1;fw_midi_event(p);midi_log_self=0;return;}
     if(kind==3u){
-        if(a==105u)v=view==TUNER?0u:127u;
+        if(a==106u)v=view==TUNER?0u:127u;
         else if(a==0u)v=midi_bypass?0u:127u;
         else if(a>=1u && a<=FROST_MIDI_BLOCKS)v=editor.desired_enabled[editor.order[a-1u]]?0u:127u;
         else{s->alt^=(uint8_t)(1u<<g);v=(s->alt>>g)&1u?127u:0u;}
@@ -313,7 +319,7 @@ static int midi_wah_exp(int engaged)
     return 0;
 }
 /* The expression pedal's input volume for the DSP (0..127, 127 = unity): the pedal
- * while no WAH with EXP ON is switched on and no CC 102/103 target was sent; unity
+ * while no WAH with EXP ON is switched on and no CC 103/104 target was sent; unity
  * before the pedal first moves. */
 static unsigned midi_input_volume(void)
 {return midi_expression_last<128u && !midi_expression_assigned && !midi_wah_exp(1)?midi_expression_last:127u;}
@@ -325,17 +331,20 @@ void fw_midi_event(const uint8_t *packet)
     if(cin==0x0fu && status>=0xf8u){midi_clock(status);return;}
     if(cin==0x0bu && status==0xbfu && cc<128u && value<128u){fsw_midi(cc,value,now);return;}   /* channel 16: footswitch gestures */
     if(cin==0x0cu && status==0xc0u && cc<128u){
-        if(cc==100u || cc==101u){
-            unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
-            unsigned next=preset_step(from,cc==101u?1:-1);if(next!=255u)(void)midi_load(next);
-        }else (void)midi_load(cc);
+        if(cc==100u || cc==101u)midi_step_preset(cc==101u?1:-1);
+        else (void)midi_load(cc);
         return;
     }
     if(cin!=0x0bu || status!=0xb0u || cc>=128u || value>=128u)return;
-    if(cc==100u){midi_volume=value;return;}
-    if(cc==102u){if(value<FROST_SLOT_COUNT){midi_expression_slot=value;midi_expression_assigned=1;}return;}
-    if(cc==103u){if(value<FROST_PARAMETERS){midi_expression_param=value;midi_expression_assigned=1;}return;}
-    if(cc==101u){
+    if(cc==100u){
+        /* One detent of 7-bit two's complement. Zero can be a button release. */
+        if(value==1u || value==127u)midi_step_preset(value==1u?1:-1);
+        return;
+    }
+    if(cc==101u){midi_volume=value;return;}
+    if(cc==103u){if(value<FROST_SLOT_COUNT){midi_expression_slot=value;midi_expression_assigned=1;}return;}
+    if(cc==104u){if(value<FROST_PARAMETERS){midi_expression_param=value;midi_expression_assigned=1;}return;}
+    if(cc==102u){
         /* A pedal resting between two values flickers by one step: a 1-step move
          * against the last direction is ignored (a real reversal moves 2+ steps). */
         int d=midi_expression_last<128u?(int)value-(int)midi_expression_last:0;
@@ -343,19 +352,19 @@ void fw_midi_event(const uint8_t *packet)
         if(d)midi_expression_dir=d>0?1:-1;
         midi_expression_last=value;midi_expression_ms=now;
         /* A WAH with EXP ON follows the pedal on the light expression command, even while
-         * switched off (it starts where the foot is). While none is switched on, CC 101 is
-         * the input volume (midi_input_volume), or the CC 102/103 target once one is sent. */
+         * switched off (it starts where the foot is). While none is switched on, CC 102 is
+         * the input volume (midi_input_volume), or the CC 103/104 target once one is sent. */
         if(midi_wah_exp(0))expr_want=value;
         if(midi_expression_assigned && !midi_wah_exp(1))(void)midi_parameter(midi_expression_slot,midi_expression_param,value,1u);
         return;
     }
     {int k=midi_knob(cc);if(k>=0){(void)midi_parameter((unsigned)k/10u,(unsigned)k%10u,value,0u);return;}}
-    if(cc==108u){midi_clock_enabled=value>=64u;midi_clock_running=midi_clock_enabled;midi_clock_ticks=0;return;}
+    if(cc==109u){midi_clock_enabled=value>=64u;midi_clock_running=midi_clock_enabled;midi_clock_ticks=0;return;}
     /* Tap tempo settings: volatile overrides, like every MIDI command never saved. */
-    if(cc==109u){midi_tap_tempo=value>=64u;if(!midi_tap_tempo)tap_mode=0;++generation;return;}
-    if(cc==110u){if(value<3u){midi_tap_note=value;if(midi_clock_enabled && midi_tempo)midi_tempo_pending=1;++generation;}return;}
-    if(cc==111u){midi_tap_target=value>=64u;++generation;return;}
-    if(cc==104u && value>=64u){
+    if(cc==110u){midi_tap_tempo=value>=64u;if(!midi_tap_tempo)tap_mode=0;++generation;return;}
+    if(cc==111u){if(value<3u){midi_tap_note=value;if(midi_clock_enabled && midi_tempo)midi_tempo_pending=1;++generation;}return;}
+    if(cc==112u){midi_tap_target=value>=64u;++generation;return;}
+    if(cc==105u && value>=64u){
         unsigned ms=now-midi_tap_mark;if(midi_tap_mark && ms>=200u && ms<=2000u)midi_tempo_apply(ms);
         midi_tap_mark=now;return;
     }
@@ -364,10 +373,10 @@ void fw_midi_event(const uint8_t *packet)
     if(cc>=1u && cc<=9u){
         if(cc<=FROST_MIDI_BLOCKS && editor_queue_enable(&editor,editor.order[cc-1u],value>=64u)){changed=1;++generation;}return;
     }
-    if((cc==106u && value<64u) || (cc==107u && value<8u && FROST_MIDI_BLOCKS>6u)){
-        if(midi_scene(cc==106u?0u:6u,cc==106u?6u:3u,value)){changed=1;++generation;}return;
+    if((cc==107u && value<64u) || (cc==108u && value<8u && FROST_MIDI_BLOCKS>6u)){
+        if(midi_scene(cc==107u?0u:6u,cc==107u?6u:3u,value)){changed=1;++generation;}return;
     }
-    if(cc==105u){
+    if(cc==106u){
         if(value>=64u && view!=TUNER){tuner_home=is_home_view(view)?view:home_view();view=TUNER;tuner_client.have=0;tuner_ref_unlocked=0;}
         else if(value<64u && view==TUNER)view=tuner_home;
         tuner_client.want=view==TUNER;tuner_client.next_poll=now;++generation;

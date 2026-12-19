@@ -32,11 +32,11 @@ class MidiTests(live_tests.LiveHostTests):
     def test_switches_expression_and_rapid_cc_coalesce(self):
         self.cc(1,0);self.settle();self.assertEqual(self.c.ge_actual_enabled(0),0)
         self.cc(1,127);self.settle();self.assertEqual(self.c.ge_actual_enabled(0),1)
-        self.cc(102,0);self.cc(103,0)
-        for value in range(128):self.cc(101,value)
+        self.cc(103,0);self.cc(104,0)
+        for value in range(128):self.cc(102,value)
         self.settle();self.assertEqual(self.slot(0)['values'][0],240)   # GAIN's maximum, +24 dB
-        self.cc(100,0);self.assertEqual(self.c.ge_midi_volume(),0)
-        self.cc(100,127);self.assertEqual(self.c.ge_midi_volume(),127)
+        self.cc(101,0);self.assertEqual(self.c.ge_midi_volume(),0)
+        self.cc(101,127);self.assertEqual(self.c.ge_midi_volume(),127)
     def test_direct_raw_values_and_expression_scaling(self):
         c=self.c;c.ge_to_dsp.argtypes=[ct.c_uint,ct.c_uint,ct.c_int];c.ge_to_dsp.restype=ct.c_float
         for slot in range(N):
@@ -53,8 +53,8 @@ class MidiTests(live_tests.LiveHostTests):
         ]
         for effect,param,midi,direct,expression in cases:
             self.assertEqual(self.host([0x7e,0x17,0,effect])[2],1);self.settle(80)
-            for cc,expected in ((10+param,direct),(101,expression)):
-                self.cc(102,0);self.cc(103,param);self.cc(cc,midi);self.settle(60)
+            for cc,expected in ((10+param,direct),(102,expression)):
+                self.cc(103,0);self.cc(104,param);self.cc(cc,midi);self.settle(60)
                 with self.subTest(effect=effect,param=param,midi=midi,cc=cc):
                     self.assertEqual(self.slot(0)['values'][param],expected)
                     self.assertAlmostEqual(c.ge_actual_value(0,param),c.ge_to_dsp(effect,param,expected),places=4)
@@ -98,7 +98,7 @@ class MidiTests(live_tests.LiveHostTests):
         self.fsw_press(1);self.assertEqual(c.ge_midi_bypass(),0)                       # too late (over 400 ms): two taps
         self.fsw_release(1);self.fsw_wait(401);self.assertEqual(c.ge_midi_bypass(),1);self.settle(20);self.assertEqual(c.ge_enabled(0),1-before)
     def test_footswitch_hold_two_seconds_and_a_short_press(self):
-        c=self.c;TUNER=14;BYPASS=(3,0,0,0);TUNER_TOGGLE=(3,105,0,0)
+        c=self.c;TUNER=14;BYPASS=(3,0,0,0);TUNER_TOGGLE=(3,106,0,0)
         self.fsw_press(2,tap=BYPASS,hold=TUNER_TOGGLE);self.fsw_wait(1500)
         self.assertNotEqual(c.ge_view(),TUNER);self.assertEqual(c.ge_midi_bypass(),0)
         self.fsw_wait(500);self.settle(20);self.assertEqual(c.ge_view(),TUNER)         # 2 s held: the tuner opens
@@ -106,7 +106,7 @@ class MidiTests(live_tests.LiveHostTests):
         self.fsw_press(2);self.fsw_wait(2000);self.fsw_release(2);self.settle(20);self.assertNotEqual(c.ge_view(),TUNER)   # toggled back
         self.fsw_press(2);self.fsw_wait(300);self.fsw_release(2);self.assertEqual(c.ge_midi_bypass(),1)    # a short press is the tap
     def test_footswitch_tap_tempo_is_timed_on_the_press(self):
-        c=self.c;TAP=(1,104,127,0);BYPASS=(3,0,0,0)
+        c=self.c;TAP=(1,105,127,0);BYPASS=(3,0,0,0)
         self.fsw_press(3,tap=TAP,double=BYPASS,hold=BYPASS);c.ge_advance(150);self.fsw_release(3)
         c.ge_advance(350);self.fsw_press(3);self.assertEqual(c.ge_midi_tempo(),500)     # 500 ms between the presses, however long each was held
         self.fsw_release(3);self.fsw_wait(400);self.assertEqual(c.ge_midi_bypass(),0)  # no double press on a tap tempo footswitch
@@ -139,8 +139,8 @@ class MidiTests(live_tests.LiveHostTests):
         self.assertEqual([c.ge_enabled(i) for i in range(N)],before)
     # Two neighbours pressed together: the pair's action rides on the left footswitch (A+B on A).
     def test_footswitch_pair_runs_instead_of_both(self):
-        c=self.c;TUNER=14;BYPASS=(3,0,0,0);VOL=(1,100,100,0);TUNER_TOGGLE=(3,105,0,0)
-        self.cc(100,0);bypass=c.ge_midi_bypass()
+        c=self.c;TUNER=14;BYPASS=(3,0,0,0);VOL=(1,101,100,0);TUNER_TOGGLE=(3,106,0,0)
+        self.cc(101,0);bypass=c.ge_midi_bypass()
         self.fsw_press(0,tap=BYPASS,hold=BYPASS,pair=TUNER_TOGGLE);self.fsw_wait(30)
         self.fsw_press(1,tap=VOL,joins=True)                                            # B 30 ms after A
         self.assertEqual(c.ge_midi_bypass(),bypass);self.assertEqual(c.ge_midi_volume(),0)   # neither tap
@@ -152,23 +152,23 @@ class MidiTests(live_tests.LiveHostTests):
         self.fsw_release(0);self.fsw_release(1);self.fsw_wait(500)
         self.assertEqual(c.ge_midi_bypass(),bypass);self.assertEqual(c.ge_midi_volume(),0)
     def test_footswitch_in_a_pair_acts_alone_after_100_ms(self):
-        c=self.c;TUNER=14;BYPASS=(3,0,0,0);VOL=(1,100,100,0);TUNER_TOGGLE=(3,105,0,0)
-        self.cc(100,0)
+        c=self.c;TUNER=14;BYPASS=(3,0,0,0);VOL=(1,101,100,0);TUNER_TOGGLE=(3,106,0,0)
+        self.cc(101,0)
         self.fsw_press(1,tap=VOL,joins=True);self.fsw_wait(99);self.assertEqual(c.ge_midi_volume(),0)   # still waiting for A
         self.fsw_wait(1);self.settle(2);self.assertEqual(c.ge_midi_volume(),100)       # alone: its own tap
         bypass=c.ge_midi_bypass()
         self.fsw_press(0,tap=BYPASS,hold=BYPASS,pair=TUNER_TOGGLE);self.settle(20)     # B already acted: no pair
         self.assertNotEqual(c.ge_view(),TUNER)
         self.fsw_release(0);self.fsw_release(1);self.assertEqual(c.ge_midi_bypass(),1-bypass)   # A's tap, on release (A has a hold)
-        self.cc(100,0);self.fsw_press(1);self.fsw_wait(40);self.fsw_release(1)          # a quick press acts on its release
+        self.cc(101,0);self.fsw_press(1);self.fsw_wait(40);self.fsw_release(1)          # a quick press acts on its release
         self.assertEqual(c.ge_midi_volume(),100)
-        self.cc(100,0);self.fsw_press(0);self.fsw_wait(150);self.fsw_press(1)           # B 150 ms after A: no pair
+        self.cc(101,0);self.fsw_press(0);self.fsw_wait(150);self.fsw_press(1)           # B 150 ms after A: no pair
         self.assertEqual(c.ge_midi_volume(),0)                                          # B waits its own 100 ms
         self.fsw_wait(100);self.settle(2);self.assertEqual(c.ge_midi_volume(),100)
         self.settle(20);self.assertNotEqual(c.ge_view(),TUNER)
         self.fsw_release(0);self.fsw_release(1)
     def test_tap_tempo_in_a_pair_keeps_its_spacing(self):
-        c=self.c;TAP=(1,104,127,0)
+        c=self.c;TAP=(1,105,127,0)
         self.fsw_press(3,tap=TAP,joins=True);self.fsw_wait(30);self.fsw_release(3)     # released before 100 ms
         self.fsw_wait(70)                                                               # its tap: 100 ms after the press
         self.fsw_wait(400);self.fsw_press(3);self.fsw_wait(100)                         # 500 ms later, held longer
@@ -234,8 +234,8 @@ class MidiTests(live_tests.LiveHostTests):
         self.assertEqual(new[0],(0,bytes([0x0c,0xc0,0,0])));self.assertEqual(new[1],(0,bytes([0x0b,0xb3,7,100])))
         self.assertIn((1,bytes([0x0c,0xc0,4,0])),new)                                # the press ran PC 4 itself
         self.assertEqual(new[-1],(0,bytes([0x0b,0xbf,29,0])))
-        for _ in range(80):c.ge_midi(11,0xb0,100,1)                                    # more than it keeps
-        total,clock,kept,log=self.midi_log();self.assertEqual(kept,64);self.assertEqual(log[-1],(0,bytes([0x0b,0xb0,100,1])))
+        for _ in range(80):c.ge_midi(11,0xb0,101,1)                                    # more than it keeps
+        total,clock,kept,log=self.midi_log();self.assertEqual(kept,64);self.assertEqual(log[-1],(0,bytes([0x0b,0xb0,101,1])))
         # SysEx: a controller's message is logged by its start, continuation packets are only counted.
         t1=self.midi_log()[0]
         c.ge_midi(4,0xf0,0x00,0x32);c.ge_midi(4,0x01,0x02,0x03);c.ge_midi(7,0x04,0x05,0xf7)
@@ -272,18 +272,18 @@ class MidiTests(live_tests.LiveHostTests):
         self.assertEqual(self.host([0x7e,0x1e]),b'\x7e\x1e\x01FROST_FW:'+build_version().encode()+b'\x00')
     def test_scene_is_one_revision_and_replays_after_lost_reply(self):
         before=self.chain()[3];enabled=self.chain()[2]
-        expected=[int(t!=255 and bool(21&(1<<s))) if s<6 else enabled[s] for s,t in enumerate(self.chain()[0])]   # CC 106: blocks 1..6 only
-        self.c.ge_drop(1,1);self.cc(106,21);self.settle()
+        expected=[int(t!=255 and bool(21&(1<<s))) if s<6 else enabled[s] for s,t in enumerate(self.chain()[0])]   # CC 107: blocks 1..6 only
+        self.c.ge_drop(1,1);self.cc(107,21);self.settle()
         self.assertEqual(self.chain()[3],before+1)
         self.assertEqual(self.chain()[2],expected)
         self.assertEqual([self.c.ge_actual_enabled(s) for s in range(N)],expected)
-        before=self.chain();self.cc(106,64);self.settle();self.assertEqual(self.chain(),before)
+        before=self.chain();self.cc(107,64);self.settle();self.assertEqual(self.chain(),before)
     def test_blocks_7_to_9_have_their_own_ccs(self):
-        """Nine slots: on/off CC 7..9, knobs CC 70..99, scene CC 107;
+        """Nine slots: on/off CC 7..9, knobs CC 70..99, scene CC 108;
         the six-block CCs leave them alone."""
         if N<9:
             before=self.chain()
-            for cc,v in ((7,0),(70,127),(90,127),(107,0)):self.cc(cc,v)
+            for cc,v in ((7,0),(70,127),(90,127),(108,0)):self.cc(cc,v)
             self.settle();self.assertEqual(self.chain(),before);return
         GATE,BOOST,DROP=1,57,34
         for slot,t in ((6,GATE),(7,BOOST),(8,DROP)):
@@ -297,11 +297,11 @@ class MidiTests(live_tests.LiveHostTests):
                 self.cc(cc,midi);self.settle(40)
                 self.assertEqual(self.slot(slot)['values'][param],self.c.ge_human_meta(self.c.ge_actual_type(slot),param,field),(cc,midi))
         early=[self.c.ge_actual_enabled(s) for s in range(6)]
-        self.cc(107,0b101);self.settle()                                               # blocks 7 and 9 on, 8 off
+        self.cc(108,0b101);self.settle()                                               # blocks 7 and 9 on, 8 off
         self.assertEqual([self.c.ge_actual_enabled(s) for s in range(N)],early+[1,0,1])
-        self.cc(106,0);self.settle()                                                    # blocks 1..6 off, 7..9 kept
+        self.cc(107,0);self.settle()                                                    # blocks 1..6 off, 7..9 kept
         self.assertEqual([self.c.ge_actual_enabled(s) for s in range(N)],[0]*6+[1,0,1])
-        before=self.chain();self.cc(107,8);self.settle();self.assertEqual(self.chain(),before)   # out of range
+        before=self.chain();self.cc(108,8);self.settle();self.assertEqual(self.chain(),before)   # out of range
     def test_program_change_mailbox_website_recall_and_navigation_write_flash_once_settled(self):
         """Quick switching never writes flash (a write pauses the IR link); beta.11:
         the preset you stop on is written once after 2 s and is the boot preset."""
@@ -335,60 +335,84 @@ class MidiTests(live_tests.LiveHostTests):
         self.settle();self.assertEqual(c.ge_current_preset(),9)
         for program in (60,99,102,127):self.pc(program)
         c.ge_midi(12,0xc1,100,0)  # Navigation only accepts channel 1.
-        self.cc(106,127);self.cc(107,127)  # Old navigation messages are invalid scene masks.
+        self.cc(107,127);self.cc(108,127)  # Invalid scene masks.
         self.settle();self.assertEqual(c.ge_current_preset(),9)
         self.fsw_press(0,tap=(2,100,0,0));self.fsw_release(0);self.settle()
         self.assertEqual(c.ge_current_preset(),5)
         self.fsw_press(0,tap=(2,101,0,0));self.fsw_release(0);self.settle()
         self.assertEqual(c.ge_current_preset(),9)
+    def test_relative_preset_cc_wraps_and_shares_the_program_change_queue(self):
+        c=self.c
+        for preset in (22,57):
+            self.assertEqual(c.ge_flash_save(preset),1);self.settle()
+        record=(ct.c_uint8*512)()
+        stored=[i for i in range(60) if c.ge_preset_record(i,record)]
+        self.assertLess(len(stored),60)
+        self.pc(stored[-1]);self.settle()
+        self.cc(100,1);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[0])
+        self.cc(100,127);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[-1])
+        self.cc(101,47)
+        for value in (0,2,63,64,65,126):
+            self.cc(100,value)
+        c.ge_midi(11,0xb1,100,1)
+        self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[-1])
+        self.assertEqual(c.ge_midi_volume(),47)
+        self.pc(stored[-1])
+        self.cc(100,1)
+        self.pc(101)
+        self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[1])
     def test_tuner_bypass_and_preserved_effect_states(self):
         before=self.chain()[2]
         self.cc(114,127);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,0)
         self.cc(0,127);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,2)
         self.assertEqual(self.chain()[2],before)
         self.cc(114,0);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,2)
-        self.cc(105,127);self.settle();self.assertEqual(self.c.ge_view(),14)
-        self.cc(105,0);self.settle();self.assertNotEqual(self.c.ge_view(),14)
+        self.cc(106,127);self.settle();self.assertEqual(self.c.ge_view(),14)
+        self.cc(106,0);self.settle();self.assertNotEqual(self.c.ge_view(),14)
         self.cc(0,0);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,0)
         self.assertEqual(self.chain()[2],before)
         self.c.ge_bypass_sample.argtypes=[ct.c_uint,ct.c_float,ct.c_float];self.c.ge_bypass_sample.restype=ct.c_float
         self.assertAlmostEqual(self.c.ge_bypass_sample(1,.25,.75),.25,places=5)
         self.assertAlmostEqual(self.c.ge_bypass_sample(0,.25,.75),.75,places=5)
     def test_global_bypass_precedes_unsent_expression_edits(self):
-        self.cc(101,0);self.cc(0,127);self.c.ge_pump(1)
+        self.cc(102,0);self.cc(0,127);self.c.ge_pump(1)
         self.assertEqual(self.c.ge_dsp_global_flags()&2,2)
     def test_tap_and_clock_control_delay_and_modulation(self):
         for slot,effect in ((4,5),(5,6)):
             self.assertEqual(self.host([0x7e,0x17,slot,effect])[2],1);self.settle()
-        self.cc(104,127);self.c.ge_advance(500);self.cc(104,127);self.settle()
+        self.cc(105,127);self.c.ge_advance(500);self.cc(105,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],500)
         self.assertEqual(self.slot(5)['values'][0],200)
-        self.cc(108,127)
+        self.cc(109,127)
         for _ in range(25):self.c.ge_advance(21);self.c.ge_midi(15,0xf8,0,0)
         self.settle();self.assertEqual(self.c.ge_midi_tempo(),504)
         self.c.ge_midi(15,0xfc,0,0)
         for _ in range(25):self.c.ge_advance(12);self.c.ge_midi(15,0xf8,0,0)
         self.assertEqual(self.c.ge_midi_tempo(),504)
-        self.cc(108,0);self.c.ge_midi(15,0xfa,0,0)
+        self.cc(109,0);self.c.ge_midi(15,0xfa,0,0)
         self.assertEqual(self.c.ge_midi_tempo(),504)
     def test_tap_tempo_settings_and_tap_note(self):
         c=self.c
         for slot,effect in ((4,5),(5,6)):
             self.assertEqual(self.host([0x7e,0x17,slot,effect])[2],1);self.settle()
-        self.cc(109,127);self.cc(111,127);self.cc(110,1)
+        self.cc(110,127);self.cc(112,127);self.cc(111,1)
         self.assertEqual((c.ge_tap_tempo_on(),c.ge_tap_target_on(),c.ge_tap_note_value()),(1,1,1))
         self.assertEqual(c.ge_tap_saved(),0)                           # overrides only: the saved settings are untouched
-        self.cc(104,127);c.ge_advance(500);self.cc(104,127);self.settle()
+        self.cc(105,127);c.ge_advance(500);self.cc(105,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],375)                # dotted eighth of a 500 ms beat
         self.assertEqual(self.slot(5)['values'][0],267)                # one cycle per 375 ms
-        self.cc(110,3);self.assertEqual(c.ge_tap_note_value(),1)        # out of range: ignored
-        self.cc(110,2);self.cc(104,127);c.ge_advance(400);self.cc(104,127);self.settle()
+        self.cc(111,3);self.assertEqual(c.ge_tap_note_value(),1)        # out of range: ignored
+        self.cc(111,2);self.cc(105,127);c.ge_advance(400);self.cc(105,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],200)                # eighth of a 400 ms beat
-        self.cc(109,0);self.cc(111,0);self.cc(110,0)
+        self.cc(110,0);self.cc(112,0);self.cc(111,0)
         self.assertEqual((c.ge_tap_tempo_on(),c.ge_tap_target_on(),c.ge_tap_note_value()),(0,0,0))
-        self.cc(104,127);c.ge_advance(500);self.cc(104,127);self.settle()
+        self.cc(105,127);c.ge_advance(500);self.cc(105,127);self.settle()
         self.assertEqual(self.slot(4)['values'][0],500)                # MIDI tap works with TAP TEMPO OFF
-        self.cc(109,127);c.ge_reboot();self.settle();self.assertEqual(c.ge_tap_tempo_on(),0)   # restart drops the override
+        self.cc(110,127);c.ge_reboot();self.settle();self.assertEqual(c.ge_tap_tempo_on(),0)   # restart drops the override
 
 class WebsiteRecallTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')

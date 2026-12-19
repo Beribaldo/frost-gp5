@@ -44,7 +44,11 @@ take time to load, and preset changes include a silent gap with no tail spillove
 
 For navigation buttons, use **PC 100** for the previous stored preset,
 or **PC 101** for the next one, on channel 1. Navigation skips empty positions
-and wraps at the end. Send one Program Change per press; no release message is needed.
+and wraps in both directions. Send one Program Change per press.
+
+For a relative encoder, send **CC 100** on channel 1 with **1** for Next
+or **127** for Previous (one step in 7-bit two’s complement). All other values,
+including a button release of 0, are ignored.
 
 ## Switch an effect on or off
 
@@ -178,20 +182,24 @@ Choose **CC**, channel **1**:
 
 | Button / action | CC number | MIDI value to enter |
 |---|---|---|
-| Overall volume | **100** | **0–127** |
-| Expression | **101** | **0–127**, scaled across the target range |
-| Expression block | **102** | **0–8**, zero-based chain position |
-| Expression parameter | **103** | **0–9**, zero-based parameter index |
-| Tap tempo | **104** | **127** once per tap |
-| Tuner | **105** | **0** OFF / **127** ON |
-| Scene: blocks 1–6 | **106** | [See the scene table below](#scenes) |
-| Scene: blocks 7–9 | **107** | [See the scene table below](#scenes) |
-| Follow incoming MIDI Clock | **108** | **0** OFF / **127** ON |
-| Footswitch tap tempo | **109** | **0** OFF / **127** ON |
-| Tap note 1/4 / dotted 1/8 / 1/8 | **110** | **0** / **1** / **2** |
-| Footswitch tap target | **111** | **0** SELECTED / **127** GLOBAL |
+| Relative preset step | **100** | **1** Next / **127** Previous |
+| Overall volume | **101** | **0–127** |
+| Expression | **102** | **0–127**, scaled across the target range |
+| Expression block | **103** | **0–8**, zero-based chain position |
+| Expression parameter | **104** | **0–9**, zero-based parameter index |
+| Tap tempo | **105** | **127** once per tap |
+| Tuner | **106** | **0** OFF / **127** ON |
+| Scene: blocks 1–6 | **107** | [See the scene table below](#scenes) |
+| Scene: blocks 7–9 | **108** | [See the scene table below](#scenes) |
+| Follow incoming MIDI Clock | **109** | **0** OFF / **127** ON |
+| Footswitch tap tempo | **110** | **0** OFF / **127** ON |
+| Tap note 1/4 / dotted 1/8 / 1/8 | **111** | **0** / **1** / **2** |
+| Footswitch tap target | **112** | **0** SELECTED / **127** GLOBAL |
 | Utility CC range | **100–127** | Assigned actions as listed above |
-| Unassigned utilities | **112–127** | Ignored |
+| Unassigned utilities | **113–127** | Ignored |
+
+If upgrading from the previous CC map, move assignments for CC 100–111 up
+one number. Program Change assignments stay the same.
 
 Set tuner toggle buttons to alternate **127 / 0**.
 Set tap tempo buttons to send **127 on press** and nothing, or **0**, on
@@ -200,16 +208,16 @@ with no release message.
 
 ## Assign an expression pedal
 
-For full pedal travel, select a target with **CC 102** (zero-based block index)
-and **CC 103** (zero-based parameter index), then send **CC 101** from the pedal.
-CC 101 always scales 0–127 across the target's full range, including controls
+For full pedal travel, select a target with **CC 103** (zero-based block index)
+and **CC 104** (zero-based parameter index), then send **CC 102** from the pedal.
+CC 102 always scales 0–127 across the target's full range, including controls
 that use raw values through their direct CCs. The target remains until
 reassigned or restarted and follows chain position across patch changes.
 Until a target is assigned, expression controls input volume while no WAH
 with EXP ON is switched on. See [Expression pedal as input volume](#expression-pedal-as-input-volume).
 
-Example: sweep **DELAY MIX in block 1**: send **CC 102 = 0**, **CC 103 = 2**,
-then configure the expression pedal for **CC 101**, heel **0**, toe **127**.
+Example: sweep **DELAY MIX in block 1**: send **CC 103 = 0**, **CC 104 = 2**,
+then configure the expression pedal for **CC 102**, heel **0**, toe **127**.
 MIX sweeps 0–100 across the full travel. For a smaller MIX 10–80 sweep,
 set the controller's MIDI limits to **13–102**.
 
@@ -219,13 +227,13 @@ at MIX 100. A smaller MIX 10–80 sweep uses MIDI **10–80** on this direct CC.
 For DELAY MIX in block 5, use **CC 52** with the same direct 0–100 range.
 Moving a block changes its direct parameter CC.
 
-**CC 100** sets overall volume from **0–127**: 0 mutes, and 127 gives the
+**CC 101** sets overall volume from **0–127**: 0 mutes, and 127 gives the
 full level set by the physical volume control and global output level.
 Expression routing and volume are volatile and are not stored in presets.
 
 ### Expression pedal as input volume
 
-By default, **CC 101** is an input volume pedal: heel (0) is silent and toe
+By default, **CC 102** is an input volume pedal: heel (0) is silent and toe
 (127) is full volume, with an audio-style taper (half travel is about −12 dB).
 It acts at the input, ahead of the whole chain, so it cleans up drives and
 amps like a guitar's volume knob, and delay and reverb tails keep ringing
@@ -237,18 +245,18 @@ While a **WAH** block with **EXP ON** is switched on, the pedal drives the
 WAH instead and the input volume returns to full. Switch the WAH off and the
 volume follows the pedal again from where it rests, so rock the pedal toward
 the toe before switching the WAH off if you want full volume straight away.
-Sending CC 102 or CC 103 (above) replaces the input volume with that target
-until restart. CC 100 is a separate overall output volume.
+Sending CC 103 or CC 104 (above) replaces the input volume with that target
+until restart. CC 101 is a separate overall output volume.
 
 ### Expression pedal and WAH
 
-A **WAH** block with **EXP ON** (the default) takes **CC 101** directly: heel
+A **WAH** block with **EXP ON** (the default) takes **CC 102** directly: heel
 (value 0) is about 350 Hz, toe (127) about 2.2 kHz, whichever block the WAH
 is in, while that WAH is switched on. Each new pedal value is reached in a straight glide lasting about as
 long as the gap since the previous one (5 to 40 ms), so a pedal that sends
 128 steps sweeps smoothly instead of stepping. A pedal flickering between two
 neighbouring values at rest is ignored. While a WAH with EXP ON is switched
-on, CC 101 goes only to it, not to the input volume or the CC 102/81 target. A
+on, CC 102 goes only to it, not to the input volume or the CC 103/104 target. A
 switched-off WAH keeps tracking the pedal, so it starts where your foot is
 when you switch it on. Until the pedal first moves after start-up,
 and with **EXP OFF**, the WAH stays where its **PEDAL** control is set (a fixed
@@ -260,7 +268,7 @@ not as a parameter write, so sweeping it costs almost nothing even on a full
 chain.
 
 **M-VAVE Chocolate Plus:** plug the expression pedal into the Chocolate Plus
-EXP jack and set the expression output to **CC 101** on **channel 1**, heel
+EXP jack and set the expression output to **CC 102** on **channel 1**, heel
 0 and toe 127, in the maker's CubeSuite app. If the WAH does not move at all,
 reverse the expression **polarity** in CubeSuite: pedals are wired either way, and
 a pedal wired the other way sends nothing until the polarity matches. The Frost website's Controller
@@ -273,7 +281,7 @@ MIDI tap tempo is the **global tap tempo**: it always sets every tempo effect
 in the chain, whatever the pedal's TAP TARGET is, and it works with the
 footswitch TAP TEMPO setting ON or OFF.
 
-Tap at least twice, 200–2,000 ms apart (30–300 BPM). Each high CC 104 message
+Tap at least twice, 200–2,000 ms apart (30–300 BPM). Each high CC 105 message
 is one tap; configure one message per press, with no extra high message on
 release. A gap longer than two seconds starts a new tap pair.
 
@@ -291,47 +299,47 @@ The tap tempo settings can also be changed from a controller:
 
 | Setting | CC | MIDI value |
 |---|---|---|
-| Footswitch TAP TEMPO | **109** | **0–63** OFF, **64–127** ON |
-| TAP NOTE | **110** | **0** = 1/4, **1** = dotted 1/8, **2** = 1/8; other values are ignored |
-| Footswitch TAP TARGET | **111** | **0–63** SELECTED, **64–127** GLOBAL |
+| Footswitch TAP TEMPO | **110** | **0–63** OFF, **64–127** ON |
+| TAP NOTE | **111** | **0** = 1/4, **1** = dotted 1/8, **2** = 1/8; other values are ignored |
+| Footswitch TAP TARGET | **112** | **0–63** SELECTED, **64–127** GLOBAL |
 
 These overrides are not saved: they replace the pedal's
 GLOBAL SETTINGS → TAP TEMPO values until restart. The menu shows the value
 in use; editing a setting there replaces its MIDI override and saves it with
 the other settings. While following MIDI Clock, a new TAP NOTE applies at once.
 
-For a clock source, send CC 108 = 127, then MIDI Clock. Frost accepts clock
+For a clock source, send CC 109 = 127, then MIDI Clock. Frost accepts clock
 with or without an initial Start message. It measures 24 intervals per beat
 and updates effect rates when the measured beat changes by more than 2 ms.
 A gap over 500 ms resets the measurement. Clock follows **tempo**, not waveform
 phase; it does not restart LFO phase or synchronize delay tails sample by sample.
 Busy edits are deferred. A recalled patch follows the latest clock tempo
-after its load settles. Disable synchronization with CC 108 = 0.
+after its load settles. Disable synchronization with CC 109 = 0.
 
 ## Scenes
 
 A scene lets one button switch several effects together. Set its message to
-**CC**, channel **1**, **CC number 106**. The MIDI value describes which blocks
+**CC**, channel **1**, **CC number 107**. The MIDI value describes which blocks
 should be on. You do not need to enter binary numbers. Add the values
 for the blocks you want on: block 1 = 1, block 2 = 2, block 3 = 4,
 block 4 = 8, block 5 = 16, block 6 = 32. The other blocks of 1–6 turn off;
 blocks 7–9 keep their state.
 
 For example, to turn on only blocks **1, 3 and 6**, add **1 + 4 + 32 = 37**.
-Configure the button for **CC 106, value 37**. Blocks 2, 4 and 5 will turn off.
+Configure the button for **CC 107, value 37**. Blocks 2, 4 and 5 will turn off.
 
-| CC 106 value | Scene |
+| CC 107 value | Scene |
 |---|---|
 | 0 | Blocks 1–6 off |
 | 15 | Blocks 1–4 on, 5–6 off |
 | 47 | Blocks 1–4 and 6 on, block 5 off |
 | 63 | Every occupied block in positions 1–6 on |
 
-Blocks 7–9 have their own scene: **CC 107**, with block 7 = 1, block 8 = 2,
+Blocks 7–9 have their own scene: **CC 108**, with block 7 = 1, block 8 = 2,
 block 9 = 4 (values 0–7). It leaves blocks 1–6 as they are. To set all nine
-blocks, send CC 106 and CC 107 from the same button.
+blocks, send CC 107 and CC 108 from the same button.
 
-| CC 107 value | Scene |
+| CC 108 value | Scene |
 |---|---|
 | 0 | Blocks 7–9 off |
 | 5 | Blocks 7 and 9 on, block 8 off |
@@ -424,13 +432,13 @@ The twelve bytes are three actions (press, double press, hold) of four bytes eac
 | 0 | — | nothing |
 | 1 | CC, value | that CC on channel 1 |
 | 2 | program | that program change (preset) |
-| 3 | CC | a switch the pedal toggles from its own state: 105 tuner, 0 bypass all, 1 to 9 the effect at that chain position |
+| 3 | CC | a switch the pedal toggles from its own state: 106 tuner, 0 bypass all, 1 to 9 the effect at that chain position |
 | 4 | CC, value A, value B | that CC with A and B in turn |
 | 5 | — | the current preset's CTL effects, each switched the other way (as the GP-5's own footswitch in FOOTSWITCH CTL) |
 
 A press runs at once when the footswitch has no double press and no hold. With a
 hold it runs on release; with a double press, 0.4 s after release. A **tap tempo**
-press (kind 1, CC 104) always runs on the press, so the tempo is exact; such a
+press (kind 1, CC 105) always runs on the press, so the tempo is exact; such a
 footswitch has no double press. Other channels than 1 and 16 are still ignored.
 
 A press that edits the chain or the view (the effect switches, tuner, CTL and
@@ -478,7 +486,7 @@ track and the section. Without a CC 42 for 2.5 s the pedal goes back to normal.
 
 Only documented commands have a performance function. Notes, pitch bend and
 active sensing are ignored. All CC numbers use Frost's custom mapping;
-CC 112–127 are ignored. Rapid parameter changes are combined
+CC 113–127 are ignored. Rapid parameter changes are combined
 into the latest desired value; the DSP may not apply every intermediate message.
 A parameter that the addressed block does not have is ignored.
 

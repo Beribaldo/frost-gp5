@@ -895,7 +895,7 @@ LIMIT. A NAM block added to a chain with no room for ENHANCED starts in STANDARD
 inductor wah pedals. **PEDAL** sets its position from heel (0, about 350 Hz)
 to toe (100, about 2.2 kHz), **Q** its resonance (50 is the classic setting),
 **LEVEL** the output (50 = unity). With **EXP ON** an expression pedal on MIDI
-CC 101 moves it, for example one plugged into an M-VAVE Chocolate Plus; see
+CC 102 moves it, for example one plugged into an M-VAVE Chocolate Plus; see
 [MIDI commands](MIDI%20Command.md#expression-pedal-and-wah). With EXP OFF,
 or before the pedal has moved, PEDAL holds it in place. While no WAH is
 switched on, the same pedal is an input volume pedal.
@@ -1160,7 +1160,7 @@ block to open the tuner.
 USB MIDI controllers can recall presets, switch blocks, control parameters
 and expression, tap tempo, open the tuner, change scene masks, bypass globally
 and supply MIDI Clock. Blocks 7–9 have their own CC numbers (block on/off
-CC 7–9, a second scene CC 107). Use channel 1 and the mappings in
+CC 7–9, a second scene CC 108). Use channel 1 and the mappings in
 [MIDI commands](MIDI%20Command.md). A Chocolate Plus uses its USB host port;
 controllers without a host need a computer or compatible MIDI host/router.
 These new functions require physical testing with your controller setup.

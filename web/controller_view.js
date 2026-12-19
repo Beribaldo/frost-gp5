@@ -3,10 +3,10 @@
 // any effect, presets, raw MIDI), write it into the controller (it keeps the setup when plugged straight into the GP-5
 // by its USB HOST port), watch each press light its switch and, while both are on this computer, pass the presses on
 // to the GP-5.
-import { CHOC, SWITCH_MIDI_BYTES, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.18.14';
-import { loadCatalog, formatValue } from './live.js?v=1.18.14';
-import { Tour } from './tour.js?v=1.18.14';
-import { keepName } from './i18n.js?v=1.18.14';
+import { CHOC, SWITCH_MIDI_BYTES, SWITCH_NAMES, SINGLE, ALTERNATE, HOLD, REPEAT, SHORT_LONG, KINDS, QUICK, QUICK_DEFAULTS, quickSetup, recognize, toMessage, setupOfRecord, recordOfSetup, parseRecord, buildRecord, describe, switchFor, recordAddress, pedalValue, usesRawValues, choiceValue, ChocolateLink, SimulatedChocolate, GESTURE_KINDS, gestureRecord, gesturesOf, actionOfQuick, describeAction, PairGate } from './chocolate.js?v=1.18.15';
+import { loadCatalog, formatValue } from './live.js?v=1.18.15';
+import { Tour } from './tour.js?v=1.18.15';
+import { keepName } from './i18n.js?v=1.18.15';
 
 // Pairs offered on this page (p: footswitches p and p+1 together). The Chocolate Plus keeps A+B and C+D for itself (its
 // E and F keys, which change its group) and sends nothing for them, so only B+C reaches Frost.
@@ -684,7 +684,7 @@ export class ControllerView {
     range.onchange = () => onchange(Number(range.value));
     box.append(range, out); return box;
   }
-  /** A scene reaches blocks 1-6 (CC 106) or blocks 7-9 (CC 107); the other group keeps its state. */
+  /** A scene reaches blocks 1-6 (CC 107) or blocks 7-9 (CC 108); the other group keeps its state. */
   sceneGroup(upper, onchange) { return select([['0', '1 to 6'], ['1', '7 to 9']], upper ? '1' : '0', v => onchange(v === '1')); }
   sceneBoxes(blocks, upper, onchange) {
     const box = el('span', 'ctlscene'), group = upper ? [7, 8, 9] : [1, 2, 3, 4, 5, 6];
