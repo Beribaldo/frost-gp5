@@ -24,7 +24,7 @@ const NEW_COMMAND = { prev: {}, next: {}, tap: { on: true }, tuner: { on: true }
 // What each behaviour is called, and the names of its two lists (null: the controller does not use that list).
 const MODES = { [ALTERNATE]: ['Alternate: 1st press, 2nd press', '1st press', '2nd press'], [HOLD]: ['Press and release', 'On press', 'On release'],
   [SHORT_LONG]: ['Short press, long press', 'Short press', 'Long press'], [SINGLE]: ['The same at every press', 'Each press', null], [REPEAT]: ['Repeats while held', 'While held (repeats)', null] };
-// The GP-5 footswitch light (GLOBAL SETTINGS -> DISPLAY -> LED ON / LED OFF), in the pedal's order, drawn as the pedal shows
+// The GP-5 footswitch light (GLOBAL SETTINGS -> FOOTSWITCH -> LED ON / LED OFF), in the pedal's order, drawn as the pedal shows
 // the colours (firmware/controller/slot_editor.h); null: the selected effect's category colour. Sent as CC 40 / 41 on channel 16.
 // The names are the pedal's own menu words, so they are not translated.
 const LED_ON = [['MINT', '#3cf0b4'], ['GREEN', '#00ff00'], ['BLUE', '#0030ff'], ['ICE', '#30b0ff'], ['PURPLE', '#9000ff'], ['PINK', '#ff1880'], ['RED', '#ff0000'], ['ORANGE', '#ff4800'], ['YELLOW', '#ffd000'], ['WHITE', '#e0ffff'], ['EFFECT', null]];
@@ -422,7 +422,7 @@ export class ControllerView {
       { target: at('.ctladvanced summary'), title: 'Other gear: Advanced', action: demo, enter: footswitch,
         text: 'Advanced keeps the controller\'s own modes, for pedals without Frost gestures: alternate, press and release, short and long press, repeat while held, and lists of up to 16 MIDI messages.' },
       { target: at('.ctlglow'), title: 'The GP-5 footswitch colour',
-        text: 'Here you choose the colour of the GP-5\'s own footswitch with its effect on and off: it changes at once and the pedal keeps it. The same choice is on the pedal, in GLOBAL SETTINGS → DISPLAY → LED ON and LED OFF.' },
+        text: 'Here you choose the colour of the GP-5\'s own footswitch with its effect on and off: it changes at once and the pedal keeps it. The same choice is on the pedal, in GLOBAL SETTINGS → FOOTSWITCH → LED ON and LED OFF.' },
     ];
     this.tour = new Tour(steps, { onclose: () => { this.tour = null; } });
     this.tour.start();

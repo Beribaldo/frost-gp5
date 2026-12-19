@@ -73,6 +73,6 @@ export class SetlistView {
     if (!this.data.order.length) order.append(el('p', 'Add songs from the library, then arrange them in performance order. A song may appear more than once.', 'hint'));
     const onPedal = el('div', null, 'actions'); onPedal.append(write, remove); order.append(onPedal);
     if (!this.storage) order.append(el('p', 'Connect the pedal to save or remove its setlist.', 'hint'));
-    order.append(el('p', 'On the pedal: GLOBAL SETTINGS → DISPLAY → LIST → SETLIST. The setlist is the LIST screen: turn PARA back from block 1 (the pedal also starts there). Tap the footswitch for the next part; press PARA for the next song. DISPLAY → HOLD sets a footswitch hold: Tuner (default) or Back (the previous part). The first and last parts stop at the ends of the setlist.', 'hint'));
+    order.append(el('p', 'On the pedal: GLOBAL SETTINGS → DISPLAY → LIST → SETLIST. The setlist is the LIST screen: turn PARA back from block 1 (the pedal also starts there). Tap the footswitch for the next part; press PARA for the next song. FOOTSWITCH → HOLD sets a footswitch hold: Tuner (default) or Back (the previous part). The first and last parts stop at the ends of the setlist.', 'hint'));
   }
 }

@@ -466,7 +466,7 @@ nothing for them.
 ### Footswitch light colours
 
 Also on channel 16, **CC 40 = LED ON colour** (0 to 10) and **CC 41 = LED OFF
-colour** (0 to 4), in the order of GLOBAL SETTINGS → DISPLAY → LED ON / LED OFF
+colour** (0 to 4), in the order of GLOBAL SETTINGS → FOOTSWITCH → LED ON / LED OFF
 (0 is MINT and DIM RED; the defaults are EFFECT, 10, and DARK, 1). The footswitch shows the colour at once;
 Frost saves it with the global settings 1.5 s after the last change. The website's
 Controller page uses them for its colour picker.

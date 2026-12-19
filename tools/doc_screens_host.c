@@ -15,5 +15,5 @@ API void ge_dsp_percent(unsigned percent)
 API void ge_force_view(unsigned v){view=v;++generation;}
 /* GLOBAL SETTINGS -> DISPLAY -> SIGNAL CHAIN: 0 SMALL, 1 MEDIUM, 2 LARGE. */
 API void ge_chain_size_set(unsigned n){globals.chain_size=n;++generation;}
-/* GLOBAL SETTINGS -> DISPLAY -> FOOTSWITCH: 0 SELECTED, 1 CTL. */
+/* GLOBAL SETTINGS -> FOOTSWITCH -> FOOTSW: 0 SELECTED, 1 CTL. */
 API void ge_ctl_mode_set(unsigned n){globals.footswitch_ctl=n;++generation;}
