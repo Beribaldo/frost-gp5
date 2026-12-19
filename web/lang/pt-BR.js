@@ -1310,7 +1310,7 @@ export default {
     "Rounds the sub off.": "Arredonda o sub.",
     "The wah position: heel (0) is dark, toe (100) is bright.": "A posição do wah: calcanhar (0) é escuro, ponta (100) é brilhante.",
     "How sharp the wah is; 50 is the classic setting.": "O quanto o wah é marcado; 50 é o ajuste clássico.",
-    "ON moves the wah from an expression pedal on MIDI CC 101.": "Em ON o wah se move com um pedal de expressão pelo MIDI CC 101.",
+    "ON moves the wah from an expression pedal on MIDI CC 102.": "Em ON o wah se move com um pedal de expressão pelo MIDI CC 102.",
     "How long the tail rings.": "Quanto tempo a cauda soa.",
     "How much octave grows in the tail. With CLOUD on, how far the cloud drifts.": "Quanta oitava cresce na cauda. Com CLOUD ligado, o quanto a nuvem se move.",
     "The size of the space.": "O tamanho do espaço.",
