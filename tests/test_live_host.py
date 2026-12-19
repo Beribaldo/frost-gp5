@@ -40,6 +40,29 @@ class LiveHostTests(unittest.TestCase):
         self.assertEqual(self.slot(4)['values'][0],1);self.assertAlmostEqual(self.c.ge_actual_value(4,0),1.0,places=5)
         self.assertEqual(self.host([0x7e,0x15,4,1,*struct.pack('<h',999)]),b'\x7e\x15\x01');self.settle()  # clamped to 100
         self.assertEqual(self.slot(4)['values'][1],100)
+    def test_instrument_bass_sets_instr_of_new_effects_only(self):
+        """GLOBAL SETTINGS > AUDIO > INSTRUMENT BASS: an effect added to a block starts with INSTR BASS (its last
+        switch), on the pedal and in the DSP. Effects already in the chain keep their INSTR, a model without INSTR
+        is left alone, and GTR (the default) adds effects as they are."""
+        TS,BD2,DROP=9,10,34;c=self.c
+        try:
+            self.assertEqual(self.host([0x7e,0x17,3,TS]),b'\x7e\x17\x01');self.settle()   # GTR: as before
+            self.assertEqual(self.slot(3)['values'][-1],0)
+            c.ge_set_bass_input(1)
+            self.assertEqual(self.host([0x7e,0x17,4,BD2]),b'\x7e\x17\x01');self.settle()
+            d=self.slot(4);self.assertEqual((d['type'],d['values'][-1]),(BD2,1))
+            self.assertAlmostEqual(c.ge_actual_value(4,d['count']-1),1.0,places=5)
+            self.assertEqual(self.slot(3)['values'][-1],0)                                   # already there: kept
+            self.assertEqual(self.host([0x7e,0x17,3,TS]),b'\x7e\x17\x01');self.settle()    # same type again: kept
+            self.assertEqual(self.slot(3)['values'][-1],0)
+            self.assertEqual(self.host([0x7e,0x15,4,d['count']-1,0,0]),b'\x7e\x15\x01');self.settle()
+            self.assertEqual(self.slot(4)['values'][-1],0)                                   # and it can be set back
+            self.assertEqual(self.host([0x7e,0x17,5,DROP]),b'\x7e\x17\x01');self.settle()   # no INSTR: as added with GTR
+            bass=self.slot(5);self.assertEqual(bass['type'],DROP)
+            c.ge_set_bass_input(0)
+            for t in (255,DROP):self.assertEqual(self.host([0x7e,0x17,5,t]),b'\x7e\x17\x01');self.settle()
+            self.assertEqual(self.slot(5),bass)
+        finally:c.ge_set_bass_input(0)
     def test_chain_reply_reports_dsp_limit_refusals_for_the_website_popup(self):
         c=self.c;r=self.host([0x7e,0x18]);count=r[REV+5];self.assertEqual(r[REV+6],0)
         try:

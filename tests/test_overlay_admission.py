@@ -21,6 +21,41 @@ FILTRAMP, FORMANT = 98, 108   # 2026-12-16: FORMANT has its own module (row 81),
 POOL, POOL2 = (int(re.search(r"#define %s (\d+)u" % name, SOURCE).group(1)) for name in ("FROST_OVL_POOL", "FROST_OVL_POOL2"))
 
 
+def _type_ids():
+    ids = {}
+    for header in ("engine/metadata.h", "engine/library.h"):
+        text = (Path(__file__).resolve().parents[1] / header).read_text(encoding="utf-8")
+        for body in re.findall(r"enum[^{;]*\{([^}]*)\}", text):
+            value = -1
+            for item in re.sub(r"/\*.*?\*/", "", body, flags=re.S).split(","):
+                name, _, given = (x.strip() for x in item.partition("="))
+                if not name:
+                    continue
+                value = value + 1 if not given else int(given.rstrip("u"), 0) if given[:1].isdigit() else ids.get(given)
+                if value is None:
+                    break
+                ids.setdefault(name, value)
+    return ids
+
+
+_METADATA = (Path(__file__).resolve().parents[1] / "engine/metadata.h").read_text(encoding="utf-8")
+_IDS = _type_ids()
+ANTDLY = _IDS["FROST_ANTDLY"]
+DELAYS = {_IDS[n] for n in re.findall(r"FROST_\w+", re.search(r"case (FROST_DELAY:[^;]*)return FROST_WORKSPACE_DELAY;", _METADATA).group(1))}
+PARTNERS = {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_antdly_partner_ok\(unsigned type\)\s*\{([^}]*)\}", _METADATA).group(1))}
+
+
+def antdly_ok(route):
+    """ANT DELAY's rule (engine/metadata.h frost_antdly_step): the release DSP checks it in the same admission."""
+    state = 0
+    for kind in route:
+        if kind == ANTDLY:
+            state += 4 if state & 1 else 1
+        elif kind in DELAYS and kind not in PARTNERS:
+            state |= 2
+    return state < 3
+
+
 def fits(sizes):
     """Whether the modules can be shared out between the two pools (a module never crosses)."""
     first = {0}
@@ -105,6 +140,11 @@ class OverlayAdmissionTest(unittest.TestCase):
         split = [route for route in routes if sum(need(route)) > POOL]
         self.assertTrue(any(fits(need(route)) for route in split))
         self.assertTrue(any(not fits(need(route)) and sum(need(route)) <= POOL + POOL2 for route in split))
+        # ANT DELAY: alone, with a partner (SHIMMER), with a second ANT DELAY, with a plain DELAY; refused ones reach the rule
+        shimmer, delay = _IDS["FROST_SHIMMER"], _IDS["FROST_DELAY"]
+        for route in ([ANTDLY], [shimmer, ANTDLY], [ANTDLY, ANTDLY], [delay, ANTDLY], [ANTDLY, delay], [shimmer, ANTDLY, ANTDLY]):
+            routes.append(route + [255] * (9 - len(route)))
+        self.assertEqual([antdly_ok(r) for r in routes[-6:]], [True, True, False, False, False, False])
         for total in (POOL - 8, POOL, POOL + 8):
             self.assertIn(total, subsets)
             routes.append(subsets[total] + [255] * (9 - len(subsets[total])))
@@ -129,7 +169,7 @@ class OverlayAdmissionTest(unittest.TestCase):
             uc.mem_write(scratch, struct.pack("<9I", *route))
             result = target.call("frost_ovl_fits", scratch)
             self.assertTrue(result["returned"], result)
-            self.assertEqual(result["r0"], int(fits(need(route))), route)
+            self.assertEqual(result["r0"], int(fits(need(route)) and antdly_ok(route)), route)
             if baseline and max([k for k in route if k != 255], default=0) < baseline_types:   # types the baseline knows
                 baseline.uc.mem_write(scratch, struct.pack("<9I", *route))
                 old = baseline.call("frost_ovl_fits", scratch)

@@ -2,15 +2,16 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.14';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.14';
-import { keepName } from './i18n.js?v=1.18.14';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.14';
-import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.14';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.14';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.14';
-import { ICONS } from './color_icons.js?v=1.18.14';
-import { tempo as globalTempo } from './tempo.js?v=1.18.14';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.18';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.18';
+import { keepName } from './i18n.js?v=1.18.18';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.18';
+import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.18';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.18';
+import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.18';
+import { ICONS } from './color_icons.js?v=1.18.18';
+import { tempo as globalTempo } from './tempo.js?v=1.18.18';
+import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.18.18';
 /** "SQUASH on" (Color skins: "Squash on"; short codes such as NR or DST stay as they are). */
 const workbench = () => typeof document !== 'undefined' && document.documentElement?.dataset?.skin === 'frost';
 const stateText = (eff, on) => workbench() ? (on ? 'ON' : 'OFF') : `${eff.short.length > 3 ? niceName(eff.short) : eff.short} ${on ? 'on' : 'off'}`;
@@ -26,7 +27,7 @@ export function splitOpen(types, order, slot) {
 export const joinsSplit = (types, order, slot) => types[slot] === RAINSEL && splitOpen(types, order, slot);
 const JOIN_NAME = 'Join A+B';
 /** Words that find an effect in the effects lists: its names and family, and "join" for the RAINSEL that joins a SPLIT. */
-const findText = t => { const e = catalog.effects[t]; return `${e.name} ${e.short} ${catalog.categories[e.category]}${t === RAINSEL ? ' join merge a+b unir' : ''}`.toLowerCase(); };
+const findText = t => { const e = catalog.effects[t]; return `${e.name} ${e.short} ${catalog.categories[e.category]} ${likeText(t)}${t === RAINSEL ? ' join merge a+b unir' : ''}`.toLowerCase(); };
 let catalog = null;
 export async function loadCatalog() {
   if (!catalog) catalog = await (await fetch('effects.json', { cache: 'no-cache' })).json();
@@ -353,7 +354,8 @@ export class LiveView extends EventTarget {
       b.disabled = !c.editable; b.draggable = c.editable;
       const icon = el('span', 'fxp-icon'); icon.innerHTML = workbenchIcon(e);
       const info = el('span', 'fxp-info'); info.append(el('strong', '', niceName(e.name)), el('small', '', catalog.categories[e.category]));
-      b.append(el('span', 'fxp-grip'), icon, info, el('span', 'fxp-add', '+'));
+      const about = infoButton(t, catalog);
+      b.append(el('span', 'fxp-grip'), icon, info, ...(about ? [about] : []), el('span', 'fxp-add', '+'));
       b.title = full ? `${niceName(e.name)}: drag onto a block to replace it` : `${niceName(e.name)}: drag into the chain, or click to add it after the selected block`;
       b.setAttribute('aria-label', `Add ${e.name}`);
       b.ondragstart = ev => { this.dragEffect = t; this.dragging = null; b.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'copy'; ev.dataTransfer.setData('text/plain', e.name); };
@@ -513,10 +515,11 @@ export class LiveView extends EventTarget {
     const quiet = detect && seq === (this.edits || 0) && !this.busy && !this.pending.size && !this.stepping && !this.locked;
     for (const [s, d] of seen) {
       const o = this.vals[s];
-      if (quiet && o && (o.type !== d.type || o.enabled !== d.enabled || o.values.join() !== d.values.join()) && [...this.hist.undo, ...this.hist.redo].some(e => e.s === s && e.kind !== 'order')) this.clearHistory();
+      if (quiet && o && (o.type !== d.type || o.enabled !== d.enabled || o.values.join() !== d.values.join()) && [...this.hist.undo, ...this.hist.redo].some(e => e.kind !== 'order' && (e.edits || [e]).some(x => x.s === s))) this.clearHistory();
       this.vals[s] = d;
     }
     this.loadedAt = Date.now();
+    this.emitHistory();   // the edit tools follow the values read (All BASS / All GTR)
   }
   /** The controls laid over a pedal's art: knobs on the recessed panel (labels under them), two-way switches under it.
    *  Positions are in pedal units; css (rig.css) turns a unit into 1cqw of the block. */
@@ -1087,7 +1090,7 @@ export class LiveView extends EventTarget {
     this.hist = { undo: [], redo: [] };
     if (had) this.emitHistory();
   }
-  /** Remember an edit {kind: param|switch|type|order, s, p, from, to}. Turns of one control within 1 s become one step. */
+  /** Remember an edit {kind: param|switch|type|order, s, p, from, to} or {kind: many, edits: [{s, p, from, to}]}. Turns of one control within 1 s become one step. */
   record(e) {
     const h = this.hist ??= { undo: [], redo: [] }, now = Date.now(), last = h.undo[h.undo.length - 1];
     if (last && (e.kind === 'param' || e.kind === 'switch') && last.kind === e.kind && last.s === e.s && last.p === e.p && now - last.at < 1000) {
@@ -1111,6 +1114,8 @@ export class LiveView extends EventTarget {
         ok = await this.act(async () => dir === 'undo'
           ? await this.live.setType(e.s, EMPTY) && await this.live.setOrder(e.from)
           : await this.live.setType(e.s, e.type) && await this.live.setOrder(e.to), 'effect', true);
+      } else if (e.kind === 'many') {
+        for (const x of dir === 'undo' ? [...e.edits].reverse() : e.edits) this.queue(x.s, x.p, dir === 'undo' ? x.from : x.to, false);
       } else {
         if (this.selected !== e.s) await this.select(e.s);
         if (e.kind === 'param') this.queue(e.s, e.p, v, false);
@@ -1208,7 +1213,9 @@ export class LiveView extends EventTarget {
       const dragOn=b.draggable;star.onpointerdown=()=>{b.draggable=false;addEventListener('pointerup',()=>{b.draggable=dragOn;},{once:true});};
       star.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' ')ev.stopPropagation();};
       star.onclick=ev=>{ev.stopPropagation();ev.preventDefault();this.toggleFavoriteEffect(t,star);};
-      b.append(art,info,star,el('span','fx-add',t===current?'✓':'+'));
+      const about=infoButton(t,catalog);
+      // The corner button tells what the effect does (Ignacio's call: it takes the place of the old "+"); a click on the card loads it.
+      b.append(art,info,star,about||el('span','fx-add',t===current?'✓':'+'));
       b.setAttribute('aria-label',`${e.name}, ${t===current?'currently loaded':'load into slot '+(pos+1)}${cost?`, ${cost}`:''}${why?`. ${why}`:''}`);
       b.title=t===current?'Loaded in the selected block':why?`${why}${no.kind==='dsp'||!cost?'':` (${cost})`}`:'Click to load into the selected block, or drag onto any block';
       b.onclick=()=>{if(t!==current&&this.selected===s){this.closeLibrary();this.loadInto(s,t);}};
@@ -1233,8 +1240,10 @@ export class LiveView extends EventTarget {
   refusalText(no,t,room=roomFor(catalog,this.chainState.types,this.vals,this.selected)) {
     if(no.kind==='shared'){
       const other=niceName(catalog.effects[no.with].name),n=catalog.rooms[catalog.effects[t].room];
-      return n===1?`It uses the same memory as ${other}, and the pedal has room for only one of them. Replace ${other} to use it.`:`The pedal has room for ${n} effects of this kind, and the chain has them already.`;
+      return n===1||n===undefined?`It uses the same memory as ${other}, and the pedal has room for only one of them. Replace ${other} to use it.`:`The pedal has room for ${n} effects of this kind, and the chain has them already.`;
     }
+    if(no.kind==='tail'){const other=niceName(catalog.effects[no.with].name);
+      return `ANT DELAY uses the free end of the delay memory, and ${other} needs all of it. ANT DELAY works beside SHIMMER, FREEZE, REVERSE, LOFI, DUCKVERB or PITCHDLY. Replace ${other} to use it.`;}
     if(no.kind==='memory')return 'It does not fit in the effect memory beside the rest of this chain. Replace one of the larger effects first.';
     return `Probably too heavy for this chain: the pedal needs ≈${percent(catalog,addCost(t,catalog.effects[t]))}% DSP free to add it, and ≈${room.left}% is left.`;
   }
@@ -1374,7 +1383,6 @@ export class LiveView extends EventTarget {
     title.append(el('div', 'eyebrow', eff ? `Block ${pos + 1} of ${list.length} · ${catalog.categories[eff.category]}` : `Free block · ${this.filledOrder(c).length} of ${c.order.length} in use`), keepName(el('h2', '', eff ? niceName(eff.name) : 'Empty slot'), !!eff));
     if (eff) {
       const icon = el('span', 'workbench-badge'); icon.innerHTML = workbenchIcon(eff); title.prepend(icon);
-      if (d.type === 33) title.append(el('p', 'workbench-description', 'Plays a converted capture approximation.'));
     }
     const action = (text, label, fn, disabled = false, className = 'btn ghost small') => {
       const b = el('button', className, text); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.disabled = !c.editable || disabled; b.onclick = fn; actions.append(b); return b;
@@ -1415,8 +1423,19 @@ export class LiveView extends EventTarget {
       if (qualityControl) box.append(qualityControl);
       if (!eff.params.length) box.append(el('p', 'noparams', 'This effect has no settings.'));
     } else box.append(el('p', 'noparams', 'Choose an effect to fill this block. A new block starts switched off.'));
-    this.inspector.append(head, box);
+    this.inspector.append(head);
+    if (eff && effectInfo(d.type)) this.inspector.append(this.aboutBlock(d.type));
+    this.inspector.append(box);
     if (eff?.params.length) this.inspector.append(el('p', 'workbench-help', 'Drag a knob up or down or scroll on it (Shift: fine), double-click for the default, or use the arrow keys.'));
+  }
+  /** What the selected effect does and the pedals or plugins it resembles, with an "i" for the full panel. */
+  aboutBlock(type) {
+    const box = el('div', 'workbench-about'), text = el('p', 'workbench-abouttext', effectInfo(type).about);
+    const more = infoButton(type, catalog, 'fx-infobtn workbench-aboutbtn');
+    box.append(text);
+    const like = likeBlock(type); if (like) box.append(like);
+    if (more) box.append(more);
+    return box;
   }
   /** Quality uses labelled buttons over the same stored select, including pedal-side sync. */
   qualityField(s, i, p, v) {
@@ -1697,6 +1716,33 @@ export class LiveView extends EventTarget {
       try { await this.flushParams(live, pending); }
       finally { if (this.pending === pending) this.paramWork = null; resolve(); }
     }, 40));
+  }
+  /** The blocks of the chain with a bass switch: INSTR (GTR / BASS, their last setting) or BLEND's PICKUP BASS, as
+   *  { s, p, bass, value }. A block the pedal answers without the switch (an earlier Frost) is left out. */
+  bassSwitches() {
+    const c = this.chainState, out = [];
+    for (const s of c?.order || []) {
+      const d = this.vals?.[s], eff = catalog?.effects[d?.type];
+      if (!eff || d.type !== c.types[s]) continue;
+      const ps = eff.params, last = ps.length - 1;
+      const p = ps[last]?.name === 'INSTR' ? last : ps.findIndex(x => x.name === 'PICKUP' && x.labels?.[x.max] === 'BASS');
+      if (p >= 0 && d.values[p] !== undefined) out.push({ s, p, bass: ps[p].max, value: d.values[p] });
+    }
+    return out;
+  }
+  /** Every bass switch of the chain is on BASS (false when the chain has none). */
+  get allBass() { const w = this.bassSwitches(); return w.length > 0 && w.every(x => x.value === x.bass); }
+  /** All bass switches of the chain to BASS, or back to GTR when all already are (PICKUP BASS back to SINGLE), as one
+   *  undo step. Each block keeps its own switch, saved with the preset as before. Returns how many changed. */
+  allInstr(bass = !this.allBass) {
+    if (!this.live || !this.chainState?.editable || this.locked || this.paused) return 0;
+    const edits = [];
+    for (const w of this.bassSwitches()) {
+      const to = bass ? w.bass : w.value === w.bass ? 0 : w.value;
+      if (to !== w.value) { edits.push({ s: w.s, p: w.p, from: w.value, to }); this.queue(w.s, w.p, to, false); }
+    }
+    if (edits.length) this.record({ kind: 'many', s: edits[0].s, edits });
+    return edits.length;
   }
   /** One parameter request at a time, retaining the newest value of each knob while the pedal catches up. */
   async flushParams(live, pending) {

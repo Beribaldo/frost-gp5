@@ -21,6 +21,8 @@
  *    sticking at the last bit.
  *  - the loop length is a whole number of samples (the original's is fractional).
  *  - FEEDBACK stops at 0.98: the original's 1.0 never dies away.
+ *  - with FEEDBACK, the fed-back value goes through a soft knee above 0.5 and stays under 1.0, so feedback no longer
+ *    overloads the output (the original only scales it down above 1.0).
  *  - |feedback| > 1 scaling uses a reciprocal from the float's bits and two Newton
  *    steps instead of a division.
  *  - LEVEL (50 = unity) on the whole output instead of the original's trim on the

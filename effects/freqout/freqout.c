@@ -89,8 +89,10 @@ FROST_HOT FROST_NOINLINE FROST_OVL(freqout) void frost_freqout_block(void *state
             lp+=sf*bp;hp=xi-lp-FO_DAMP*bp;bp+=sf*hp;
             v=(0.45f*bp+0.22f*fo_sin01(ph))*drive;
             v=frost_clampf(v,-1.5f,1.5f);v=v-0.14814815f*v*v*v;   /* cubic soft clip, 1 at 1.5 */
-            out=sw*sus*ceil*v;
-            y[i]=dry?xi+out:out;
+            if(dry){   /* 2026-12-19 (Discord, clipping): the harmonic gets the headroom the guitar leaves, ~2 x its envelope */
+                float room=0.98f-2.0f*ef;room=room<0.0f?0.0f:room;
+                out=sw*sus*(ceil<room?ceil:room)*v;y[i]=xi+out;
+            }else{out=sw*sus*ceil*v;y[i]=out;}
         }
         if(!((++cnt)&63u)){lp1=fo_flush(lp1);lp2=fo_flush(lp2);hp1=fo_flush(hp1);ef=fo_flush(ef);es=fo_flush(es);sus=fo_flush(sus);bp=fo_flush(bp);lp=fo_flush(lp);}
     }

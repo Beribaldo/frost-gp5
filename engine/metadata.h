@@ -66,6 +66,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_ENSEMBLE,  /* effects/ensemble: four-voice chorus (Airwindows ChorusEnsemble, modulation ring) */
        FROST_FLUTTER,   /* effects/flutter: tape wow and flutter (Airwindows Flutter2, modulation ring) */
        FROST_FORMANT,   /* effects/formant: vowel formant filter, momentary glide (its own overlay module since 2026-12-16) */
+       FROST_ANTDLY,    /* effects/antdly: ANT DELAY, a slapback in the delay ring's tail, beside SHIMMER (no workspace class of its own) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.
@@ -123,6 +124,37 @@ FROST_META_INLINE unsigned frost_type_is_delay(unsigned type)
 {return frost_type_workspace(type)==FROST_WORKSPACE_DELAY;}
 FROST_META_INLINE unsigned frost_type_is_reverb(unsigned type)
 {return frost_type_workspace(type)==FROST_WORKSPACE_REVERB;}
+/* ANT DELAY (effects/antdly) uses the delay ring's words FROST_ANTDLY_OFF.. (the tail), so it is not a
+ * delay-class type: it joins at most one delay-class block, and only one that leaves the tail unused (frost_antdly_step).
+ * Ring words each partner uses from the start (effects/antdly/antdly.c checks them against the partners'
+ * own constants); any other delay-class type uses the whole ring. */
+#define FROST_ANTDLY_OFF 18432u
+FROST_META_INLINE unsigned frost_antdly_partner_ok(unsigned type)
+{return type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_DUCKVERB || type==FROST_PITCHDLY;}
+/* Route admission, one type at a time inside the existing slot loops: start at 0, step every type, and
+ * frost_antdly_admits says whether the route may hold it: at most one ANT DELAY (a second adds 4), and the
+ * ring's owner, if any, a partner (bit 1 marks one that fills the tail; bit 0 is ANT DELAY). */
+FROST_META_INLINE unsigned frost_antdly_step(unsigned st,unsigned type)
+{if(type==FROST_ANTDLY)return st+((st&1u)?4u:1u);if(frost_type_is_delay(type) && !frost_antdly_partner_ok(type))st|=2u;return st;}
+#define frost_antdly_admits(st) ((st)<3u)
+/* The release DSP checks the rule in dsp-data flash (frost_ovl_admit_tail, firmware/dsp/overlay_plan.h), reached
+ * from the overlay admission every route and preset write passes, so the LARGE route code keeps its size. */
+#if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+#define FROST_ANTDLY_IN_ADMISSION 1
+#endif
+/* The route code steps and checks through these, so the release build compiles it to the code of before; there the
+ * route commit also leaves ANT DELAY without its ring, and frost_ovl_plan_load (dsp-data flash) binds it. */
+#ifdef FROST_ANTDLY_IN_ADMISSION
+#define FROST_ANTDLY_RING_HERE(type) frost_type_is_delay(type)
+#define FROST_ANTDLY_DECL
+#define FROST_ANTDLY_STEP(st,type) ((void)0)
+#define FROST_ANTDLY_REFUSES(st) 0
+#else
+#define FROST_ANTDLY_RING_HERE(type) (frost_type_is_delay(type) || (type)==FROST_ANTDLY)
+#define FROST_ANTDLY_DECL unsigned ants=0;
+#define FROST_ANTDLY_STEP(st,type) ((st)=frost_antdly_step((st),(type)))
+#define FROST_ANTDLY_REFUSES(st) (!frost_antdly_admits(st))
+#endif
 /* Defaults are a preset contract, not the number of registered effect types. */
 static inline unsigned frost_default_type(unsigned slot)
 {

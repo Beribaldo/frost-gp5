@@ -23,19 +23,34 @@ static const float cali_eq_k_bass[FROST_CALI_EQ_BANDS][2] FROST_XRODATA={
     {-0.989867473f,0.846195442f},{-0.841953084f,0.486674132f}};
 void frost_cali_eq_reset(FrostCaliEq *s)
 {unsigned i;for(i=0;i<FROST_CALI_EQ_BANDS;++i)s->s[i][0]=s->s[i][1]=0.0f;for(i=0;i<=FROST_CALI_EQ_BANDS;++i){s->db[i]=0.0f;s->k[i]=1.0f;}}
-FROST_HOT FROST_NOINLINE FROST_OVL(cali_eq) float frost_cali_eq_sample(FrostCaliEq *s,float x,const float *p)
+/* 2026-12-19: block entry. The slider caches and the band table are settled once a block and the
+ * ten section states stay in locals across the samples; each sample runs the same five sections with
+ * the same expressions, so it is bit-identical to the old per-sample kernel (tests/block_reference.h
+ * ref_cali_eq_sample). The sample entry is a one-sample block. */
+FROST_HOT FROST_NOINLINE FROST_OVL(cali_eq) void frost_cali_eq_block(void *state,const float *xs,float *ys,unsigned n,const float *p,const float *p_start)
 {
-    unsigned i;const float (*kt)[2]=p[FROST_CALI_EQ_BANDS+1]>0.5f?cali_eq_k_bass:cali_eq_k;
+    FrostCaliEq *s=(FrostCaliEq *)state;unsigned i,j;const float (*kt)[2]=p[FROST_CALI_EQ_BANDS+1]>0.5f?cali_eq_k_bass:cali_eq_k;
+    float st[FROST_CALI_EQ_BANDS][2],K[FROST_CALI_EQ_BANDS],k1[FROST_CALI_EQ_BANDS],k2[FROST_CALI_EQ_BANDS],out;(void)p_start;
     FROST_UNROLL(6)
     for(i=0;i<=FROST_CALI_EQ_BANDS;++i)if(p[i]!=s->db[i]){s->db[i]=p[i];s->k[i]=frost_db_to_gain(p[i]);}
     FROST_UNROLL(5)
-    for(i=0;i<FROST_CALI_EQ_BANDS;++i){
-        float k1=kt[i][0],k2=kt[i][1],v,u,a,K=s->k[i];
-        v=x-k2*s->s[i][1];u=v-k1*s->s[i][0];
-        a=k2*v+s->s[i][1];
-        s->s[i][1]=k1*u+s->s[i][0];s->s[i][0]=u;
-        x=0.5f*(1.0f+K)*x+0.5f*(1.0f-K)*a;
+    for(i=0;i<FROST_CALI_EQ_BANDS;++i){st[i][0]=s->s[i][0];st[i][1]=s->s[i][1];K[i]=s->k[i];k1[i]=kt[i][0];k2[i]=kt[i][1];}
+    out=s->k[FROST_CALI_EQ_BANDS];
+    for(j=0;j<n;++j){
+        float x=xs[j];
+        FROST_UNROLL(5)
+        for(i=0;i<FROST_CALI_EQ_BANDS;++i){
+            float v,u,a;
+            v=x-k2[i]*st[i][1];u=v-k1[i]*st[i][0];
+            a=k2[i]*v+st[i][1];
+            st[i][1]=k1[i]*u+st[i][0];st[i][0]=u;
+            x=0.5f*(1.0f+K[i])*x+0.5f*(1.0f-K[i])*a;
+        }
+        ys[j]=frost_rail(x*out,12.0f);
     }
-    return frost_rail(x*s->k[FROST_CALI_EQ_BANDS],12.0f);
+    FROST_UNROLL(5)
+    for(i=0;i<FROST_CALI_EQ_BANDS;++i){s->s[i][0]=st[i][0];s->s[i][1]=st[i][1];}
 }
+FROST_HOT FROST_NOINLINE FROST_OVL(cali_eq) float frost_cali_eq_sample(FrostCaliEq *s,float x,const float *p)
+{float y;frost_cali_eq_block(s,&x,&y,1u,p,0);return y;}
 #include "../../engine/overlay_far_off.h"

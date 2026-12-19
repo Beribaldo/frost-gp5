@@ -58,6 +58,7 @@ function codeFits(catalog, types) {
  * Why the pedal would refuse effect `type` in slot s, or null. The same checks as the firmware's route admission
  * (firmware/protocol/route_large.c, firmware.h frost_ovl_fits, engine/load_budget.h):
  *  { kind: 'shared', with } the effect `with` (a type on the board) already uses the memory both need,
+ *  { kind: 'tail', with } ANT DELAY and `with` cannot share the delay memory (ANT DELAY needs its free end),
  *  { kind: 'memory' } the chain's effect code would not fit (CHAIN TOO BIG), { kind: 'dsp' } too heavy (DSP LIMIT).
  */
 export function refusal(catalog, types, vals, s, type) {
@@ -65,6 +66,12 @@ export function refusal(catalog, types, vals, s, type) {
   if (!eff || types[s] === Number(type)) return null;
   const same = eff.room ? others.filter(t => catalog.effects[t]?.room === eff.room) : [];
   if (eff.room && catalog.rooms && same.length >= catalog.rooms[eff.room]) return { kind: 'shared', with: same[0] };
+  // ANT DELAY takes the delay memory's tail (engine/metadata.h frost_antdly_step): one of it, beside no delay-room
+  // effect (room 2) but those that leave the tail free. { kind: 'tail', with } names the one in the way.
+  const ant = others.find(t => catalog.effects[t]?.ringTail), fills = t => catalog.effects[t]?.room === 2 && !catalog.effects[t]?.leavesTail;
+  if (eff.ringTail && ant !== undefined) return { kind: 'shared', with: ant };
+  if (eff.ringTail && others.some(fills)) return { kind: 'tail', with: others.find(fills) };
+  if (ant !== undefined && fills(Number(type))) return { kind: 'tail', with: ant };
   if (catalog.codePool && !codeFits(catalog, [...others, Number(type)])) return { kind: 'memory' };
   return roomFor(catalog, types, vals, s)?.fits(type, eff) === false ? { kind: 'dsp' } : null;
 }

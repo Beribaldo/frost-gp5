@@ -23,7 +23,7 @@
 int frost_chain_request_route_large(FrostChain *s,const unsigned *types,const unsigned *order,unsigned pre_count);
 FROST_DSP_RAM int frost_chain_request_route_large(FrostChain *s,const unsigned *types,const unsigned *order,unsigned pre_count)
 {
-    unsigned i,irs=0,delays=0,mods=0,reverbs=0,mask=0,changed=pre_count!=s->pre_count;
+    unsigned i,irs=0,delays=0,mods=0,reverbs=0,mask=0,changed=pre_count!=s->pre_count;FROST_ANTDLY_DECL
     unsigned next_types[FROST_SLOTS],next_order[FROST_SLOTS];
     if(s->transition || !types || !order || pre_count>FROST_SLOTS)return 0;
     for(i=0;i<FROST_SLOTS;++i){
@@ -34,9 +34,15 @@ FROST_DSP_RAM int frost_chain_request_route_large(FrostChain *s,const unsigned *
         if(frost_type_is_reverb(types[i]) && (!s->reverb_workspace || ++reverbs>FROST_REVERB_WORKSPACES))return 0;
         if(order[i]>=FROST_SLOTS || (mask&(1u<<order[i])))return 0;
         mask|=1u<<order[i];
+#ifndef FROST_ANTDLY_IN_ADMISSION
+        FROST_ANTDLY_STEP(ants,types[i]);
+#endif
         if(types[i]!=s->slots[i].type || order[i]!=s->order[i])changed=1;
         next_types[i]=types[i];next_order[i]=order[i];
     }
+#ifndef FROST_ANTDLY_IN_ADMISSION
+    if(FROST_ANTDLY_REFUSES(ants))return 0;
+#endif
 #ifdef FROST_CONTROLLER_DELAY
     if(!frost_chain_audio_streams_fit(irs,delays))return 0;
 #endif
