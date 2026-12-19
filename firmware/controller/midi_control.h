@@ -30,6 +30,7 @@ static unsigned midi_expression_last=255u,midi_expression_assigned;static int mi
 static uint32_t midi_expression_ms;   /* when CC 102 last moved */
 static unsigned midi_preset=255,midi_clock_enabled,midi_clock_ticks,midi_clock_running,midi_tempo_pending;
 static uint32_t midi_tap_mark,midi_clock_mark,midi_clock_last,midi_tempo;
+static uint32_t midi_relative_ms;static int midi_relative_dir;   /* CC 100: the last step (midi_step_preset) */
 static void fsw_reset(void);
 static unsigned led_dirty;static uint32_t led_changed_ms;   /* LED colours from the website, not saved yet */
 /* At boot only: a DSP reconnect (fw_dsp_ready -> midi_init) keeps a colour that is still waiting to be saved. */
@@ -41,6 +42,7 @@ static void midi_init(void)
     expr_want=255u;expr_awaiting=0;expr_next_ms=gp5_ms();
     midi_preset=255;midi_clock_enabled=midi_clock_ticks=midi_clock_running=midi_tempo_pending=0;
     midi_tap_mark=midi_clock_mark=midi_clock_last=midi_tempo=0;
+    midi_relative_ms=0;midi_relative_dir=0;
     midi_tap_tempo=midi_tap_note=midi_tap_target=255u;
     fsw_reset();
 }
@@ -97,6 +99,10 @@ static int midi_load(unsigned preset)
     if(preset>=FROST_PRESETS || !store_preset(preset))return 0;
     midi_preset=preset;return 1; /* one bounded latest-wins recall mailbox */
 }
+/* CC 100: one step per detent. Some encoders send two messages per detent, and one message can reach the pedal twice
+ * (its USB port and the website's controller bridge): the same direction again within 40 ms is the same detent.
+ * A step that is ignored does not restart the window, so a fast spin still moves (every other message at worst). */
+#define MIDI_RELATIVE_MS 40u
 static void midi_step_preset(int direction)
 {
     unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
@@ -341,7 +347,11 @@ void fw_midi_event(const uint8_t *packet)
     if(cin!=0x0bu || status!=0xb0u || cc>=128u || value>=128u)return;
     if(cc==100u){
         /* One detent of 7-bit two's complement. Zero can be a button release. */
-        if(value==1u || value==127u)midi_step_preset(value==1u?1:-1);
+        if(value==1u || value==127u){
+            int dir=value==1u?1:-1;
+            if(dir==midi_relative_dir && now-midi_relative_ms<MIDI_RELATIVE_MS)return;
+            midi_relative_dir=dir;midi_relative_ms=now;midi_step_preset(dir);
+        }
         return;
     }
     if(cc==101u){midi_volume=value;return;}

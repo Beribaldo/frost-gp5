@@ -377,6 +377,24 @@ class MidiTests(live_tests.LiveHostTests):
         self.pc(101)
         self.settle()
         self.assertEqual(c.ge_current_preset(),stored[1])
+    def test_relative_preset_cc_one_step_per_detent(self):
+        """Two messages for one detent (encoders that send twice, or USB plus the website's bridge) within 40 ms are
+        one step; the same direction later, or the other direction at once, is a new step."""
+        c=self.c
+        for preset in (22,40,57):
+            self.assertEqual(c.ge_flash_save(preset),1);self.settle()
+        record=(ct.c_uint8*512)()
+        stored=[i for i in range(60) if c.ge_preset_record(i,record)]
+        self.assertEqual(len(stored),3)   # a double step lands on another preset
+        self.pc(stored[0]);self.settle()
+        self.cc(100,1);c.ge_advance(5);self.cc(100,1);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[1])
+        c.ge_advance(100);self.cc(100,1);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[2])
+        c.ge_advance(100);self.cc(100,127);c.ge_advance(5);self.cc(100,127);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[1])
+        c.ge_advance(100);self.cc(100,1);self.cc(100,127);self.settle()   # a real reversal is never dropped
+        self.assertEqual(c.ge_current_preset(),stored[1])
     def test_tuner_bypass_and_preserved_effect_states(self):
         before=self.chain()[2]
         self.cc(114,127);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,0)
