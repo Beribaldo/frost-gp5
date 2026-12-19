@@ -267,6 +267,13 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
             '        moved = {n: [hex(x) for x in seen.get(n, [])] for n, a in pinned.items() if seen.get(n) != [a]}\n'
             '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache.unused, FROST_OVL_POOL): {moved}")\n'
             '        print("DSP pinned LARGE addresses: %%d OK" %% len(pinned))\n'%pinned+needle))
+    if overlays:
+        # 2026-12-19: a module runs from its copy in the LARGE pool, so a PC-relative branch out of it (VERBITY2's
+        # memset) jumps to a wrong address and hangs the DSP. The build stops on one (tools/check_overlay_calls.py).
+        for name in ('check_overlay_calls.py','audit_gp5_layout.py'):shutil.copy2(ROOT/'tools'/name,destination/'platform/dsp'/name)
+        text=builder.read_text()
+        if text.count(needle)!=1:raise ValueError('DSP overlay call check patch mismatch')
+        builder.write_text(text.replace(needle,'        subprocess.run([sys.executable, str(HERE / "check_overlay_calls.py"), str(elf)], check=True)\n'+needle))
     text=builder.read_text()
     sections='(".data", ".bss", ".large")'
     large="used.get('.large', 0)"
