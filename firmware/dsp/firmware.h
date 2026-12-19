@@ -306,8 +306,6 @@ uint64_t frost_ovl_loaded_inv; /* inverted set of the loaded modules: 0..63; the
  * chain with one of them copies only its code. Only the amp heads share a module. */
 /* 2026-12-17: the clean amps (45-48) share DELUXE's module ampheads, the lead amps (49-51) JCM800's
  * module ampleads (row 86, amp_heads.c). */
-static inline unsigned frost_ovl_type(unsigned t)
-{return t>=FROST_DELUXE && t<=FROST_JC120?FROST_DELUXE:t>=FROST_JCM800 && t<=FROST_5150?FROST_JCM800:t;}
 FROST_LARGE_ONLY float frost_ovl_call(void *state,float x,const float *p,unsigned type)
 {FrostOvlKernel k=frost_ovl_kernel[type];return k?k(state,x,p):x;}
 /* Admission reads RAM only: the module of each type and its size are cached at boot.
@@ -391,7 +389,7 @@ FROST_XCODE_TAIL FROST_COLD __attribute__((noinline)) unsigned frost_ovl_copy_st
     FrostOvlCopy *c=&frost_ovl_copy;
     const unsigned modules=sizeof frost_ovl_modules/sizeof frost_ovl_modules[0];
 #if defined(__arm__) && defined(GP5_FIRMWARE)
-    __asm__ volatile("b 1f\n\t.rept 2\n\tnop\n\t.endr\n1:");
+    __asm__ volatile("nop");
 #endif
     /* copy_start and partial copies leave the cursor on a nonempty fitting
      * module, or at the end. Reporting needs no descriptor access. */
@@ -408,7 +406,24 @@ FROST_XCODE_TAIL FROST_COLD __attribute__((noinline)) unsigned frost_ovl_copy_st
          unsigned words=(n-c->offset)/4u;
          if(words>budget/4u)words=budget/4u;
          if(words){const uint8_t *stop=src+4u*words;
-             do{uint32_t w;__builtin_memcpy(&w,src,4u);__builtin_memcpy(dst,&w,4u);src+=4u;dst+=4u;}while(src!=stop);}
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+             /* Pool offsets and flash starts are word-aligned. Copy four words
+              * at a time without changing the per-block byte allowance. */
+             if(words>=4u){
+                 const uint8_t *group_end=src+4u*(words&~3u);
+                 __asm__ volatile(
+                     "1: ldmia %[src]!, {r4-r7}\n\t"
+                     "stmia %[dst]!, {r4-r7}\n\t"
+                     "cmp %[src], %[end]\n\t"
+                     "bne 1b"
+                     : [src] "+&r"(src),[dst] "+&r"(dst)
+                     : [end] "r"(group_end)
+                     : "r4","r5","r6","r7","cc","memory");
+             }
+#endif
+             for(;src!=stop;src+=4u,dst+=4u){
+                 uint32_t w;__builtin_memcpy(&w,src,4u);__builtin_memcpy(dst,&w,4u);
+             }}
          c->offset+=4u*words;budget-=4u*words;
          if(n-c->offset<4u && budget>=4u)while(c->offset<n){c->pos[c->offset]=o->start[c->offset];++c->offset;}}
         if(c->offset<n)return 1;

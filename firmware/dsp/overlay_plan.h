@@ -18,7 +18,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
 #endif
         frost_ovl_plan_cache.index[dst->type]=(uint8_t)(i+1u);
     }
-    /* the clean amp heads share DELUXE's module, the lead ones JCM800's (frost_ovl_type) */
+    /* Clean amp heads share DELUXE's module, and lead amp heads share JCM800's. */
     for(i=FROST_TWIN;i<=FROST_JC120;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_DELUXE];
     for(i=FROST_RECTIFIER;i<=FROST_5150;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_JCM800];
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
@@ -91,10 +91,10 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
 {
     const FrostChain *c=(const FrostChain *)chain;
     unsigned i,m,top=0;FrostOvlSet want={{0}};
-    /* ANT DELAY's ring is the delay workspace's tail; the route commit leaves it unbound (engine/metadata.h). */
-    for(i=0;i<FROST_SLOTS;++i)if(c->slots[i].type==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
     for(i=0;i<FROST_SLOTS;++i){
-        unsigned t=frost_ovl_type(c->slots[i].type),index;
+        unsigned t=c->slots[i].type,index;
+        /* The route commit leaves ANT DELAY's shared ring unbound. */
+        if(t==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
         if(t<FROST_EFFECTS && (index=frost_ovl_plan_cache.index[t])!=0u)
             FROST_OVL_ADD(want,index-1u);
     }
@@ -174,5 +174,9 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     }
     frost_ovl_loaded_bytes=top;
     frost_ovl_map_blocks();frost_ovl_copy_start();
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+    /* Preserve the following flash addresses after shortening the slot scan. */
+    __asm__ volatile("b 1f\n\t.space 74\n1:" ::: "memory");
+#endif
     __asm__ volatile("dsb\nisb" ::: "memory");
 }

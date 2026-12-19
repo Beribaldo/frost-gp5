@@ -123,7 +123,13 @@ static inline __attribute__((always_inline)) float sh_apm(int16_t *b,unsigned ba
 #define sh_ap(b,base,t,len,x,g) sh_apm(b,base,t,len,x,g,SH_M)
 /* Allpass read at a fractional length (linear interpolation): the tank's slow movement. */
 static inline __attribute__((always_inline)) float sh_ap_modm(int16_t *b,unsigned base,unsigned t,float len,float x,float g,unsigned msk)
-{unsigned i=(unsigned)len;float f=len-(float)i,d0=sh_rdm(b,base,t,i,msk),d=d0+f*(sh_rdm(b,base,t,i+1u,msk)-d0),w=x+g*d;sh_wrm(b,base,t,w,msk);return d-g*w;}
+{
+    unsigned i=(unsigned)len,read=base+i-t;
+    float f=len-(float)i,d0=frost_unpcm16(b[read&msk]),
+          d=d0+f*(frost_unpcm16(b[(read+1u)&msk])-d0),w=x+g*d;
+    sh_wrm(b,base,t,w,msk);
+    return d-g*w;
+}
 #define sh_ap_mod(b,base,t,len,x,g) sh_ap_modm(b,base,t,len,x,g,SH_M)
 /* QUALITY HQ, out of line (in the shimmer overlay, so STD keeps its registers and its size):
  * the same two grains, twice as long (372 ms). A longer grain crossfades half as often, so
@@ -139,7 +145,7 @@ static FROST_NOINLINE FROST_OVL(shimmer) void sh_hq_grains(const int16_t *h,unsi
 /* Triangle phase, +/-1, bent into a parabolic wave (within 0.6 dB of a sine): its slope, the
  * delay's pitch offset, glides through zero instead of holding one detune for half a cycle
  * (a held detune piles up pass after pass in the loop and beats against the dry). */
-static inline __attribute__((always_inline)) float sh_par(float l){return l*(2.0f-(l<0.0f?-l:l));}
+static inline __attribute__((always_inline)) float sh_par(float l){return l*(2.0f-__builtin_fabsf(l));}
 static inline __attribute__((always_inline)) float sh_tri(float *lfo,float *dir,float step)
 {float l=*lfo+*dir*step;if(l>1.0f){l=2.0f-l;*dir=-*dir;}else if(l< -1.0f){l=-2.0f-l;*dir=-*dir;}*lfo=l;return sh_par(l);}
 
@@ -239,6 +245,25 @@ static inline __attribute__((always_inline)) float shimmer_cloud(int16_t *hd,uns
     if(st){float d=sh_apm(hd,D_S1,t2,SH_S1,*sw,0.6f,D_M);*sw=sh_apm(hd,D_S2,t2,SH_S2,d,0.55f,D_M);}
     return w;
 }
+
+/* Clear up to eleven 32-bit history words per silent-wet sample. */
+static FROST_NOINLINE FROST_OVL(shimmer) void shimmer_clear(FrostShimmer *s,const float *x,float *y,unsigned n,float mix,unsigned st)
+{
+    uint32_t *w=(uint32_t *)(void *)s->ring->line.pcm;
+    unsigned i,c=s->clear+n,b,e;
+    if(c>1024u)c=1024u;
+    b=s->clear*11u;e=c*11u;if(e>SH_WORDS/2u)e=SH_WORDS/2u;
+    for(i=b;i<e;++i)w[i]=0u;
+    s->clear=c;
+    for(i=0;i<n;++i)y[i]=x[i]-mix*x[i];
+    if(st && n){
+        const unsigned start=frost_side_pos;
+        for(i=0;i<n;++i)frost_side[(start+i)&(FROST_SIDE_BLOCK-1u)]=0.0f;
+        frost_side_pos=start+n;
+        frost_side_used=1;
+    }
+}
+
 FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostShimmer *s=(FrostShimmer *)state;FrostDelay *m=s->ring;unsigned i;ShimK k;
@@ -248,6 +273,12 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
     const unsigned cl=p[7]>0.5f;         /* CLOUD: no octave; deeper movement, more diffusion */
     const unsigned md=hq|cl<<1;          /* both, as one mode word (s->hq): a change clears the rings */
     (void)p_start;
+    /* A reset or mode change silences the wet path for 1,024 samples (23 ms). */
+    if(md!=s->hq){s->hq=md;s->clear=0;}
+    if(s->clear<1024u){
+        shimmer_clear(s,x,y,n,mix,st);
+        return;
+    }
     /* DECAY: tank gain 0.45 at 0, 0.92 at 78, 0.96 at 100 (a curve, so most of the knob
      * is in the long, pad-like range). SHIMMER, the whole knob: the plain reverb stays the
      * body (down to SH_TKO at most), the octave climbs from inside the loop (SH_FB, and the
@@ -284,19 +315,6 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
     k.tp[11]=B_DA1+((k.la1*26u)>>6);  /*        +DA1 .41  -AB .30  -DB2 .25 */
     k.tp[12]=B_AB+((SH_AB*19u)>>6);
     k.tp[13]=B_DB2+((k.lb2*16u)>>6);
-    /* After a reset the ring holds another effect's words: clear both rings in pieces over
-     * the first 1,024 samples (16 blocks, 23 ms; 11 32-bit words per sample, so the block
-     * and sample entries finish together), silent wet meanwhile. */
-    if(md!=s->hq){s->hq=md;s->clear=0;}   /* QUALITY or CLOUD changed: clear again (23 ms without wet) */
-    if(s->clear<1024u){
-        uint32_t *w=(uint32_t *)(void *)m->line.pcm;unsigned c=s->clear+n,b,e;
-        if(c>1024u)c=1024u;
-        b=s->clear*11u;e=c*11u;if(e>SH_WORDS/2u)e=SH_WORDS/2u;
-        for(i=b;i<e;++i)w[i]=0u;
-        s->clear=c;
-        for(i=0;i<n;++i){y[i]=x[i]-mix*x[i];if(st)frost_side_write(0.0f);}
-        return;
-    }
     /* Half rate (22,050 Hz, frost_dr_*): the octave runs every step; the tank every second
      * step on the pair's mean, its output and branch ends interpolated linearly back. */
     {float z[4],zo[6],zi[6],za0=s->lp[9],za1=s->lp[10],lfo[4],uh=s->uh,ol=s->ol,pl=s->pl,os=s->os,sl=s->sl,sw=s->sw,sv=s->sv;unsigned t=s->n,t2=s->n2,ph=s->ph,j,jt[3];
@@ -346,5 +364,11 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
 }
 FROST_NOINLINE FROST_OVL(shimmer) float frost_shimmer_sample(FrostShimmer *s,float x,const float *p)
 {float y;frost_shimmer_block(s,&x,&y,1u,p,0);return y;}
+
+#if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+/* Flash-only spacing keeps subsequent overlays at their established addresses. */
+__attribute__((section(".ovl_gap.shimmer"),used,noinline,naked))
+static void frost_shimmer_layout_gap(void){__asm__ volatile(".space 104");}
+#endif
 
 #include "../../engine/overlay_far_off.h"
