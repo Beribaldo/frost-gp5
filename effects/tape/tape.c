@@ -48,7 +48,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(tape) void frost_tape_block(void *state,const
     const unsigned std=p[7]>0.5f;          /* QUALITY: 0 HQ, 1 STD */
     const float mix=p[2]*0.01f,age=frost_onepole(7000.0f-55.0f*p[4]);
     (void)p_start;
-    if(std!=s->q){frost_tape_reset(s);s->q=std;}   /* QUALITY changed: a fresh, empty tape */
+    if(std!=s->q){FROST_FAR(frost_tape_reset)(s);s->q=std;}   /* QUALITY changed: a fresh, empty tape */
     k.fb=0.95f*p[1]*0.01f;k.drive=1.0f+0.04f*p[5];k.idrive=1.0f/k.drive;
     if(!std){
         k.desired=p[0]*22.05f;k.w=0.005f*p[3];k.a=FROST_DR_POLE(age);k.hpa=FROST_DR_POLE(frost_onepole(80.0f));
