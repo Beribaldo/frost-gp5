@@ -61,6 +61,7 @@
 #include "../effects/fracture/fracture.c"
 #include "../effects/autopan/autopan.c"
 #include "../effects/pitchdly/pitchdly.c"
+#include "../effects/antdly/antdly.c"
 #include "../effects/ricochet/ricochet.c"
 #include "../effects/filtramp/filtramp.c"
 #include "../effects/havoc/havoc.c"

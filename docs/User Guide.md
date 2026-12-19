@@ -288,7 +288,8 @@ feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
 soft), **SIZE** the size of the room. It uses the delay memory, so it cannot
-share a chain with DIGI, BBD, DELAY, TAPE or PING; it costs about 1.5 times
+share a chain with DIGI, BBD, DELAY, TAPE or PING (ANT DELAY, a short slapback,
+fits beside it); it costs about 1.5 times
 TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave
 runs at twice the tank's rate, so the shimmer reaches up to 9 kHz (TONE sets how high).
 With OUTPUT MODE on STEREO the two halves of the tank and the octave's two grains are
@@ -643,6 +644,17 @@ a narrow, vocal peak; FREQ swept by an expression pedal gives a filter-sweep
 echo). MIX 50 is the full dry signal plus the full echo. It uses the delay
 memory, so it takes the chain's one delay place.
 
+**ANTDLY** (ANT DELAY, DELAY) is a short slapback echo, the single quick
+repeat of a 1950s tape machine, light enough to share the delay memory with a
+reverb: it lives in the free end that SHIMMER, FREEZE, REVERSE, LOFI, DUCKVERB
+and PITCHDLY leave unused, so SHIMMER then ANT DELAY works in one chain.
+**TIME** runs from 40 to 165 ms (110 by default), **LEVEL** is the echo's level
+(the guitar always passes at full level), **REPEAT** 0 is one slap and higher
+values add a few fading repeats, **TONE** goes from a dark, tape-like repeat to a
+bright one. Only one ANT DELAY fits a chain, and it cannot share one with DIGI,
+BBD, DELAY, TAPE, PING, DUAL ECHO, TAPE STOP, HAVOC, VERBITY2 or CLEARCOAT,
+which need all the delay memory. It costs about half of TAPE's DSP.
+
 - It needs OUTPUT MODE **STEREO**; in mono only the level moves (PHASE 100
   is the one setting that still sounds like a tremolo there).
 - As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
@@ -739,6 +751,15 @@ tune, and only the mids and highs are driven, filtered or modulated.
   under the filter, so the note's fundamental is never lost.
 - **CALIEQ**: the five sliders move to a bass amp's bands, 50, 125, 400,
   1000 and 4000 Hz (the sliders keep their printed names).
+
+If you mostly play bass, set **GLOBAL SETTINGS → AUDIO → INSTRUMENT** to
+**BASS**: every model above that you add to a block from then on starts with
+INSTR at BASS, on the pedal and from the web editor. **GTR** is the default.
+The setting only chooses where a newly added effect starts: effects already in
+the chain and in your presets keep their own INSTR, and you can still change
+INSTR on any effect. BLEND's PICKUP switch is not changed by this setting. In the
+web editor, **All BASS** (in the edit tools) sets every INSTR of the preset on
+screen to BASS in one step, for a preset that is saved for bass.
 
 ### Two amps with SPLIT
 
@@ -1121,6 +1142,7 @@ and exits.
 | AUDIO → GLOBAL EQ | **BASS**, **MIDDLE**, **TREBLE** | -12 to +12 dB, default +0 dB | Three-band output EQ; 0 dB is flat |
 | AUDIO | **MONITOR** (direct monitoring) | ON (default), OFF | ON (default) mixes the chain with USB playback; OFF hears USB playback alone. Recording is unchanged; without USB playback, direct sound remains audible |
 | AUDIO | **REC** (USB recording) | STEREO (default), WET+DRY | What the computer records. STEREO: the pedal's output (in BALANCED, the mono signal on both channels). WET+DRY: left the effects in mono, right the dry guitar before INPUT and the effects |
+| AUDIO | **INSTR** (instrument) | GTR (default), BASS | The INSTR a newly added guitar model starts with; effects already in the chain or in presets keep theirs (section "Guitar pedals on bass") |
 | DISPLAY | **HOME** | CHAIN (default), STOMP | The home screen |
 | DISPLAY | **LIST** | PRESETS (default), SETLIST | What the LIST screen before block 1 shows: the preset card or the song card. With SETLIST the pedal starts on the song card |
 | DISPLAY | **CHAIN** (signal chain size) | SMALL, MEDIUM (default), LARGE | Size of the CHAIN home screen. SMALL: every block in a 3×3 grid. MEDIUM (default): the 2×3 grid; with more than six blocks, turning PARA past the last block shows the next page (dots at the bottom right). LARGE: the selected block large in the centre with its category, its neighbours either side and a dot per block below. PARA and the footswitch work the same in all three |

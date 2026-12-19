@@ -113,8 +113,14 @@ static const unsigned short vb_bstd[25]={  /* cumulative (vb_len/2 + 1) */
     0,762,1518,2268,2998,3722,4383,5013,5610,6145,6652,7159,7586,8006,8370,8730,9057,9331,9593,9773,9893,9999,10098,10164,10218};
 typedef char VbStdFits[((unsigned)10218u+41u+1u<=VB_SM+1u && VB_SM+1u<=FROST_VERBITY2_WORDS)?1:-1];
 
-/* After a reset or a QUALITY change: clear the ring in pieces (dry only meanwhile). */
-FROST_HOT FROST_NOINLINE FROST_COLD FROST_OVL(verbity2) static void vb_wipe(FrostVerbity2 *s,int16_t *b,unsigned n)
+/* After a reset or a QUALITY change: clear the ring in pieces (dry only meanwhile).
+ * Runs from the pool copy: the zero loops must not become a (relative) memset call. */
+#if defined(__arm__) && defined(GP5_FIRMWARE) && defined(__GNUC__)
+#define VB_COLD __attribute__((optimize("Os","no-tree-loop-distribute-patterns")))   /* FROST_COLD, in one attribute: a second one undoes the first */
+#else
+#define VB_COLD
+#endif
+FROST_HOT FROST_NOINLINE VB_COLD FROST_OVL(verbity2) static void vb_wipe(FrostVerbity2 *s,int16_t *b,unsigned n)
 {
     uint32_t *w=(uint32_t *)(void *)b;unsigned i,c=s->clear+n,to;
     if(!s->clear){ /* first clear block: fresh filter/feedback state */

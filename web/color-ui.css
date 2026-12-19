@@ -450,3 +450,7 @@
 [data-gear="color"] .savesplit #save-as-toggle { padding: 0 9px; }
 /* Editor: half the space between the title bar and the preset title. */
 [data-gear="color"] .main:has(#view-live:not([hidden]) > #live-panel:not([hidden])) #content.container { padding-top: 0; }
+
+/* ---- effect info (effect_info.js): the "i" on the library cards, as the favourites star ---- */
+[data-gear="color"] .fx-dialog .fx-infobtn { background: #4A6B82; color: #fff; border: 0; box-shadow: none; }
+[data-gear="color"] .fx-dialog .fx-infobtn:hover { background: #3A5568; }

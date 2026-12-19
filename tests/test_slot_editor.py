@@ -129,6 +129,20 @@ class SlotEditorTests(unittest.TestCase):
             want=100. if join else 50.
             self.assertEqual((c.ge_actual_value(4,0),c.ge_actual_value(4,1)),(want,want),types)
             self.assertEqual((c.ge_value(4,0),c.ge_value(4,1)),(int(want),int(want)),types)
+    def test_instrument_bass_starts_a_picked_guitar_model_on_bass(self):
+        """GLOBAL SETTINGS > AUDIO > INSTRUMENT BASS: a guitar model picked for a block on the pedal starts with its INSTR
+        (the last control) at BASS; with GTR (the default) it starts at GTR. The blocks already in the chain keep theirs."""
+        c=self.lib;c.ge_human_name.restype=ct.c_char_p
+        try:
+            for bass in (0,1):
+                c.ge_init();self.settle();c.ge_set_bass_input(bass)
+                self.select(4);self.pick(0,0);self.settle()          # OVERDRIVE: its first model
+                for _ in range(4):c.ge_pump(10);self.settle()
+                t=c.ge_type(4);n=c.ge_human_count(t)
+                self.assertEqual(c.ge_actual_type(4),t);self.assertEqual(c.ge_human_name(t,n-1),b'INSTR',t)
+                self.assertEqual(c.ge_value(4,n-1),bass,t);self.assertEqual(c.ge_actual_value(4,n-1),float(bass),t)
+                for s in range(4):self.assertEqual(c.ge_actual_type(s),c.ge_type(s))
+        finally:c.ge_set_bass_input(0)
     def test_the_chain_shows_a_join_of_split_paths_as_a_plus_b(self):
         """A RAINSEL that joins a SPLIT's paths reads A+B on the chain; before a SPLIT, or a second RAINSEL after the
         join, it keeps its utility tag."""

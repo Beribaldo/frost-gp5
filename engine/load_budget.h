@@ -314,7 +314,11 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* FORMANT pedal 2026-12-17 (alone in slot 1, silent): settled 19,759 (TOUCH) / 16,718 (ON), but
       * 76,664-80,034 for about 1.5 s after every parameter change, in both modes (a knob or an
       * expression pedal on VOWEL plays it): that peak +2%. */
-     81700
+     81700,
+     /* 109 ANTDLY (ANT DELAY): NOT pedal-measured. ARM emulator (tools/antdly_arm_bench.py, 2026-12-19, Ubuntu's
+      * arm-none-eabi-gcc 13.2, not the pinned toolchain): block maximum 4,394 instructions against TAPE's 8,250 in the
+      * same run = 15,019 cycles at TAPE's 28,200; +0.5 %, rounded up. Measure on the pedal (slot-load meter). */
+     15100
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

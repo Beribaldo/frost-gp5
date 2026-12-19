@@ -376,3 +376,16 @@
 :root[data-skin="frost"] .topright .ghlink { width: 36px; height: 36px; border-radius: 7px; border-color: var(--stroke); background: linear-gradient(180deg, var(--surface2), var(--bg)); color: var(--txt); }
 :root[data-skin="frost"] .topright .ghlink:hover { background: var(--surface3); border-color: var(--stroke2); }
 :root[data-skin="frost"] .topright .ghlink:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* Effect info (effect_info.js): what the selected effect does, under its name, and an "i" in the effects list. */
+:root[data-skin="frost"] .rig .workbench-about { position: relative; margin: 0 18px 16px; padding: 12px 48px 12px 16px; border: 1px solid var(--stroke); border-left: 3px solid var(--effect-color, var(--blue)); border-radius: 10px; background: color-mix(in srgb, var(--effect-color, var(--surface2)) 8%, var(--surface)); }
+:root[data-skin="frost"] .workbench-abouttext { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--txt); }
+:root[data-skin="frost"] .workbench-about .fx-about-like { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+:root[data-skin="frost"] .workbench-about .fx-about-likelabel { display: inline; margin: 0; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+:root[data-skin="frost"] .workbench-about .fx-about-likelabel::after { content: ': '; white-space: pre; }
+:root[data-skin="frost"] .workbench-about .fx-about-name { color: var(--txt); }
+:root[data-skin="frost"] .workbench-aboutbtn { position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; }
+:root[data-skin="frost"] .fxp-item:has(.fx-infobtn) { grid-template-columns: 8px 30px minmax(0, 1fr) 22px 22px; }
+@media (max-width: 760px) {
+  :root[data-skin="frost"] .rig .workbench-about { margin: 0 10px 12px; padding: 10px 44px 10px 12px; }
+}

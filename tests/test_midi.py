@@ -20,7 +20,7 @@ class MidiTests(live_tests.LiveHostTests):
         c=self.c;c.ge_to_dsp.argtypes=[ct.c_uint,ct.c_uint,ct.c_int];c.ge_to_dsp.restype=ct.c_float
         for slot in range(N):
             self.assertEqual(self.host([0x7e,0x17,slot,255])[2],1);self.settle(60)
-        for effect in range(109):
+        for effect in range(110):
             self.assertEqual(self.host([0x7e,0x17,0,effect])[2],1);self.settle(60)
             self.assertEqual(c.ge_actual_type(0),effect)
             for param in range(self.slot(0)['count']):
@@ -186,6 +186,18 @@ class MidiTests(live_tests.LiveHostTests):
         c.ge_midi(11,0xbf,40,2);self.settle(40);c.ge_midi(11,0xbf,41,3);self.settle(100)   # BLUE, then DIM WHITE; 2 s later
         c.ge_reboot();self.settle()
         self.assertEqual((c.ge_led_choice(0),c.ge_led_choice(1)),(2,3))                # saved with the global settings
+    def test_instrument_from_the_website(self):
+        """CC 45 on channel 16 (the website's INPUT panel): GLOBAL SETTINGS > AUDIO > INSTRUMENT (the INSTR new effects start with), saved 1.5 s later."""
+        c=self.c;c.ge_bass_input_label.restype=ct.c_char_p
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label()),(0,b'GTR'))
+        c.ge_midi(11,0xbf,45,127);self.settle()
+        self.assertEqual((c.ge_bass_input(),c.ge_bass_input_label()),(1,b'BASS'))
+        c.ge_midi(11,0xbf,45,64);self.assertEqual(c.ge_bass_input(),1)                 # 64..127: BASS
+        self.settle(100);c.ge_reboot();self.settle()
+        self.assertEqual(c.ge_bass_input(),1)                                           # saved with the global settings
+        c.ge_midi(11,0xbf,45,0);self.settle(100);c.ge_reboot();self.settle()
+        self.assertEqual(c.ge_bass_input(),0)                                           # back to GTR, saved
+        c.ge_midi(11,0xb0,45,127);self.settle();self.assertEqual(c.ge_bass_input(),0)     # channel 1 CC 45 is not this
     def test_led_colour_waiting_to_be_saved_survives_a_dsp_reconnect(self):
         """A DSP reconnect (fw_dsp_ready -> midi_init) within the 1.5 s save delay used to drop the pending save."""
         c=self.c
@@ -341,6 +353,49 @@ class MidiTests(live_tests.LiveHostTests):
         self.assertEqual(c.ge_current_preset(),5)
         self.fsw_press(0,tap=(2,101,0,0));self.fsw_release(0);self.settle()
         self.assertEqual(c.ge_current_preset(),9)
+    def test_relative_preset_cc_wraps_and_shares_the_program_change_queue(self):
+        """CC 113 (after PR #67): 1 next, 127 previous, other values ignored; it shares the PC 100/101 queue."""
+        c=self.c
+        for preset in (22,57):
+            self.assertEqual(c.ge_flash_save(preset),1);self.settle()
+        record=(ct.c_uint8*512)()
+        stored=[i for i in range(60) if c.ge_preset_record(i,record)]
+        self.assertLess(len(stored),60)
+        self.pc(stored[-1]);self.settle()
+        self.cc(113,1);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[0])
+        c.ge_advance(100);self.cc(113,127);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[-1])
+        self.cc(100,47)
+        for value in (0,2,63,64,65,126):
+            self.cc(113,value)
+        c.ge_midi(11,0xb1,113,1)   # channel 1 only
+        self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[-1])
+        self.assertEqual(c.ge_midi_volume(),47)   # CC 100 stays the overall volume
+        self.pc(stored[-1]);c.ge_advance(100)
+        self.cc(113,1)
+        self.pc(101)
+        self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[1])
+    def test_relative_preset_cc_one_step_per_detent(self):
+        """Two messages for one detent (encoders that send twice, or USB plus the website's bridge) within 40 ms are
+        one step; the same direction later, or the other direction at once, is a new step."""
+        c=self.c
+        for preset in (22,40,57):
+            self.assertEqual(c.ge_flash_save(preset),1);self.settle()
+        record=(ct.c_uint8*512)()
+        stored=[i for i in range(60) if c.ge_preset_record(i,record)]
+        self.assertEqual(len(stored),3)   # a double step lands on another preset
+        self.pc(stored[0]);self.settle()
+        self.cc(113,1);c.ge_advance(5);self.cc(113,1);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[1])
+        c.ge_advance(100);self.cc(113,1);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[2])
+        c.ge_advance(100);self.cc(113,127);c.ge_advance(5);self.cc(113,127);self.settle()
+        self.assertEqual(c.ge_current_preset(),stored[1])
+        c.ge_advance(100);self.cc(113,1);self.cc(113,127);self.settle()   # a real reversal is never dropped
+        self.assertEqual(c.ge_current_preset(),stored[1])
     def test_tuner_bypass_and_preserved_effect_states(self):
         before=self.chain()[2]
         self.cc(114,127);self.settle();self.assertEqual(self.c.ge_dsp_global_flags()&2,0)

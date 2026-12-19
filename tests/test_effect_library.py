@@ -39,7 +39,7 @@ def corr(a,b):
     return num/den if den else 1.
 
 # PHASE90 TR2 MISTRESS M117 VB2 NS1X MULTIBAND AUTOWAH FOXX ROTARY RINGMOD HARMTREM SWELL
-BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58)
+BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58,62,59)
 
 class LibraryTests(unittest.TestCase):
     @classmethod
@@ -70,7 +70,7 @@ class LibraryTests(unittest.TestCase):
         return self.run_(x)[warm:]
     # ---------------- registry/controls ----------------
     def test_registry_appends_ids_and_keeps_original_nine(self):
-        c=self.c;self.assertEqual(c.lib_effect_count(),109)
+        c=self.c;self.assertEqual(c.lib_effect_count(),110)
         self.assertEqual([c.lib_parameter_count(t) for t in range(9)],[2,1,3,3,3,3,3,3,4])   # GAIN: merged Gain/Boost now has GAIN dB + BRIGHT
         counts={TS:5,BD2:4,KLON:4,BB:5,OCD:5,DS1:3,RAT:5,DISTPLUS:3,   # drives +INSTR (BASS mode)
                 DD3:6,DM2:4,RV6:5,SPRING:4,   # beta.10: +TAIL on delays/reverbs
@@ -86,7 +86,7 @@ class LibraryTests(unittest.TestCase):
                 lo,hi,init,flags=(c.lib_bound(t,p,i) for i in range(4))
                 self.assertTrue(lo<=init<=hi,(t,p))
                 if flags:self.assertEqual(init,int(init))
-        self.assertEqual(c.lib_parameter_count(109),0)
+        self.assertEqual(c.lib_parameter_count(110),0)
     def test_workspace_classes_and_categories(self):
         c=self.c
         self.assertEqual({t for t in range(52) if c.lib_workspace(t)==2},{5,DD3,DM2,42})

@@ -1,7 +1,7 @@
 #ifndef FROST_MIDI_CONTROL_H
 #define FROST_MIDI_CONTROL_H
 /* Channel 1: global bypass CC 0, block on/off CC 1..9, parameters CC 10..99
- * (10 * one-based block + zero-based parameter), utilities CC 100..127.
+ * (10 * one-based block + zero-based parameter), utilities CC 100..127 (113: relative preset step).
  * Channel 16 is the independent footswitch/website transport. */
 #define FROST_MIDI_BLOCKS FROST_SLOT_COUNT
 /* Block-knob CC -> position*10 + parameter, or -1. */
@@ -30,6 +30,7 @@ static unsigned midi_expression_last=255u,midi_expression_assigned;static int mi
 static uint32_t midi_expression_ms;   /* when CC 101 last moved */
 static unsigned midi_preset=255,midi_clock_enabled,midi_clock_ticks,midi_clock_running,midi_tempo_pending;
 static uint32_t midi_tap_mark,midi_clock_mark,midi_clock_last,midi_tempo;
+static uint32_t midi_relative_ms;static int midi_relative_dir;   /* CC 113: the last step (midi_step_preset) */
 static void fsw_reset(void);
 static unsigned led_dirty;static uint32_t led_changed_ms;   /* LED colours from the website, not saved yet */
 /* At boot only: a DSP reconnect (fw_dsp_ready -> midi_init) keeps a colour that is still waiting to be saved. */
@@ -41,6 +42,7 @@ static void midi_init(void)
     expr_want=255u;expr_awaiting=0;expr_next_ms=gp5_ms();
     midi_preset=255;midi_clock_enabled=midi_clock_ticks=midi_clock_running=midi_tempo_pending=0;
     midi_tap_mark=midi_clock_mark=midi_clock_last=midi_tempo=0;
+    midi_relative_ms=0;midi_relative_dir=0;
     midi_tap_tempo=midi_tap_note=midi_tap_target=255u;
     fsw_reset();
 }
@@ -96,6 +98,27 @@ static int midi_load(unsigned preset)
 {
     if(preset>=FROST_PRESETS || !store_preset(preset))return 0;
     midi_preset=preset;return 1; /* one bounded latest-wins recall mailbox */
+}
+/* PC 100/101 and CC 113: the previous/next stored preset, from the one already asked for if a load is pending. */
+static void midi_step_preset(int direction)
+{
+    unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
+    unsigned next=preset_step(from,direction);
+    if(next!=255u)(void)midi_load(next);
+}
+/* CC 113 (relative preset navigation, after ShimShamSam's PR #67, which used CC 100): 1 = next, 127 = previous
+ * (one detent of 7-bit two's complement); other values, a button release of 0 too, are ignored. Some encoders
+ * send two messages per detent, and one message can reach the pedal twice (its USB port and the website's
+ * controller bridge): the same direction again within 40 ms is the same detent. An ignored message does not
+ * restart the window, so a fast spin still moves (every other message at worst), and a reversal is never dropped. */
+#define MIDI_RELATIVE_MS 40u
+static void midi_relative(unsigned value,uint32_t now)
+{
+    int dir;
+    if(value!=1u && value!=127u)return;
+    dir=value==1u?1:-1;
+    if(dir==midi_relative_dir && now-midi_relative_ms<MIDI_RELATIVE_MS)return;
+    midi_relative_dir=dir;midi_relative_ms=now;midi_step_preset(dir);
 }
 /* External footswitches with three gestures each: tap, double press and hold (2 s). A controller (the M-VAVE
  * Chocolate Plus, set up by the website's Controller page) sends on MIDI channel 16, just before each press, the
@@ -263,7 +286,9 @@ static void fsw_service(uint32_t now)
 }
 /* The website's colour picker, also on channel 16: CC 40 = LED ON colour (0..10), CC 41 = LED OFF colour (0..4), in the
  * order of GLOBAL SETTINGS -> DISPLAY. The footswitch shows it at once; the global settings are saved 1.5 s after the
- * last change, so trying colours does not write the storage at every click. */
+ * last change, so trying colours does not write the storage at every click. CC 45 = GLOBAL SETTINGS -> AUDIO ->
+ * INSTRUMENT (0..63 GTR, 64..127 BASS), from the website's INPUT panel: the INSTR the next added effects start with
+ * (slot_editor.h arm_new_effect), saved the same way. */
 #define FROST_LED_SAVE_MS 1500u
 static void led_service(uint32_t now)
 {
@@ -278,6 +303,7 @@ static void fsw_midi(unsigned cc,unsigned value,uint32_t now)
         else return;
         led_dirty=1;led_changed_ms=now;++generation;return;
     }
+    if(cc==45u){unsigned bass=value>=64u;if(bass!=globals.bass_input){globals.bass_input=bass;led_dirty=1;led_changed_ms=now;++generation;}return;}
     if(cc==42u){unsigned v=value<=6u?value:0u;if(v!=loop_state)++generation;loop_state=v;loop_state_ms=now;return;}   /* the website's looper */
     if(cc==43u){if(value>127u)value=127u;if(144u*value/127u!=144u*loop_pos/127u)++generation;loop_pos=value;return;}  /* its position: redraw when the bar moves */
     if(cc==44u){if(value!=loop_info)++generation;loop_info=value;return;}                                            /* its track and section */
@@ -325,14 +351,13 @@ void fw_midi_event(const uint8_t *packet)
     if(cin==0x0fu && status>=0xf8u){midi_clock(status);return;}
     if(cin==0x0bu && status==0xbfu && cc<128u && value<128u){fsw_midi(cc,value,now);return;}   /* channel 16: footswitch gestures */
     if(cin==0x0cu && status==0xc0u && cc<128u){
-        if(cc==100u || cc==101u){
-            unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;
-            unsigned next=preset_step(from,cc==101u?1:-1);if(next!=255u)(void)midi_load(next);
-        }else (void)midi_load(cc);
+        if(cc==100u || cc==101u)midi_step_preset(cc==101u?1:-1);
+        else (void)midi_load(cc);
         return;
     }
     if(cin!=0x0bu || status!=0xb0u || cc>=128u || value>=128u)return;
     if(cc==100u){midi_volume=value;return;}
+    if(cc==113u){midi_relative(value,now);return;}
     if(cc==102u){if(value<FROST_SLOT_COUNT){midi_expression_slot=value;midi_expression_assigned=1;}return;}
     if(cc==103u){if(value<FROST_PARAMETERS){midi_expression_param=value;midi_expression_assigned=1;}return;}
     if(cc==101u){

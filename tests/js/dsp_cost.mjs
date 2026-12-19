@@ -38,6 +38,17 @@ const id = s => Number(by(s)[0]), chain = (...s) => [...s.map(id), ...Array(9 - 
 for (const s of ['REVERSE', 'LOFI', 'DUCKVERB', 'SHIMMER', 'TAPE']) assert.deepEqual(refusal(cat, chain('DIGI'), {}, 1, id(s)), { kind: 'shared', with: id('DIGI') }, s);
 assert.equal(refusal(cat, chain('DIGI'), {}, 0, id('LOFI')), null, 'replacing the delay itself is fine');
 assert.equal(refusal(cat, chain('DIGI'), {}, 1, id('SPACE')), null);
+// ANT DELAY (109) takes the delay memory's free end: beside SHIMMER and the reverbs that leave it, never beside one that fills it, one at a time.
+for (const s of ['SHIMMER', 'FREEZE', 'REVERSE', 'LOFI', 'DUCKVERB', 'PITCHDLY']) {
+  assert.equal(refusal(cat, chain(s), {}, 1, id('ANTDLY')), null, s);
+  assert.equal(refusal(cat, chain('ANTDLY'), {}, 1, id(s)), null, s);
+}
+for (const s of ['DIGI', 'TAPE', 'VERBITY2', 'CLEARCOAT']) {
+  assert.deepEqual(refusal(cat, chain(s), {}, 1, id('ANTDLY')), { kind: 'tail', with: id(s) }, s);
+  assert.deepEqual(refusal(cat, chain('ANTDLY'), {}, 1, id(s)), { kind: 'tail', with: id('ANTDLY') }, s);
+}
+assert.deepEqual(refusal(cat, chain('SHIMMER', 'ANTDLY'), {}, 2, id('ANTDLY')), { kind: 'shared', with: id('ANTDLY') });
+assert.equal(refusal(cat, chain('SHIMMER', 'ANTDLY'), {}, 0, id('LOFI')), null, 'swapping the partner keeps ANT DELAY');
 // 2026-12-17: the clean amps' code is 1,600 bytes and the lead amps' 3,472 (was 4,440 for all seven): the full chains use a lead amp
 assert.equal(refusal({ ...cat, codePool2: undefined }, chain('UK-800', 'IR', 'OBSESS', 'MOUSE'), {}, 4, id('LOFI'))?.kind, 'memory');
 assert.equal(refusal(cat, chain('UK-800', 'NAM', 'OCTAVE', 'MOUSE'), {}, 4, id('LOFI'))?.kind, 'memory', 'both pools full');

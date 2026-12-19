@@ -82,7 +82,7 @@ static unsigned foot_down,foot_long,foot_pending,tuner_ref_dirty,tuner_ref_unloc
 static uint32_t foot_down_ms;
 static unsigned tuner_home;                      /* the home view to return to */
 /* Stage 2b: global settings menu, home screens, long press (docs/User%20Guide.md). */
-enum { SET_IN_GAIN, SET_OUT_LEVEL, SET_OUT_MODE, SET_CAB, SET_BRIGHT, SET_HOME, SET_HOLD, SET_VERSION, SET_RESET, SET_FACTORY, SET_EQ_BASS, SET_EQ_MIDDLE, SET_EQ_TREBLE, SET_TAP_NOTE, SET_TEMPO_LIGHT, SET_TAP_TEMPO, SET_TAP_TARGET, SET_BACK, SET_FOOTSWITCH, SET_FIRMWARE, SET_DIRECT_MONITOR, SET_BLUETOOTH, SET_LED_ON, SET_LED_OFF, SET_CHAIN, SET_LIST, SET_USB_REC, SET_ROWS };
+enum { SET_IN_GAIN, SET_OUT_LEVEL, SET_OUT_MODE, SET_CAB, SET_BRIGHT, SET_HOME, SET_HOLD, SET_VERSION, SET_RESET, SET_FACTORY, SET_EQ_BASS, SET_EQ_MIDDLE, SET_EQ_TREBLE, SET_TAP_NOTE, SET_TEMPO_LIGHT, SET_TAP_TEMPO, SET_TAP_TARGET, SET_BACK, SET_FOOTSWITCH, SET_FIRMWARE, SET_DIRECT_MONITOR, SET_BLUETOOTH, SET_LED_ON, SET_LED_OFF, SET_CHAIN, SET_LIST, SET_USB_REC, SET_INSTRUMENT, SET_ROWS };
 #define FROST_LONG_PRESS_MS 700u
 #define FROST_HOME_RETURN_MS 15000u
 /* DISPLAY -> LED ON / LED OFF (global_settings.h FROST_LED_*): names on screen and colours (0..32 per channel).
@@ -99,9 +99,9 @@ enum { SE_AUDIO=32, SE_DISPLAY, SE_SYSTEM, SE_EQ, SE_TAP };
 static const uint8_t settings_menus[SM_MENUS][9]={
     {SE_AUDIO,SE_DISPLAY,SE_TAP,SE_SYSTEM,SET_BACK,255,255,255,255},
 #ifdef FROST_USB_AUDIO
-    {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_DIRECT_MONITOR,SET_USB_REC,SET_BACK,255},
+    {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_DIRECT_MONITOR,SET_USB_REC,SET_INSTRUMENT,SET_BACK},
 #else
-    {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_BACK,255,255,255},
+    {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_INSTRUMENT,SET_BACK,255,255},
 #endif
     {SET_HOME,SET_CHAIN,SET_FOOTSWITCH,SET_LIST,SET_BRIGHT,SET_HOLD,SET_LED_ON,SET_LED_OFF,SET_BACK},
 #ifdef FROST_USB_AUDIO
@@ -444,6 +444,7 @@ static void settings_value(unsigned row,char out[24])
     case SET_CAB:{const char *t=globals.cab_override?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
     case SET_DIRECT_MONITOR:{const char *t=direct_monitor_now()?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
     case SET_USB_REC:{const char *t=globals.usb_rec?"WET+DRY":"STEREO";while(*t)*q++=*t++;*q=0;break;}
+    case SET_INSTRUMENT:{const char *t=globals.bass_input?"BASS":"GTR";while(*t)*q++=*t++;*q=0;break;}
     case SET_BLUETOOTH:{const char *t=globals.bluetooth?"ON":"OFF";while(*t)*q++=*t++;*q=0;break;}
     case SET_BRIGHT:q=number(q,globals.brightness);*q++='%';*q=0;break;
     case SET_HOME:{const char *t=globals.home==HOME_STOMP?"STOMP":"CHAIN";while(*t)*q++=*t++;*q=0;break;}
@@ -593,14 +594,14 @@ static uint16_t part_color(const char *name,unsigned index)
 }
 static void render_stage2b(const char *message)
 {
-    static const char *const labels[SET_ROWS]={"INPUT GAIN","OUTPUT LEVEL","OUTPUT MODE","CAB OVERRIDE","BRIGHTNESS","HOME SCREEN","FOOTSWITCH HOLD","VERSION","RESET SETTINGS","FACTORY RESET","GLOBAL BASS","GLOBAL MIDDLE","GLOBAL TREBLE","TAP NOTE","TEMPO LIGHT","TAP TEMPO","TAP TARGET","BACK","FOOTSWITCH","FIRMWARE","DIRECT MONITORING","BLUETOOTH","LED ON","LED OFF","SIGNAL CHAIN","LIST","USB RECORDING"};
+    static const char *const labels[SET_ROWS]={"INPUT GAIN","OUTPUT LEVEL","OUTPUT MODE","CAB OVERRIDE","BRIGHTNESS","HOME SCREEN","FOOTSWITCH HOLD","VERSION","RESET SETTINGS","FACTORY RESET","GLOBAL BASS","GLOBAL MIDDLE","GLOBAL TREBLE","TAP NOTE","TEMPO LIGHT","TAP TEMPO","TAP TARGET","BACK","FOOTSWITCH","FIRMWARE","DIRECT MONITORING","BLUETOOTH","LED ON","LED OFF","SIGNAL CHAIN","LIST","USB RECORDING","INSTRUMENT"};
     static const char *const menus[]={"AUDIO","DISPLAY","SYSTEM","GLOBAL EQ","TAP TEMPO"};
     static const char *const titles[SM_MENUS]={"GLOBAL SETTINGS","AUDIO","DISPLAY","SYSTEM","AUDIO / GLOBAL EQ","TAP TEMPO"};
     unsigned i;char value[24];
     if(view==SETTINGS || view==SETTINGS_VALUE){
         /* three big rows, no hint line; the labels short for the screen (the settings are unchanged) */
         static const char *const shorts[SET_ROWS]={"INPUT","OUTPUT","MODE","CAB OVR","BRIGHT","HOME","HOLD","VER","RESET","FACTORY",
-            "BASS","MIDDLE","TREBLE","NOTE","TEMPO LED","TAP TEMPO","TARGET","BACK","FOOTSW","FW","MONITOR","BLUETOOTH","LED ON","LED OFF","CHAIN","LIST","REC"};
+            "BASS","MIDDLE","TREBLE","NOTE","TEMPO LED","TAP TEMPO","TARGET","BACK","FOOTSW","FW","MONITOR","BLUETOOTH","LED ON","LED OFF","CHAIN","LIST","REC","INSTR"};
         unsigned count=settings_count(settings_menu),first=settings_pos>=3?settings_pos-2:0;
         (void)labels;
         list_title(titles[settings_menu],message);
@@ -1257,6 +1258,12 @@ unsigned fw_editor_request(uint8_t *p)
 }
 unsigned fw_bank_read(const uint8_t *request,unsigned bytes,uint8_t *reply)
 {return bank_read_command(request,bytes,reply);}
+/* GLOBAL SETTINGS > AUDIO > INSTRUMENT: the INSTR a newly added effect starts with. Picking an effect for a
+ * block (here or from the website, 7E 17) arms new_effect; once the pedal's chain shows that effect there, INSTR
+ * (a guitar model's trailing switch, engine/library.h) is set to BASS when INSTRUMENT is BASS. Effects already in
+ * the chain or in presets keep their own INSTR. */
+static unsigned new_effect_slot,new_effect_type;
+static void arm_new_effect(unsigned slot,unsigned type){new_effect_slot=globals.bass_input && type<FROST_EFFECTS?slot+1u:0u;new_effect_type=type;}
 #include "live_host.h"
 unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsigned max)
 {
@@ -1352,6 +1359,23 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
 }
 /* The JOIN picked on the pedal (join_slot = slot + 1): once the route is in, DRY and WET go from their 50 / 50 to 100.
  * Anything else in that block by then (a refused route, another preset) drops it, untouched. */
+static unsigned instr_index(unsigned type)
+{
+    const FrostControlEffect *e=frost_control_find(type);unsigned p;
+    if(!e)return FROST_PARAMETERS;
+    for(p=0;p<e->count;++p){const char *s=e->p[p].name;if(s[0]=='I' && s[1]=='N' && s[2]=='S' && s[3]=='T' && s[4]=='R' && !s[5])return p;}
+    return FROST_PARAMETERS;
+}
+static void instrument_default(void)
+{
+    unsigned s=new_effect_slot-1u,p;
+    if(!new_effect_slot)return;
+    if(!editor_editable(&editor))return;   /* also while the route is on its way: the chain read after it settles */
+    if(editor.types[s]!=new_effect_type){new_effect_slot=0;return;}   /* the route was refused or replaced */
+    if((p=instr_index(new_effect_type))<FROST_PARAMETERS &&
+       editor_integer(&editor,s,p)!=1 && !editor_queue_parameter(&editor,s,p,1))return;   /* refused now: try at the next reply */
+    new_effect_slot=0;
+}
 static unsigned join_slot;
 static void join_levels(void)
 {
@@ -1387,7 +1411,7 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
     if(quick && !preset_client.quick){unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ir_file_client.held_cab[i]=64;ir_file_client.next_check=0;}
     if(had_snapshot && editor.ready && (view==PARAMETERS || view==VALUE) && old_type!=editor.types[selected]){view=PARAMETERS;parameter=0;param_head=0;}
     if(had_snapshot && editor.ready && editor.revision!=old_revision)changed=1;
-    join_levels();
+    join_levels();instrument_default();
     ++generation;return result;
 }
 static void settings_leave(void);static void settings_up(void);
@@ -1585,6 +1609,7 @@ static void settings_turn(int d)
     case SET_CAB:globals.cab_override=(unsigned)(((int)globals.cab_override+d%2+2)%2);break;
     case SET_DIRECT_MONITOR:globals.direct_monitor=(unsigned)(((int)direct_monitor_now()+d%2+2)%2);globals_apply_direct_monitor();break;
     case SET_USB_REC:if(d%2)globals.usb_rec=!globals.usb_rec;break;
+    case SET_INSTRUMENT:if(d%2)globals.bass_input=!globals.bass_input;break;   /* sent with the output flags (global_output_flags) */
     case SET_BLUETOOTH:globals.bluetooth=(unsigned)(((int)globals.bluetooth+d%2+2)%2);globals_apply_bluetooth();break;
     case SET_BRIGHT:{int v=(int)globals.brightness+10*d;globals.brightness=(unsigned)(v<0?0:v>100?100:v);globals_apply_backlight();break;}
     case SET_HOME:if(d%2)globals.home=globals.home==HOME_STOMP?HOME_CHAIN:HOME_STOMP;break;   /* CHAIN / STOMP */
@@ -1670,6 +1695,7 @@ void fw_para_push(void)
                 types[selected]=(uint8_t)picker_type(pick_category,pick_model);
                 if(editor_queue_route(&editor,types,order,editor.pre)){
                     changed=1;
+                    arm_new_effect(selected,types[selected]);
                     /* a RAINSEL after an open SPLIT joins the two paths: DRY and WET start at 100, so both keep SPLIT's levels */
                     join_slot=types[selected]==FROST_RAINSEL && chain_split_open(types,order,FROST_SLOT_COUNT,selected)?selected+1u:0u;
                 }

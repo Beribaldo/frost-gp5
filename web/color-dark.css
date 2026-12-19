@@ -245,6 +245,7 @@
   & .fx-dialog .fx-pager .btn { background: var(--c-panel); box-shadow: 0 0 0 1px var(--c-line2); color: var(--c-ink); }
   & .fx-dialog .fx-pager .btn:hover:not(:disabled) { background: var(--c-panel2); }
   & .fx-dialog .fx-star { background: var(--c-panel); color: var(--c-ink-mid); box-shadow: inset 0 0 0 1px var(--c-line3); }
+  & .fx-dialog .fx-infobtn { background: var(--c-steel); color: #fff; border: 0; box-shadow: none; }
   & .fx-dialog .fx-star.on { color: var(--c-ochre-d); background: var(--c-ochre-t); box-shadow: inset 0 0 0 1px var(--c-ochre); }
   & .fx-dialog .fx-filter.fx-filter-fav { color: var(--c-ochre-d); }
   & .fx-dialog .fx-filter.fx-filter-fav[aria-pressed=true] { color: #fff; }

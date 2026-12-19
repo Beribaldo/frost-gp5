@@ -174,7 +174,13 @@ a preset.
    in its **⋯** popover, and clicking an empty block opens the library.
 2. In the **Effects library** dialog, search or pick a category, then
    click an effect to load it into the selected block. You can also **drag an
-   effect** from the library onto any block.
+   effect** from the library onto any block. The round **i** in a card's
+   corner (and beside each entry of the **Effects** list) tells what the
+   effect does and names well-known pedals or plugins it resembles, explains
+   the controls that are particular to it (plain ones such as LEVEL or MIX are
+   only listed) and gives a tip to start from; the Frost skin also shows the
+   description in the block's panel. Those names are only points of
+   reference; Frost is not affiliated with their makers.
 3. A newly chosen effect starts off. Use its switch to enable it.
 4. Turn its knobs: drag up or down, or scroll on a knob (hold Shift for fine
    steps); double-click a knob for its default; the arrow keys also work on a
@@ -218,6 +224,15 @@ left of the knobs in the Frost skin. CAB 00 is built in; 01–42
 missing or globally bypassed. An empty/missing custom cabinet uses the built-in
 fallback. Uploading a cabinet does not select it automatically.
 Choose **Add a cabinet…** in the CAB dropdown to import one for this block.
+
+### Input: guitar or bass
+
+Click **Input** at the start of the signal chain (Frost skin, wider screens) to
+see and change GLOBAL SETTINGS → AUDIO → INSTRUMENT: with **BASS**, every amp
+and drive that you add from then on starts with INSTR at BASS; **GTR** is the
+default. Effects already in the chain and in your presets keep their own INSTR.
+The pedal saves it with its global settings. It needs a Frost firmware that has
+INSTRUMENT; with an older one the panel says so and keeps the choice off.
 
 ### Save your live sound
 
@@ -465,6 +480,13 @@ browser: nothing is written to the pedal and nothing is sent anywhere.
 sounds are built from, not how long you played each one. **Back to presets**
 returns to the list.
 
+After you connect, the website asks once whether to share anonymous effect
+usage. With your yes it adds 1, once per browser, to public counters
+(`tools/telemetry/`): one for people, one for your firmware version and one for
+each effect your presets use or switch on. No id, preset names, files or knob
+values are sent. The checkbox on **Effect usage** turns it off again. Everyone's
+counts are on the website's `stats.html` page, with **Download CSV**.
+
 ### Back up everything
 
 Click **Back up everything** and keep the downloaded `.frostbackup` file.
@@ -586,6 +608,17 @@ operation finishes; the progress log reports section writes and restart.
 
 The About page describes Frost, credits the project it builds on and provides
 the Ko-fi support link (ko-fi.com/freelender). It does not change pedal data.
+
+### Report a bug
+
+The bug button in the top bar (and **Report a bug** on the About page) makes a
+short report: this website's version, the pedal's firmware version, how the
+pedal is connected (USB, Bluetooth, the demo or not at all), your browser and
+system, the interface language and skin, and what you write about the problem.
+It holds no preset names and no files. **Open a GitHub issue** opens a new issue
+on the project's GitHub with all of it filled in (GitHub asks you to sign in);
+**Copy info** copies the same text to send another way. **Full diagnostic
+report** opens the longer report below.
 
 ### Diagnostic report
 

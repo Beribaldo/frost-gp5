@@ -46,6 +46,12 @@ For navigation buttons, use **PC 100** for the previous stored preset,
 or **PC 101** for the next one, on channel 1. Navigation skips empty positions
 and wraps at the end. Send one Program Change per press; no release message is needed.
 
+For a relative encoder, send **CC 113** on channel 1 with **1** for Next
+or **127** for Previous (one step in 7-bit two's complement). All other values,
+including a button release of 0, are ignored. A second message in the same
+direction within 40 ms counts as the same detent, for encoders that send two
+messages per click.
+
 ## Switch an effect on or off
 
 Use **CC**, channel **1**. CC 0 bypasses the whole chain; CC 1–9 switch
@@ -190,8 +196,9 @@ Choose **CC**, channel **1**:
 | Footswitch tap tempo | **109** | **0** OFF / **127** ON |
 | Tap note 1/4 / dotted 1/8 / 1/8 | **110** | **0** / **1** / **2** |
 | Footswitch tap target | **111** | **0** SELECTED / **127** GLOBAL |
+| Relative preset step | **113** | **1** Next / **127** Previous |
 | Utility CC range | **100–127** | Assigned actions as listed above |
-| Unassigned utilities | **112–127** | Ignored |
+| Unassigned utilities | **112**, **114–127** | Ignored |
 
 Set tuner toggle buttons to alternate **127 / 0**.
 Set tap tempo buttons to send **127 on press** and nothing, or **0**, on
@@ -464,6 +471,14 @@ colour** (0 to 4), in the order of GLOBAL SETTINGS → DISPLAY → LED ON / LED 
 Frost saves it with the global settings 1.5 s after the last change. The website's
 Controller page uses them for its colour picker.
 
+### Instrument (GTR / BASS)
+
+Also on channel 16, **CC 45 = GLOBAL SETTINGS → AUDIO → INSTRUMENT**: **0–63** GTR
+and **64–127** BASS, the INSTR that an effect starts with when it is added to a block.
+Effects already in the chain or in presets keep their own INSTR. It is saved with
+the global settings 1.5 s after the last change. The website sets it from the
+INPUT end of the signal chain.
+
 ### The website's looper on the pedal
 
 While the website's looper is in Loop or drum mode it sends, on channel 16,
@@ -478,7 +493,7 @@ track and the section. Without a CC 42 for 2.5 s the pedal goes back to normal.
 
 Only documented commands have a performance function. Notes, pitch bend and
 active sensing are ignored. All CC numbers use Frost's custom mapping;
-CC 112–127 are ignored. Rapid parameter changes are combined
+CC 112 and 114–127 are ignored. Rapid parameter changes are combined
 into the latest desired value; the DSP may not apply every intermediate message.
 A parameter that the addressed block does not have is ignored.
 
@@ -535,6 +550,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | PING | **0 TIME** (20–400 ms); **1 F.BACK** (0–100); **2 E.LEVEL** (0–100); **3 WIDTH** (0–100); **4 TAIL** (OFF / ON) |
 | DUALECHO | **0 TIME A** (20–1000 ms); **1 TIME B** (20–1000 ms); **2 FBACK A** (0–100); **3 FBACK B** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
 | PITCHDLY | **0 TIME** (0–100); **1 REGEN** (0–100); **2 FREQ** (0–100); **3 RESO** (0–100); **4 PITCH** (0–100); **5 MIX** (0–100) |
+| ANTDLY | **0 TIME** (40–165 ms); **1 LEVEL** (0–100); **2 REPEAT** (0–100); **3 TONE** (0–100) |
 
 ### Reverb
 

@@ -34,6 +34,26 @@ class WebModuleTests(unittest.TestCase):
         subprocess.run(['node',str(ROOT/'tests/js/dsp_cost.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_effect_info(self):
+        """every effect has a description and references, translated in every language"""
+        subprocess.run(['node',str(ROOT/'tests/js/effect_info.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_telemetry(self):
+        """opt-in anonymous usage counters and the stats page's reading"""
+        subprocess.run(['node',str(ROOT/'tests/js/telemetry.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_bug_report(self):
+        """Report a bug: versions, connection and browser in a pre-filled GitHub issue"""
+        subprocess.run(['node',str(ROOT/'tests/js/bug_report.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_input_panel(self):
+        """the chain's INPUT panel: INSTRUMENT GTR / BASS read from glb-0 and set with CC 45"""
+        subprocess.run(['node',str(ROOT/'tests/js/input_panel.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_effect_usage(self):
         """effect usage counts kept in this browser"""
         subprocess.run(['node',str(ROOT/'tests/js/effect_usage.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
@@ -94,6 +114,27 @@ class WebModuleTests(unittest.TestCase):
         subprocess.run(['node',str(ROOT/'tests/js/chocolate.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_ir_blend(self):
+        """two cabinet IRs blended offline: length, mix law, polarity, alignment, cuts, no clipping"""
+        subprocess.run(['node',str(ROOT/'tests/js/ir_blend.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_auto_level(self):
+        """cabinet loudness and suggested VOL; AMP models scaled to a common output level"""
+        subprocess.run(['node',str(ROOT/'tests/js/level_match.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+        subprocess.run(['node',str(ROOT/'tests/js/app_blend_level.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=120)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_tone3000(self):
+        """TONE3000 picker: PKCE, authorize address, file choice, token on every call, localhost-only relay"""
+        subprocess.run(['node',str(ROOT/'tests/js/tone3000.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_di_player(self):
+        """DI riff player: loop region, position, play/pause/stop, volume and output"""
+        subprocess.run(['node',str(ROOT/'tests/js/di_player.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=60)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_looper_engine(self):
         subprocess.run(['node',str(ROOT/'tests/js/looper.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
 
@@ -136,6 +177,10 @@ class WebModuleTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_continuous_live_knob_edits(self):
         subprocess.run(['node',str(ROOT/'tests/js/live_knob_queue.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=20)
+
+    @unittest.skipUnless(shutil.which('node'),'Node.js needed')
+    def test_all_bass_switches_in_one_step(self):
+        subprocess.run(['node',str(ROOT/'tests/js/live_all_bass.mjs')],cwd=ROOT,check=True,capture_output=True,text=True,timeout=20)
 
     @unittest.skipUnless(shutil.which('node'),'Node.js needed')
     def test_app_pedal_failure_paths(self):

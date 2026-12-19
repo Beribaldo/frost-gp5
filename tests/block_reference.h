@@ -12,6 +12,9 @@
 #include "../effects/multiband/multiband.h"
 #include "../effects/foxx/foxx.h"
 #include "../effects/autowah/autowah.h"
+#include "../effects/drives2/drives2.h"
+#include "../effects/cali_eq/cali_eq.h"
+#include "../effects/common/frost_bass.h"
 #include "../engine/metadata.h"
 #define MS(x) ((x)*44.1f)
 static float ref_phase90_sample(FrostPhase90 *s,float x,const float *p)
@@ -193,6 +196,47 @@ static float ref_autowah_sample(FrostAutowah *s,float x,const float *p)
     y=frost_svf(s->z,x,s->g[0],s->damping)*s->damping;
     if(mode==3)y=0.65f*y+0.35f*s->damping*frost_svf(s->z+2,x,s->g[1],s->damping);
     return x+(2.0f*y-x)*p[7]*0.01f;
+}
+/* YELLOW (SD1) as it was before its block entry (2026-12-19, integrate/bass-openrig-20261218 940258e),
+ * INSTR included: sd1_step per sample inside the bass loop. */
+static inline float ref_sd1_step(FrostDrive2 *s,float x,const float *p)
+{
+    float t=p[0]*0.01f,rd=1e6f*t*t,g=(10e3f+rd)*(1.0f/4.7e3f),fc,v,y,lp,tone=p[1]*0.01f,out;
+    v=frost_hp(&s->z[0],x,frost_onepole(720.0f))*g;
+    fc=1.0f/(2.0f*FROST_PI*(10e3f+rd)*51e-12f);if(fc>16000.0f)fc=16000.0f;
+    v=frost_lp(&s->z[1],v,frost_onepole(fc));
+    y=v>=0.0f?v*(1.0f/0.45f):v*(1.0f/0.9f);
+    y=frost_soft_clip_aa(&s->z[2],y);
+    y=x+(y>=0.0f?0.45f:0.9f)*y;
+    lp=frost_lp(&s->z[4],y,frost_onepole(1000.0f));
+    out=lp+(0.1f+1.2f*tone)*(y-lp);
+    out=frost_lp(&s->z[5],out,frost_onepole(8000.0f));
+    out=frost_hp(&s->z[6],out,frost_onepole(20.0f));
+    return frost_rail(0.85f*out*frost_level(p[2]),8.0f);
+}
+static float ref_sd1_sample(FrostDrive2 *s,float x,const float *p)
+{
+    {float y,lg=frost_level(p[2]);FROST_BASS_LOOP(frost_bass_on(p[3]),&s->z[14],&s->z[15],&s->z[27],&x,&y,1u,160.0f,20.0f,0.0f,lg,-1.0f,1.0f,ref_sd1_step(s,h_,p));return y;}
+}
+/* CALI EQ as it was before its block entry (2026-12-19, 940258e), INSTR included. */
+static const float ref_cali_k[5][2]={
+    {-0.999935043f,0.986788932f},{-0.999415435f,0.960879042f},{-0.994296233f,0.882497131f},
+    {-0.951276412f,0.687873287f},{-0.589512890f,0.241355240f}};
+static const float ref_cali_k_bass[5][2]={
+    {-0.999974626f,0.991722653f},{-0.999841415f,0.979433688f},{-0.99837649f,0.935623013f},
+    {-0.989867473f,0.846195442f},{-0.841953084f,0.486674132f}};
+static float ref_cali_eq_sample(FrostCaliEq *s,float x,const float *p)
+{
+    unsigned i;const float (*kt)[2]=frost_bass_on(p[FROST_CALI_EQ_BANDS+1])?ref_cali_k_bass:ref_cali_k;
+    for(i=0;i<=FROST_CALI_EQ_BANDS;++i)if(p[i]!=s->db[i]){s->db[i]=p[i];s->k[i]=frost_db_to_gain(p[i]);}
+    for(i=0;i<FROST_CALI_EQ_BANDS;++i){
+        float k1=kt[i][0],k2=kt[i][1],v,u,a,K=s->k[i];
+        v=x-k2*s->s[i][1];u=v-k1*s->s[i][0];
+        a=k2*v+s->s[i][1];
+        s->s[i][1]=k1*u+s->s[i][0];s->s[i][0]=u;
+        x=0.5f*(1.0f+K)*x+0.5f*(1.0f-K)*a;
+    }
+    return frost_rail(x*s->k[FROST_CALI_EQ_BANDS],12.0f);
 }
 #undef MS
 #endif

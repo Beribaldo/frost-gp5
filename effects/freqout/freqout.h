@@ -20,7 +20,8 @@
  *    (about 300 ms).
  *  - a cubic soft clip (no divide; the harmonic is under 3.6 kHz, so its
  *    third harmonic stays under Nyquist: no aliasing, no ADAA needed),
- *    ceiling 0.5 x GAIN.
+ *    ceiling 0.5 x GAIN; with DRY ON also at most 0.98 - 2 x the input envelope, so guitar plus harmonic stays
+ *    under full scale on hot pickups (it swells in as the note decays).
  * NAT LOW: 2ND on low notes (under 150 Hz), else 3RD when played hard, else
  * 1ST. NAT HI: 2ND while the swell starts, then 3RD, then 5TH on notes under
  * 320 Hz as it keeps sustaining.
