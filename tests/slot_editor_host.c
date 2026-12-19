@@ -359,6 +359,7 @@ API void ge_monitor_record(unsigned encoded){ge_media_record(22,encoded);}
 API void ge_bluetooth_record(unsigned encoded){ge_media_record(23,encoded);}
 API void ge_usb_rec_record(unsigned encoded){ge_media_record(28,encoded);}
 API void ge_bass_input_record(unsigned encoded){ge_media_record(31,encoded);}
+API unsigned ge_glb_byte(unsigned offset){uint32_t d=globals_record();return d && offset<64u?host_files[d-0x13f000u+offset]:256u;}
 #endif
 /* Plant a named IR (index 0..FROST_IR_SLOTS-1) or NAM model (index 0..FROST_FCM_MODELS-1) record in the simulated flash, keeping the
  * other records of its group; the name is the record's first 16 bytes, the record CRCs are valid. 1 = written. */

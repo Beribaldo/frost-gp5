@@ -1104,6 +1104,7 @@ export default {
     "With BASS, every amp and drive you add from now on starts with INSTR at BASS. GTR is the default. Effects already in your chain and presets keep their own INSTR. Same as GLOBAL SETTINGS → AUDIO → INSTRUMENT on the pedal.": "Con BASS, cada ampli y drive que agregues desde ahora empieza con INSTR en BASS. GTR es el valor por defecto. Los efectos que ya están en tu cadena y en tus presets mantienen su propio INSTR. Es lo mismo que GLOBAL SETTINGS → AUDIO → INSTRUMENT en el pedal.",
     "Setting it on the pedal…": "Ajustándolo en el pedal…",
     "Saved on the pedal.": "Guardado en el pedal.",
+    "GTR (the default).": "GTR (el valor por defecto).",
     "This pedal's firmware has no INSTRUMENT setting yet. It comes with the next Frost build.": "El firmware de este pedal todavía no tiene el ajuste INSTRUMENT. Viene con la próxima versión de Frost.",
     "The pedal did not answer. Try again.": "El pedal no respondió. Inténtalo de nuevo.",
     "Connect the GP-5 to see and change its input.": "Conecta el GP-5 para ver y cambiar su entrada.",

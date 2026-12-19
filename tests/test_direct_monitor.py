@@ -67,6 +67,22 @@ class DirectMonitorTests(settings.GlobalSettingsTests):
         c.ge_bass_input_record(3);c.ge_reboot();self.settle();self.assertEqual(c.ge_bass_input(),0)   # invalid: defaults
         c.ge_bass_input_record(1);c.ge_reboot();self.settle()
 
+    def save_wait(self):   # past the 1.5 s save delay of the website's settings
+        self.settle();self.lib.ge_advance(2000);self.settle()
+        for _ in range(20):self.lib.ge_pump(1)
+        self.settle()
+    def test_instrument_gtr_on_an_older_record_is_saved(self):
+        """Issue #69: a record from before INSTRUMENT (byte 31 = 0). CC 45 GTR, already the choice, must still save it
+        so the website reads GTR back; then BASS works too."""
+        c=self.lib;c.ge_bass_input_record(0);c.ge_reboot();self.settle()
+        self.assertEqual((c.ge_bass_input(),c.ge_glb_byte(31)),(0,0))
+        c.ge_midi(11,0xbf,45,0);self.save_wait()
+        self.assertEqual((c.ge_bass_input(),c.ge_glb_byte(31)),(0,1))                  # GTR, now in the record
+        c.ge_midi(11,0xbf,45,127);self.save_wait()
+        self.assertEqual((c.ge_bass_input(),c.ge_glb_byte(31)),(1,2))                  # then BASS
+        c.ge_midi(11,0xbf,45,127);self.save_wait()
+        self.assertEqual(c.ge_glb_byte(31),2)
+
     def test_usb_recording_wet_dry_reaches_the_dsp_and_is_saved(self):
         c=self.lib;c.ge_usb_rec_label.restype=ct.c_char_p
         self.assertEqual((c.ge_usb_rec(),c.ge_usb_rec_label(),c.ge_dsp_global_flags()&8),(0,b'STEREO',0))

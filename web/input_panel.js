@@ -16,13 +16,16 @@ export const instrumentMessage = bass => [0xbf, INSTRUMENT_CC, bass ? 127 : 0];
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
-/** Set the instrument and confirm it from the record: 'saved', 'unsupported' (the record did not follow) or 'failed'. */
+/** Set the instrument and confirm it from the record: 'saved', 'default' (GTR asked and the record still says nothing: GTR is
+ *  what the pedal plays either way, so the choice stays open), 'unsupported' (the record did not follow) or 'failed'. */
 export async function setInstrument(bass, { send, read, wait = pause, waitMs = SAVE_WAIT_MS }) {
   try { send(instrumentMessage(bass)); } catch { return 'failed'; }
   await wait(waitMs);
   let group; try { group = await read(); } catch { return 'failed'; }
   if (!group) return 'failed';
-  return instrumentOf(group) === (bass ? 'bass' : 'gtr') ? 'saved' : 'unsupported';
+  const now = instrumentOf(group);
+  if (now === (bass ? 'bass' : 'gtr')) return 'saved';
+  return !bass && now === null ? 'default' : 'unsupported';   // a firmware may skip saving a GTR it already has (issue #69)
 }
 
 let ignoredBy = null;   // the connection whose firmware ignored CC 45: keep the choice off until a new connection
@@ -59,6 +62,7 @@ export function openInputPanel(hooks) {
       const r = await setInstrument(b.dataset.v === 'bass', { send: hooks.send, read: hooks.read });
       busy = false;
       if (r === 'saved') { enable(true); state.textContent = 'Saved on the pedal.'; }
+      else if (r === 'default') { enable(true); state.textContent = 'GTR (the default).'; }
       else if (r === 'unsupported') { ignoredBy = hooks.device?.() ?? true; show(null); off(NOT_YET); }
       else { enable(true); state.textContent = 'The pedal did not answer. Try again.'; }
     };

@@ -24,6 +24,14 @@ assert.equal(await P.setInstrument(false, { send: m => p.send(m), read: () => p.
 p = pedal(false, 0);
 assert.equal(await P.setInstrument(true, { send: m => p.send(m), read: () => p.read(), wait: nowait }), 'unsupported');
 assert.equal(p.sent.length, 1);
+// Issue #69: a record from before INSTRUMENT. GTR, already the choice, may not be saved (firmware before the fix):
+// that is not 'unsupported', and BASS then works on the same connection. A firmware without INSTRUMENT still says no to BASS.
+const lazy = { byte: 0, sent: [], send(m) { this.sent.push(m); const b = m[2] >= 64 ? 2 : 1; if (b === 2 || this.byte) this.byte = b; }, async read() { return rec(this.byte); } };
+assert.equal(await P.setInstrument(false, { send: m => lazy.send(m), read: () => lazy.read(), wait: nowait }), 'default');
+assert.equal(await P.setInstrument(true, { send: m => lazy.send(m), read: () => lazy.read(), wait: nowait }), 'saved');
+p = pedal(false, 0);
+assert.equal(await P.setInstrument(false, { send: m => p.send(m), read: () => p.read(), wait: nowait }), 'default');
+assert.equal(await P.setInstrument(true, { send: m => p.send(m), read: () => p.read(), wait: nowait }), 'unsupported');
 // A pedal that goes away.
 assert.equal(await P.setInstrument(true, { send: () => { throw new Error('gone'); }, read: async () => rec(1), wait: nowait }), 'failed');
 assert.equal(await P.setInstrument(true, { send() {}, read: async () => null, wait: nowait }), 'failed');
