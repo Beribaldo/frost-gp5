@@ -9,4 +9,5 @@ typedef struct { float s[FROST_CALI_EQ_BANDS][2],k[FROST_CALI_EQ_BANDS+1],db[FRO
 extern const float frost_cali_eq_centres[FROST_CALI_EQ_BANDS];
 void frost_cali_eq_reset(FrostCaliEq *s);
 float frost_cali_eq_sample(FrostCaliEq *s,float x,const float *p);
+void frost_cali_eq_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);   /* settled block entry */
 #endif

@@ -46,27 +46,35 @@ static inline __attribute__((always_inline)) float d2_db_cached(float *last,floa
  * gain) and ASYMMETRIC diodes (one diode one way, two the other: even
  * harmonics), then a simpler, brighter tone stage. State: 0 hp, 1 bandwidth,
  * 2 ADAA, 4 tone, 5 high cut, 6 out hp. */
-static inline __attribute__((always_inline)) float sd1_step(FrostDrive2 *s,float x,const float *p)
+/* 2026-12-19: block entry. The knob terms (gain, the bandwidth pole with its two divisions, tone
+ * blend, level) are worked out once a block, then sd1_core runs per sample with them in locals:
+ * the same expressions on the same values, so bit-identical to sd1_step per sample
+ * (tests/block_reference.h ref_sd1_sample). The sample entry is a one-sample block. */
+static inline __attribute__((always_inline)) float sd1_core(FrostDrive2 *s,float x,float g,float a_bw,float tb,float lv)
 {
-    float t=p[0]*0.01f,rd=1e6f*t*t,g=(10e3f+rd)*(1.0f/4.7e3f),fc,v,y,lp,tone=p[1]*0.01f,out;
+    float v,y,lp,out;
     v=frost_hp(&s->z[0],x,frost_onepole(720.0f))*g;
-    fc=1.0f/(2.0f*FROST_PI*(10e3f+rd)*51e-12f);if(fc>16000.0f)fc=16000.0f;
-    v=frost_lp(&s->z[1],v,frost_onepole(fc));
-    /* Asymmetric diodes: knee at 0.45 one way (one diode), 0.9 the other
-     * (two in series); one ADAA state, scale chosen by sign. */
+    v=frost_lp(&s->z[1],v,a_bw);
     y=v>=0.0f?v*(1.0f/0.45f):v*(1.0f/0.9f);
     y=frost_soft_clip_aa(&s->z[2],y);
     y=x+(y>=0.0f?0.45f:0.9f)*y;
     lp=frost_lp(&s->z[4],y,frost_onepole(1000.0f));
-    out=lp+(0.1f+1.2f*tone)*(y-lp);
+    out=lp+tb*(y-lp);
     out=frost_lp(&s->z[5],out,frost_onepole(8000.0f));
     out=frost_hp(&s->z[6],out,frost_onepole(20.0f));
-    return d2_out(0.85f*out*frost_level(p[2]));
+    return d2_out(0.85f*out*lv);
+}
+FROST_HOT FROST_NOINLINE FROST_OVL(sd1) void frost_sd1_block(void *state,const float *xs,float *ys,unsigned n,const float *p,const float *p_start)
+{
+    FrostDrive2 *s=(FrostDrive2 *)state;
+    const float t=p[0]*0.01f,rd=1e6f*t*t,g=(10e3f+rd)*(1.0f/4.7e3f),tone=p[1]*0.01f,tb=0.1f+1.2f*tone,lv=frost_level(p[2]);
+    float fc=1.0f/(2.0f*FROST_PI*(10e3f+rd)*51e-12f),a_bw;(void)p_start;
+    if(fc>16000.0f)fc=16000.0f;
+    a_bw=frost_onepole(fc);
+    {FROST_BASS_LOOP(frost_bass_on(p[3]),&s->z[14],&s->z[15],&s->z[27],xs,ys,n,SD1_XOVER,20.0f,0.0f,lv,SD1_SIGN,SD1_TRIM,sd1_core(s,h_,g,a_bw,tb,lv));}
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(sd1) float frost_sd1_sample(FrostDrive2 *s,float x,const float *p)
-{
-    {float y,lg=frost_level(p[2]);FROST_BASS_LOOP(frost_bass_on(p[3]),&s->z[14],&s->z[15],&s->z[27],&x,&y,1u,SD1_XOVER,20.0f,0.0f,lg,SD1_SIGN,SD1_TRIM,sd1_step(s,h_,p));return y;}
-}
+{float y;frost_sd1_block(s,&x,&y,1u,p,0);return y;}
 
 /* MT-2-style: a first gain stage whose input is pre-emphasised above
  * ~700 Hz, light clipping, a second high-gain stage on DIST with hard
