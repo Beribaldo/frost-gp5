@@ -139,27 +139,30 @@ static void chain_grid_block(const FrostChainShow *v,unsigned slot,int x,int y,i
 }
 static void chain_small(const FrostChainShow *v)
 {
-    /* All nine blocks: 48 x 22, 4 px apart, rows 3..24, 29..50, 55..76 (no title bar). Snake order: row 0 left to
-     * right, row 1 right to left, row 2 left to right. */
+    /* All nine blocks: 48 x 22, 4 px apart, rows 3..24, 29..50, 55..76 (no title bar). 2026-12-19: every row reads
+     * left to right (it snaked before: row 1 ran right to left); the wire at a row's end returns under the row to the
+     * first block of the next one. */
     static const int xs[3]={3,56,109},ys[3]={3,29,55};unsigned i;
     for(i=0;i<v->count && i<9u;++i){
-        unsigned row=i/3u,col=row&1u?2u-i%3u:i%3u;int x=xs[col],y=ys[row];
-        if(i+1u<v->count && i%3u!=2u){if(row&1u)arrow(x-1,y+11,x-5,y+11);else arrow(x+48,y+11,x+52,y+11);}
-        if(i+1u<v->count && i%3u==2u)line(x+24,y+22,x+24,y+25,WIRE);
+        unsigned row=i/3u,col=i%3u;int x=xs[col],y=ys[row];
+        if(i+1u<v->count && col!=2u)arrow(x+48,y+11,x+52,y+11);
+        if(i+1u<v->count && col==2u){line(x+24,y+22,x+24,y+24,WIRE);line(xs[0]+24,y+24,x+24,y+24,WIRE);line(xs[0]+24,y+24,xs[0]+24,y+25,WIRE);}
         chain_grid_block(v,v->order[i],x,y,48,22);
     }
 }
 static void chain_medium(const FrostChainShow *v)
 {
     /* 48 x 33 blocks, no title bar: as big as the room allows with the focus ring (3 px) clear of the screen edges.
-     * Rows 4..36 and 43..75; the page is the selected block's. */
-    static const int xy[6][2]={{3,4},{56,4},{109,4},{109,43},{56,43},{3,43}};
+     * Rows 4..36 and 43..75; the page is the selected block's. 2026-12-19: both rows read left to right (row 1 ran
+     * right to left); the wire after the third block returns under the first row to the fourth. */
+    static const int xy[6][2]={{3,4},{56,4},{109,4},{3,43},{56,43},{109,43}};
     unsigned first=chain_position(v,v->selected)/6u*6u,i;
     for(i=0;i<6u && first+i<v->count;++i){
         unsigned last=first+i+1u>=v->count;
         if(!last){
-            if(i==0)arrow(51,20,55,20);else if(i==1)arrow(104,20,108,20);else if(i==2)arrow(133,38,133,42);
-            else if(i==3)arrow(108,59,104,59);else if(i==4)arrow(55,59,51,59);
+            if(i==0)arrow(51,20,55,20);else if(i==1)arrow(104,20,108,20);
+            else if(i==2){line(133,38,133,39,WIRE);line(27,39,133,39,WIRE);arrow(27,39,27,42);}
+            else if(i==3)arrow(51,59,55,59);else if(i==4)arrow(104,59,108,59);
         }
         chain_grid_block(v,v->order[first+i],xy[i][0],xy[i][1],48,33);
     }
