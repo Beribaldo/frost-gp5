@@ -137,6 +137,24 @@ FROST_META_INLINE unsigned frost_antdly_partner_ok(unsigned type)
 FROST_META_INLINE unsigned frost_antdly_step(unsigned st,unsigned type)
 {if(type==FROST_ANTDLY)return st+((st&1u)?4u:1u);if(frost_type_is_delay(type) && !frost_antdly_partner_ok(type))st|=2u;return st;}
 #define frost_antdly_admits(st) ((st)<3u)
+/* The release DSP checks the rule in dsp-data flash (frost_ovl_admit_tail, firmware/dsp/overlay_plan.h), reached
+ * from the overlay admission every route and preset write passes, so the LARGE route code keeps its size. */
+#if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+#define FROST_ANTDLY_IN_ADMISSION 1
+#endif
+/* The route code steps and checks through these, so the release build compiles it to the code of before; there the
+ * route commit also leaves ANT DELAY without its ring, and frost_ovl_plan_load (dsp-data flash) binds it. */
+#ifdef FROST_ANTDLY_IN_ADMISSION
+#define FROST_ANTDLY_RING_HERE(type) frost_type_is_delay(type)
+#define FROST_ANTDLY_DECL
+#define FROST_ANTDLY_STEP(st,type) ((void)0)
+#define FROST_ANTDLY_REFUSES(st) 0
+#else
+#define FROST_ANTDLY_RING_HERE(type) (frost_type_is_delay(type) || (type)==FROST_ANTDLY)
+#define FROST_ANTDLY_DECL unsigned ants=0;
+#define FROST_ANTDLY_STEP(st,type) ((st)=frost_antdly_step((st),(type)))
+#define FROST_ANTDLY_REFUSES(st) (!frost_antdly_admits(st))
+#endif
 /* Defaults are a preset contract, not the number of registered effect types. */
 static inline unsigned frost_default_type(unsigned slot)
 {

@@ -911,7 +911,9 @@ FROST_COLD void frost_instance_init_workspace(FrostInstance *s,unsigned type,voi
     else if(d && (type==FROST_TAPE || type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_VERBITY2 || type==FROST_DUCKVERB || type==FROST_CLEARCOAT || type==FROST_DUALECHO || type==FROST_TAPESTOP || type==FROST_PITCHDLY)){s->state.tape.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* SHIMMER, FREEZE: ring at the same offset */
     else if(d && (type==FROST_TAPE || type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_VERBITY2 || type==FROST_DUCKVERB || type==FROST_CLEARCOAT || type==FROST_DUALECHO || type==FROST_TAPESTOP || type==FROST_HAVOC)){s->state.tape.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* SHIMMER, FREEZE: ring at the same offset */
     else if(d && type==FROST_PINGPONG){s->state.pingpong.ring=(FrostDelay *)workspace;d->reset(&s->state);}
+#ifndef FROST_ANTDLY_IN_ADMISSION   /* the release DSP binds the ring after the route commit (frost_ovl_plan_load) */
     else if(d && type==FROST_ANTDLY){s->state.antdly.ring=(FrostDelay *)workspace;d->reset(&s->state);}   /* no ring: dry (effects/antdly) */
+#endif
     else if(d && (type==FROST_DM2)){s->state.dm2.ring=(FrostDelay *)workspace;d->reset(&s->state);}
     else if(d && (type==FROST_RV6 || type==FROST_SPRING)){s->state.reverb_model.ws=(FrostReverbWorkspace *)workspace;d->reset(&s->state);}
     else if(d && type==FROST_POG){s->state.octave.ring=(FrostModulation *)workspace;d->reset(&s->state);}

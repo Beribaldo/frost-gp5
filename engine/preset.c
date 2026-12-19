@@ -10,7 +10,7 @@ static int preset_finite(float value)
 {union {float f;uint32_t u;} v;v.f=value;return (v.u&0x7f800000u)!=0x7f800000u;}
 static int preset_valid(const FrostChain *s,const FrostPreset *p)
 {
-    unsigned i,j,mask=0,ir=0,delay=0,mod=0,reverb=0,ants=0;
+    unsigned i,j,mask=0,ir=0,delay=0,mod=0,reverb=0;FROST_ANTDLY_DECL
     if((p->version!=FROST_PRESET_VERSION && p->version!=FROST_PRESET_VERSION_EXTENDED && p->version!=2u && p->version!=4u) ||
        p->sample_rate!=44100u || p->pre_count>FROST_SLOTS)return 0;
     for(i=0;i<FROST_SLOTS;++i){
@@ -22,7 +22,7 @@ static int preset_valid(const FrostChain *s,const FrostPreset *p)
         if(frost_type_is_delay(p->types[i]) && (!frost_chain_delay_available(s,p->types[i]) || ++delay>FROST_DELAY_WORKSPACES))return 0;
         if(frost_type_is_reverb(p->types[i]) && (!s->reverb_workspace || ++reverb>FROST_REVERB_WORKSPACES))return 0;
         if(frost_type_is_modulation(p->types[i]) && (!s->modulation_pool || ++mod>FROST_MOD_WORKSPACES))return 0;
-        ants=frost_antdly_step(ants,p->types[i]);
+        FROST_ANTDLY_STEP(ants,p->types[i]);
         for(j=0;j<FROST_PARAMETERS;++j){
             float v=p->parameters[i][j];
             if(!preset_finite(v) || (d && j<d->parameter_count?
@@ -43,7 +43,7 @@ static int preset_valid(const FrostChain *s,const FrostPreset *p)
             ++ir;
         }
     }
-    if(!frost_antdly_admits(ants))return 0;
+    if(FROST_ANTDLY_REFUSES(ants))return 0;
 #ifdef FROST_CONTROLLER_DELAY
     if(!frost_chain_audio_streams_fit(ir,delay))return 0;
 #endif

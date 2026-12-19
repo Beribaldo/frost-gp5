@@ -329,16 +329,20 @@ FROST_LARGE_ONLY FROST_NOINLINE int frost_ovl_fits_cached(const unsigned *types)
         
         if(!(seen[m>>5]&bit)){seen[m>>5]|=bit;need+=frost_ovl_plan_cache.modules[m-1u].size;}
     }
-    if(need<=FROST_OVL_POOL)return 1;
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     {   /* Not a plain far call: GCC must still know that no float register and no memory changes, or the caller's
-         * code changes size and moves the later LARGE functions. frost_ovl_fits_cached keeps the 0x70 bytes of before. */
+         * code changes size and moves the later LARGE functions. frost_ovl_fits_cached keeps the 0x70 bytes of before.
+         * 2026-12-19: every write goes to the tail helper (overlay_plan.h), which also checks ANT DELAY's rule,
+         * so the route code in LARGE stays as it was. */
         register unsigned r0 __asm__("r0")=(unsigned)(uintptr_t)types;
-        __asm__("movw r3, #:lower16:frost_ovl_fits_split\n\tmovt r3, #:upper16:frost_ovl_fits_split\n\tblx r3"
-                         :"+r"(r0):"m"(*(const unsigned (*)[FROST_SLOTS])types):"r1","r2","r3","ip","lr","cc");
+        register unsigned r1 __asm__("r1")=need;
+        __asm__("movw r3, #:lower16:frost_ovl_admit_tail\n\tmovt r3, #:upper16:frost_ovl_admit_tail\n\tblx r3"
+                         :"+r"(r0),"+r"(r1):"m"(*(const unsigned (*)[FROST_SLOTS])types):"r2","r3","ip","lr","cc");
+        __asm__ volatile(".rept 6\n\tnop\n\t.endr");   /* the 0x70 bytes of before */
         return (int)r0;
     }
 #else
+    if(need<=FROST_OVL_POOL)return 1;
     return frost_ovl_fits_split(types);
 #endif
 }
@@ -358,6 +362,7 @@ FROST_COLD int frost_ovl_fits(const unsigned *types)
  * the type's sample entry, so its loaded copy is at the loaded sample entry plus the
  * same distance. Dsp-data flash (runs once per route change; DSP code flash is full). */
 #define FROST_OVL_BLOCKS(B) B(FROST_DELUXE,frost_amphead_sample,frost_amphead_block) B(FROST_JCM800,frost_amplead_sample,frost_amplead_block) B(FROST_BD2,frost_bd2_sample,frost_bd2_block) B(FROST_KLON,frost_klon_sample,frost_klon_block) B(FROST_BLUESBREAKER,frost_bluesbreaker_sample,frost_bluesbreaker_block) B(FROST_RAT,frost_rat_sample,frost_rat_block) B(FROST_DISTPLUS,frost_distplus_sample,frost_distplus_block) B(FROST_TS,frost_ts_sample,frost_ts_block) B(FROST_DD3,frost_dd3_sample,frost_dd3_block) B(FROST_GE9,frost_ge9_sample,frost_ge9_block) B(FROST_OCD,frost_ocd_sample,frost_ocd_block) B(FROST_CALI_EQ,frost_cali_eq_sample,frost_cali_eq_block) B(FROST_SD1,frost_sd1_sample,frost_sd1_block) B(FROST_MT2,frost_mt2_sample,frost_mt2_block) B(FROST_HM2,frost_hm2_sample,frost_hm2_block) B(FROST_FZ2,frost_fz2_sample,frost_fz2_block) B(FROST_TAPE,frost_tape_sample,frost_tape_block) B(FROST_DM2,frost_dm2_sample,frost_dm2_block) B(FROST_WAH,frost_wah_sample,frost_wah_block) B(FROST_SHIMMER,frost_shimmer_sample,frost_shimmer_block) B(FROST_TAPESAT,frost_tapesat_sample,frost_tapesat_block) B(FROST_FREEZE,frost_freeze_sample,frost_freeze_block) B(FROST_REVERSE,frost_reverse_sample,frost_reverse_block) B(FROST_LOFI,frost_lofi_sample,frost_lofi_block) B(FROST_VERBITY2,frost_verbity2_sample,frost_verbity2_block) B(FROST_DUCKVERB,frost_duckverb_sample,frost_duckverb_block) B(FROST_CLEARCOAT,frost_clearcoat_sample,frost_clearcoat_block) B(FROST_CLIPPER,frost_clipper_sample,frost_clipper_block) B(FROST_DOUBLER,frost_doubler_sample,frost_doubler_block) B(FROST_DUALECHO,frost_dualecho_sample,frost_dualecho_block) B(FROST_OCTAVIA,frost_octavia_sample,frost_octavia_block) B(FROST_SLICER,frost_slicer_sample,frost_slicer_block) B(FROST_OPTO,frost_opto_sample,frost_opto_block) B(FROST_POG,frost_octave_sample,frost_octave_block) B(FROST_DROP,frost_drop_sample,frost_drop_block) B(FROST_ACOUSTIC,frost_acoustic_sample,frost_acoustic_block) B(FROST_VINTAGE_FUZZ,frost_vintage_fuzz_sample,frost_vintage_fuzz_block) B(FROST_UNIVIBE,frost_univibe_sample,frost_univibe_block) B(FROST_MUFF,frost_muff_sample,frost_muff_block) B(FROST_BASSAMP,frost_bassamp_sample,frost_bassamp_block) B(FROST_SUBOCT,frost_suboct_sample,frost_suboct_block) B(FROST_BASSWAH,frost_basswah_sample,frost_basswah_block) B(FROST_HLPF,frost_hlpf_sample,frost_hlpf_block) B(FROST_TIMMY,frost_timmy_sample,frost_timmy_block) B(FROST_DEESS,frost_deess_sample,frost_deess_block) B(FROST_EXCITER,frost_exciter_sample,frost_exciter_block) B(FROST_STUTTER,frost_stutter_sample,frost_stutter_block) B(FROST_TAPESTOP,frost_tapestop_sample,frost_tapestop_block) B(FROST_GLITCH,frost_glitch_sample,frost_glitch_block) B(FROST_FRACTURE,frost_fracture_sample,frost_fracture_block) B(FROST_AUTOPAN,frost_autopan_sample,frost_autopan_block) B(FROST_PITCHDLY,frost_pitchdly_sample,frost_pitchdly_block)     B(FROST_RICOCHET,frost_ricochet_sample,frost_ricochet_block) B(FROST_FILTRAMP,frost_filtramp_sample,frost_filtramp_block) B(FROST_FORMANT,frost_formant_sample,frost_formant_block) B(FROST_HAVOC,frost_havoc_sample,frost_havoc_block) B(FROST_BASSDRV,frost_bassdrv_sample,frost_bassdrv_block) B(FROST_PHASE90,frost_phase90_sample,frost_phase90_block) B(FROST_TR2,frost_tr2_sample,frost_tr2_block) B(FROST_MISTRESS,frost_mistress_sample,frost_mistress_block) B(FROST_M117,frost_m117_sample,frost_m117_block) B(FROST_VB2,frost_vb2_sample,frost_vb2_block) B(FROST_NS1X,frost_ns1x_sample,frost_ns1x_block) B(FROST_MULTIBAND,frost_multiband_sample,frost_multiband_block) B(FROST_AUTOWAH,frost_autowah_sample,frost_autowah_block) B(FROST_FOXX,frost_foxx_sample,frost_foxx_block) B(FROST_ROTARY,frost_rotary_sample,frost_rotary_block) B(FROST_RINGMOD,frost_ringmod_sample,frost_ringmod_block) B(FROST_HARMTREM,frost_harmtrem_sample,frost_harmtrem_block) B(FROST_SWELL,frost_swell_sample,frost_swell_block) B(FROST_FREQOUT,frost_freqout_sample,frost_freqout_block) B(FROST_POINT,frost_point_sample,frost_point_block) B(FROST_GATELOPE,frost_gatelope_sample,frost_gatelope_block) B(FROST_POWERSAG,frost_powersag_sample,frost_powersag_block) B(FROST_NASTY,frost_nasty_sample,frost_nasty_block) B(FROST_ENSEMBLE,frost_ensemble_sample,frost_ensemble_block) B(FROST_FLUTTER,frost_flutter_sample,frost_flutter_block) B(FROST_ANTDLY,frost_antdly_sample,frost_antdly_block)
+typedef struct {unsigned type;const void *sample,*block;} FrostOvlBlockRow;
 #define FROST_OVL_BLOCK_ROW(type,sample,block) {type,(const void *)sample,(const void *)block},
 static const FrostOvlBlockRow frost_ovl_block_rows[] FROST_XDATA={FROST_OVL_BLOCKS(FROST_OVL_BLOCK_ROW)};
 void frost_ovl_map_blocks(void);
