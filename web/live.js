@@ -7,6 +7,7 @@ import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggle
 import { keepName } from './i18n.js?v=1.18.19';
 import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.19';
 import { addCost, costList, costText, loadedCost, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.18.19';
+import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.18.19';
 import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.19';
 import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.19';
 import { ICONS } from './color_icons.js?v=1.18.19';
@@ -16,6 +17,7 @@ import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=
 const workbench = () => typeof document !== 'undefined' && document.documentElement?.dataset?.skin === 'frost';
 const stateText = (eff, on) => workbench() ? (on ? 'ON' : 'OFF') : `${eff.short.length > 3 ? niceName(eff.short) : eff.short} ${on ? 'on' : 'off'}`;
 const EMPTY = 255;
+const LANE_TIPS = { A: 'Path A: the blocks before the SPLIT', B: 'Path B: the blocks after the SPLIT, from the clean guitar', 'A+B': 'Joins paths A and B: the blocks after it play on both' };
 const SPLIT = 84, RAINSEL = 79;   // effects/split: the first RAINSEL after a SPLIT joins its two paths (engine/effect.c frost_split_join)
 /** 1 when block `slot` comes after a SPLIT that no RAINSEL has joined yet (order[position] = slot), whatever the block is. */
 export function splitOpen(types, order, slot) {
@@ -413,6 +415,7 @@ export class LiveView extends EventTarget {
       for (const b of blocks) { b.style.removeProperty('width'); b.style.removeProperty('height'); b.style.removeProperty('--bw'); }
       row.style.removeProperty('--gap'); strip.style.removeProperty('--gap');
       row.querySelector?.(':scope > svg.cables')?.remove();
+      this.drawPaths();
       return;
     }
     const st = typeof getComputedStyle === 'function' ? getComputedStyle(row) : null;
@@ -443,6 +446,49 @@ export class LiveView extends EventTarget {
       stage.style.setProperty('--pp-board-h', `${Math.ceil(ph)}px`);
       stage.style.setProperty('--pp-board-y', `${Math.round(y)}px`);
     }
+    this.drawPaths();
+  }
+  /** The routes of SPLIT, RAINSEL and LINESEL under the blocks (chain_paths.js): rails from INPUT, between blocks and
+   *  to OUTPUT, drawn in the board's padding (made deep enough for them), scrolling with the row. */
+  drawPaths() {
+    const strip = this.strip, row = strip.parentElement;
+    if (!row?.getBoundingClientRect || typeof document === 'undefined' || !document.createElementNS) return;
+    row.querySelector?.(':scope > svg.paths')?.remove();
+    const p = this.paths, els = (p?.slots || []).map(s => strip.querySelector?.(`.block[data-slot="${s}"]`));
+    if (!p?.arcs.length || els.some(e => !e || e.hidden || !e.offsetParent)) {
+      if (row.dataset.padB != null) { row.style.removeProperty('padding-bottom'); delete row.dataset.padB; }
+      return;
+    }
+    const levels = railLevels(p.arcs, els.length), STEP = 13, rails = Math.max(...levels) + 1;
+    if (row.dataset.padB == null) row.dataset.padB = String(parseFloat(getComputedStyle(row).paddingBottom) || 0);
+    const pad = `${Number(row.dataset.padB) + rails * STEP + 8}px`;
+    if (row.style.paddingBottom !== pad) row.style.paddingBottom = pad;
+    const rr = row.getBoundingClientRect(), sx = row.scrollLeft, sy = row.scrollTop;
+    // A block's bottom includes what hangs under it (the Poster skins' tag row), so the rails pass below that.
+    const bottom = e => Math.max(e.getBoundingClientRect().bottom, ...[...e.querySelectorAll(':scope > *')].filter(k => k.offsetParent && !k.classList.contains('gear-halo')).map(k => k.getBoundingClientRect().bottom));
+    const box = e => { const r = e.getBoundingClientRect(); return { l: r.left - rr.left + sx, r: r.right - rr.left + sx, b: bottom(e) - rr.top + sy, cx: (r.left + r.right) / 2 - rr.left + sx }; };
+    const shown = e => e && e.offsetParent && e.getBoundingClientRect().width > 0;
+    const blocks = els.map(box), low = Math.max(...blocks.map(b => b.b));
+    const inEl = row.querySelector(':scope > .chainin'), outEl = row.querySelector(':scope > .chainout');
+    const inB = shown(inEl) ? box(inEl) : null, outB = shown(outEl) ? box(outEl) : null, last = blocks[blocks.length - 1];
+    // A rail leaves a block right of its centre and arrives left of it, so two routes at one block do not overlap.
+    const end = (i, arrive) => i === IN ? (inB ? { x: inB.cx, y: inB.b } : { x: blocks[0].l - 8, y: low })
+      : i === OUT ? (outB ? { x: outB.cx, y: outB.b } : { x: last.r + 8, y: low })
+      : { x: blocks[i].cx + (arrive ? -10 : 10), y: blocks[i].b };
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'paths'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', row.scrollWidth); svg.setAttribute('height', row.scrollHeight);
+    const TIPS = { clean: 'Path B starts again from the clean guitar', a: 'Path A goes round path B and joins it', dry: 'The clean guitar to the RAIN SELECTOR (DRY)', out: 'The LINE SELECTOR\'s send straight to the output (OUT LEVEL)' };
+    p.arcs.forEach((a, k) => {
+      const s = end(a.from, false), d = end(a.to, true), y = low + 9 + levels[k] * STEP;
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', `route ${a.kind}`);
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M${s.x} ${s.y + 1}V${y}H${d.x}V${d.y + 3}M${d.x - 3.5} ${d.y + 8}L${d.x} ${d.y + 3}L${d.x + 3.5} ${d.y + 8}`);
+      const label = document.createElementNS(NS, 'text'); label.setAttribute('x', Math.min(s.x, d.x) + 6); label.setAttribute('y', y - 3); label.textContent = a.label;
+      const title = document.createElementNS(NS, 'title'); title.textContent = TIPS[a.kind];
+      g.append(title, path, label); svg.append(g);
+    });
+    row.prepend(svg);
   }
   get attached() { return !!this.live; }
   async attach(ask) {
@@ -780,6 +826,8 @@ export class LiveView extends EventTarget {
       : isPoster() ? [...c.order.filter(s => catalog.effects[c.types[s]]), ...c.order.filter(s => !catalog.effects[c.types[s]])] : c.order;
     if (workbench() && !shown.includes(this.selected)) this.selected = shown[0];
     this.shownOrder = shown;
+    // The routes the selectors make (chain_paths.js): the loaded blocks in signal order; empty ones pass the sound through.
+    { const slots = shown.filter(s => catalog.effects[c.types[s]]), r = chainPaths(slots.map(s => c.types[s])); this.paths = { slots, ...r }; this.lanes = new Map(slots.map((s, i) => [s, r.lanes[i]])); }
     if (this.ui.tuner?.shown) this.strip.append(this.ui.tuner.element());   // before the chain; not one of its blocks
     shown.forEach(s => {
       const pos = workbench() ? shown.indexOf(s) : c.order.indexOf(s);
@@ -794,6 +842,8 @@ export class LiveView extends EventTarget {
       b.setAttribute('aria-label', `Block ${pos + 1}: ${empty ? 'empty' : `${eff.name}, ${on ? 'on' : 'off'}`}`);
       const art = el('span', 'gear-art'); if (!workbench()) art.innerHTML = gearSvg(type, eff, empty ? '' : catalog.colors[eff.category], on, { bare: true });
       b.append(el('span', 'gear-halo'), art);
+      const lane = this.lanes.get(s);
+      if (lane) { const tag = el('span', `block-path ${lane === 'A+B' ? 'ab' : lane.toLowerCase()}`, lane); tag.title = LANE_TIPS[lane]; b.append(tag); b.dataset.lane = lane; }
       if (workbench()) {
         const meta = el('div', 'workbench-meta');
         const family = empty ? '+' : kind === 'cab' ? 'CAB' : kind === 'capture' ? 'NAM' : kind === 'amp' ? 'AMP' : WORKBENCH_FAMILY[eff.category] || 'FX';

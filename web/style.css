@@ -1655,6 +1655,17 @@ button.presetnavname:disabled { cursor:default; opacity:.6; }
 .lvlmeter.hot .lvlbar i { background:var(--warn); }
 .lvlmeter.clip .lvlbar i, .lvlmeter.clip .lvlbar b { background:var(--bad); }
 .lvlmeter.clip .lvlvalue { color:var(--bad); }
+/* The routes of SPLIT / RAINSEL / LINESEL under the chain (live.js drawPaths) and the path tag on each block. */
+.signal > svg.paths { position:absolute; left:0; top:0; z-index:0; overflow:visible; pointer-events:none; }
+.signal > svg.paths .route { --rc:var(--muted); }
+.signal > svg.paths .route.a { --rc:var(--blue); }
+.signal > svg.paths .route.clean { --rc:var(--warn); }
+.signal > svg.paths .route.dry { --rc:var(--ok); }
+.signal > svg.paths path { fill:none; stroke:var(--rc); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:.9; }
+.signal > svg.paths text { fill:var(--rc); font:700 9px/1 var(--head); letter-spacing:.06em; }
+.block > .block-path { position:absolute; top:6px; right:6px; z-index:4; padding:2px 5px; border-radius:6px; font:700 9px/1 var(--head); letter-spacing:.04em; color:#06121f; background:var(--blue); pointer-events:auto; }
+.block > .block-path.b { background:var(--warn); }
+.block > .block-path.ab { background:linear-gradient(90deg, var(--blue), var(--warn)); }
 .chainwire { flex:none; position:relative; width:16px; height:2px; background:var(--blue); box-shadow:0 0 8px #4ec3ffaa; }
 .chainin + .chainwire::before,.chainstrip + .chainwire::after { content:''; position:absolute; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--blue); box-shadow:0 0 8px var(--blue); }
 .chainin + .chainwire::before { left:-4px; }

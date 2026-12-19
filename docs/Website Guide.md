@@ -142,6 +142,14 @@ it changes nothing. The **Effects** list on the right of the chain and panel
 (below the chain in narrower windows) shows every effect by family, with a
 search box, family filters and a **used / total blocks** counter.
 
+A **SPLIT**, **RAINSEL** or **LINESEL** changes where the sound goes, so the
+board draws its routes under the blocks. With a SPLIT, the blocks before it
+are tagged **A**, the blocks after it **B**, and the RAINSEL that joins them
+**A+B**; one rail shows path B leaving the input with the clean guitar, the
+other path A going round path B to the join (or to the output). A RAINSEL on
+its own gets a **DRY** rail from the input, and a LINESEL an **OUT** rail
+straight to the output.
+
 - **Insert anywhere:** drag an effect from the list into the chain. A glowing
   line shows where it goes: before the first block, between any two blocks or
   after the last one. The blocks after it move one place later.
