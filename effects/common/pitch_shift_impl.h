@@ -77,8 +77,9 @@ FROST_PS_FN float FROST_PSF(_ps_ncc)(const int16_t *r,unsigned m,unsigned ia,uns
 /* Writes x (optionally anti-aliased: 2nd-order Butterworth ~10 kHz) and the
  * analysis copy (two one-poles ~1.6 kHz, then the mean of 8). Returns 1 on a
  * pick attack (energy above ~1.6 kHz: 2 ms average > 8 x the 45 ms average,
- * above -57 dBFS), at most once per hold samples. */
-FROST_PS_FN unsigned FROST_PSF(_ps_input)(FrostPsInput *s,FrostPsHistory *h,float x,unsigned antialias,unsigned hold)
+ * above -57 dBFS), at most once per hold samples. Inlining into the block loop
+ * keeps the filter and onset detector off the per-sample call path. */
+FROST_PS_INLINE unsigned FROST_PSF(_ps_input)(FrostPsInput *s,FrostPsHistory *h,float x,unsigned antialias,unsigned hold)
 {
     float v=x,a;unsigned onset=0;
     if(antialias){
