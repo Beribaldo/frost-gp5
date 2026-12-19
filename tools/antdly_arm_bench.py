@@ -1,11 +1,11 @@
-"""ARM emulator cost of SLAP (effects/slap, prototype) against TAPE and SHIMMER, per 64-sample block.
+"""ARM emulator cost of ANT DELAY (effects/antdly, prototype) against TAPE and SHIMMER, per 64-sample block.
 
-Compiles tools/slap_arm_bench.c with the firmware's arm-none-eabi-gcc flags, runs the settled block
+Compiles tools/antdly_arm_bench.c with the firmware's arm-none-eabi-gcc flags, runs the settled block
 entries in the Unicorn Cortex-M4 emulator (as tools/shimmer_arm_bench.py) and prints instructions
-per block, the overlay module sizes and sizeof(FrostSlap) on the target. EMULATOR INSTRUCTION
+per block, the overlay module sizes and sizeof(FrostAntDelay) on the target. EMULATOR INSTRUCTION
 COUNTS, not pedal cycles: TAPE's measured pedal cost (engine/load_budget.h, 28,200) scales them.
 
-  <emu python> tools/slap_arm_bench.py --toolchain <dir with arm-none-eabi-gcc>
+  <emu python> tools/antdly_arm_bench.py --toolchain <dir with arm-none-eabi-gcc>
 """
 import argparse,struct,sys
 from pathlib import Path
@@ -16,12 +16,12 @@ TAPE_PEDAL=28200
 SETTINGS=[('TAPE default',0,(350.,40.,30.,35.,40.,30.,0.,0.),None),
           ('SHIMMER default',1,(60.,50.,35.,50.,80.,0.),None),
           ('SHIMMER CLOUD HQ full',1,(100.,100.,100.,100.,100.,0.,1.,1.),None),
-          ('SLAP default',2,(),(110.,45.,0.,50.)),
-          ('SLAP full',2,(),(165.,100.,100.,100.)),
-          ('SHIMMER CLOUD HQ + SLAP',3,(100.,100.,100.,100.,100.,0.,1.,1.),(165.,100.,100.,100.))]
+          ('ANT DELAY default',2,(),(110.,45.,0.,50.)),
+          ('ANT DELAY full',2,(),(165.,100.,100.,100.)),
+          ('SHIMMER CLOUD HQ + ANT DELAY',3,(100.,100.,100.,100.,100.,0.,1.,1.),(165.,100.,100.,100.))]
 def compile_tree(tc,out):
     out.mkdir(parents=True,exist_ok=True);(out/'bench.ld').write_text(pab.LD)
-    bench=pab.wsl_path(ROOT/'tools/slap_arm_bench.c');inc=pab.wsl_path(ROOT)
+    bench=pab.wsl_path(ROOT/'tools/antdly_arm_bench.c');inc=pab.wsl_path(ROOT)
     pab.tool(tc,'arm-none-eabi-gcc',pab.FLAGS+['-I'+inc,'-c',bench,'-o',pab.wsl_path(out/'bench.o')])
     pab.tool(tc,'arm-none-eabi-gcc',pab.FLAGS+['-I'+inc,'-T',pab.wsl_path(out/'bench.ld'),bench,'-lgcc','-o',pab.wsl_path(out/'bench.elf')])
     sizes={}
@@ -43,10 +43,10 @@ def measure(elf,blocks=1400):
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--toolchain',required=True);o=a.parse_args()
-    elf,sizes=compile_tree(o.toolchain,ROOT/'build/slap/arm');r=measure(elf)
+    elf,sizes=compile_tree(o.toolchain,ROOT/'build/antdly/arm');r=measure(elf)
     t=r['TAPE default']['max']
     for name,_,_,_ in SETTINGS:
         print('%-26s instructions/block mean %6d  p99 %6d  max %6d  ~%6d cycles (x TAPE %d)'%(name,r[name]['mean'],r[name]['p99'],r[name]['max'],round(r[name]['max']/t*TAPE_PEDAL),TAPE_PEDAL))
     for m in sorted(sizes):print('overlay %-8s %5d bytes'%(m,sizes[m]))
-    print('sizeof(FrostSlap) on the target: %d bytes (slot state union: 152)'%r['_slap_bytes'])
+    print('sizeof(FrostAntDelay) on the target: %d bytes (slot state union: 152)'%r['_slap_bytes'])
 if __name__=='__main__':main()

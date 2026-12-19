@@ -2,16 +2,16 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.17';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.17';
-import { keepName } from './i18n.js?v=1.18.17';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.17';
-import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.17';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.17';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.17';
-import { ICONS } from './color_icons.js?v=1.18.17';
-import { tempo as globalTempo } from './tempo.js?v=1.18.17';
-import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.18.17';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.18';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.18';
+import { keepName } from './i18n.js?v=1.18.18';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.18';
+import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.18';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.18';
+import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.18';
+import { ICONS } from './color_icons.js?v=1.18.18';
+import { tempo as globalTempo } from './tempo.js?v=1.18.18';
+import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.18.18';
 /** "SQUASH on" (Color skins: "Squash on"; short codes such as NR or DST stay as they are). */
 const workbench = () => typeof document !== 'undefined' && document.documentElement?.dataset?.skin === 'frost';
 const stateText = (eff, on) => workbench() ? (on ? 'ON' : 'OFF') : `${eff.short.length > 3 ? niceName(eff.short) : eff.short} ${on ? 'on' : 'off'}`;
@@ -1240,8 +1240,10 @@ export class LiveView extends EventTarget {
   refusalText(no,t,room=roomFor(catalog,this.chainState.types,this.vals,this.selected)) {
     if(no.kind==='shared'){
       const other=niceName(catalog.effects[no.with].name),n=catalog.rooms[catalog.effects[t].room];
-      return n===1?`It uses the same memory as ${other}, and the pedal has room for only one of them. Replace ${other} to use it.`:`The pedal has room for ${n} effects of this kind, and the chain has them already.`;
+      return n===1||n===undefined?`It uses the same memory as ${other}, and the pedal has room for only one of them. Replace ${other} to use it.`:`The pedal has room for ${n} effects of this kind, and the chain has them already.`;
     }
+    if(no.kind==='tail'){const other=niceName(catalog.effects[no.with].name);
+      return `ANT DELAY uses the free end of the delay memory, and ${other} needs all of it. ANT DELAY works beside SHIMMER, FREEZE, REVERSE, LOFI, DUCKVERB or PITCHDLY. Replace ${other} to use it.`;}
     if(no.kind==='memory')return 'It does not fit in the effect memory beside the rest of this chain. Replace one of the larger effects first.';
     return `Probably too heavy for this chain: the pedal needs ≈${percent(catalog,addCost(t,catalog.effects[t]))}% DSP free to add it, and ≈${room.left}% is left.`;
   }

@@ -288,7 +288,8 @@ feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
 soft), **SIZE** the size of the room. It uses the delay memory, so it cannot
-share a chain with DIGI, BBD, DELAY, TAPE or PING; it costs about 1.5 times
+share a chain with DIGI, BBD, DELAY, TAPE or PING (ANT DELAY, a short slapback,
+fits beside it); it costs about 1.5 times
 TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave
 runs at twice the tank's rate, so the shimmer reaches up to 9 kHz (TONE sets how high).
 With OUTPUT MODE on STEREO the two halves of the tank and the octave's two grains are
@@ -642,6 +643,17 @@ bounded. FREQ and RESO set a band-pass in the repeats (RESO 0 is wide, 100 is
 a narrow, vocal peak; FREQ swept by an expression pedal gives a filter-sweep
 echo). MIX 50 is the full dry signal plus the full echo. It uses the delay
 memory, so it takes the chain's one delay place.
+
+**ANTDLY** (ANT DELAY, DELAY) is a short slapback echo, the single quick
+repeat of a 1950s tape machine, light enough to share the delay memory with a
+reverb: it lives in the free end that SHIMMER, FREEZE, REVERSE, LOFI, DUCKVERB
+and PITCHDLY leave unused, so SHIMMER then ANT DELAY works in one chain.
+**TIME** runs from 40 to 165 ms (110 by default), **LEVEL** is the echo's level
+(the guitar always passes at full level), **REPEAT** 0 is one slap and higher
+values add a few fading repeats, **TONE** goes from a dark, tape-like repeat to a
+bright one. Only one ANT DELAY fits a chain, and it cannot share one with DIGI,
+BBD, DELAY, TAPE, PING, DUAL ECHO, TAPE STOP, HAVOC, VERBITY2 or CLEARCOAT,
+which need all the delay memory. It costs about half of TAPE's DSP.
 
 - It needs OUTPUT MODE **STEREO**; in mono only the level moves (PHASE 100
   is the one setting that still sounds like a tremolo there).

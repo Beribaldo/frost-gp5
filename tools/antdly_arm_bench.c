@@ -1,24 +1,24 @@
-/* ARM Cortex-M4 instruction-count bench: SLAP (effects/slap, prototype) against TAPE and SHIMMER,
- * through their settled block entries on 64-sample blocks (tools/slap_arm_bench.py runs it in the
+/* ARM Cortex-M4 instruction-count bench: ANT DELAY (effects/antdly, prototype) against TAPE and SHIMMER,
+ * through their settled block entries on 64-sample blocks (tools/antdly_arm_bench.py runs it in the
  * Unicorn emulator). Emulator instruction counts, NOT pedal cycles. Kinds: 0 TAPE, 1 SHIMMER,
- * 2 SLAP, 3 SHIMMER then SLAP on one ring (the chain Ignacio wants). */
+ * 2 ANT DELAY, 3 SHIMMER then ANT DELAY on one ring (the chain Ignacio wants). */
 #define FROST_CONTROL_SCHEDULER 1
 #define FROST_LARGE_CODE 1
 #define FROST_OVERLAYS 1
 #include "effects/common/frost_dsp.c"
 #include "effects/tape/tape.c"
 #include "effects/shimmer/shimmer.c"
-#include "effects/slap/slap.c"
+#include "effects/antdly/antdly.c"
 static float bench_side[FROST_SIDE_BLOCK];
 float *frost_side=bench_side;
 unsigned frost_side_pos,frost_side_used,frost_stereo_output,frost_side_route_ok=1u,frost_side_slot=255u;
 static FrostDelay bench_ring;
 static FrostTape bench_tape;
 static FrostShimmer bench_shim;
-static FrostSlap bench_slap;
+static FrostAntDelay bench_slap;
 float bench_x[64],bench_y[64],bench_t2[64],bench_p[8],bench_q[4]={110.0f,45.0f,0.0f,50.0f};
 uint32_t bench_rng=1u;unsigned bench_t;
-unsigned bench_slap_bytes=sizeof(FrostSlap);
+unsigned bench_slap_bytes=sizeof(FrostAntDelay);
 void *memset(void *d,int c,unsigned n){unsigned char *p=d;while(n--)*p++=(unsigned char)c;return d;}
 void *memcpy(void *d,const void *s,unsigned n){unsigned char *p=d;const unsigned char *q=s;while(n--)*p++=*q++;return d;}
 void bench_reset(unsigned k)
@@ -26,7 +26,7 @@ void bench_reset(unsigned k)
     bench_t=0;bench_rng=1u;
     if(k==0){bench_tape.ring=&bench_ring;frost_tape_reset(&bench_tape);}
     if(k==1||k==3){bench_shim.ring=&bench_ring;frost_shimmer_reset(&bench_shim);}
-    if(k==2||k==3){bench_slap.ring=&bench_ring;frost_slap_reset(&bench_slap);}
+    if(k==2||k==3){bench_slap.ring=&bench_ring;frost_antdly_reset(&bench_slap);}
 }
 /* kind 0: silence, 1: low chord, 2: the chord plus a pick-like noise burst every 0.4 s. */
 void bench_fill(unsigned kind)
@@ -47,7 +47,7 @@ void bench_block(unsigned k)
     frost_stereo_output=0u;frost_side_begin();
     if(k==0)frost_tape_block(&bench_tape,bench_x,bench_y,64u,bench_p,0);
     else if(k==1)frost_shimmer_block(&bench_shim,bench_x,bench_y,64u,bench_p,0);
-    else if(k==2)frost_slap_block(&bench_slap,bench_x,bench_y,64u,bench_q,0);
-    else{frost_shimmer_block(&bench_shim,bench_x,bench_t2,64u,bench_p,0);frost_slap_block(&bench_slap,bench_t2,bench_y,64u,bench_q,0);}
+    else if(k==2)frost_antdly_block(&bench_slap,bench_x,bench_y,64u,bench_q,0);
+    else{frost_shimmer_block(&bench_shim,bench_x,bench_t2,64u,bench_p,0);frost_antdly_block(&bench_slap,bench_t2,bench_y,64u,bench_q,0);}
 }
 void _start(void){for(;;);}
