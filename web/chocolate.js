@@ -13,6 +13,10 @@
 // entry ends the list (measured with three messages in a bank, 27/11). Other bytes are kept as read.
 
 export const CHOC = { BASE: 0x5d, RECORD: 417, SWITCHES: 4, GROUPS: 8, SIZE: 23646, BANK_B: 0x50, MAX_MESSAGES: 16, ENTRY: 5, CHUNK: 1009, MODE: 0, ADVANCED: 3 };
+export const SWITCH_MIDI_BYTES = 1 + 2 * CHOC.BANK_B; // behaviour and both MIDI banks, before the vendor SysEx data
+// Firmware 013 read back partial records after reconnecting: group 1 B stopped at offset 512
+// and group 2 A stopped at 1792. Keep each write within one 256-byte page.
+const WRITE_PAGE = 256;
 // Byte 0 of the memory is the controller's mode, as its app sets it: the footswitch records below are played only in
 // Advanced Custom (3, read from a Chocolate set to Advanced Custom with CubeSuite, 27/11). In its other modes (Program
 // Change, Custom Control) it sends its own messages and ignores the records: a player with "Program Change A" saw
@@ -348,16 +352,20 @@ export class ChocolateLink {
     for (let done = 0; done < len;) {
       const n = Math.min(CHOC.CHUNK, len - done), at = addr + done;
       let p = null;
-      for (let tries = 0; !p && tries < 3; tries++) p = await this.ask(readRequest(at, n), p => p.cmd === 0x23 && num(p.payload, 1, 4) === at);
-      if (!p || num(p.payload, 5, 3) !== n) throw new Error('The controller did not answer a read. Check its USB cable and that it is on U.');
-      out.set(p.payload.slice(8, 8 + n), done); done += n;
+      for (let tries = 0; !p && tries < 3; tries++) {
+        p = await this.ask(readRequest(at, n), p => p.cmd === 0x23 && p.payload.length === 8 + n
+          && p.payload[0] === 4 && num(p.payload, 1, 4) === at && num(p.payload, 5, 3) === n);
+      }
+      if (!p) throw new Error('The controller did not answer a read. Check its USB cable and that it is on U.');
+      out.set(p.payload.slice(8), done); done += n;
     }
     return out;
   }
   async write(addr, data) {
     for (let done = 0; done < data.length;) {
-      const n = Math.min(1024, data.length - done);
-      const p = await this.ask(writeRequest(addr + done, Array.from(data.subarray(done, done + n))), p => p.cmd === 0x00, 3000);
+      const at = addr + done;
+      const n = Math.min(WRITE_PAGE - at % WRITE_PAGE, data.length - done);
+      const p = await this.ask(writeRequest(at, data.subarray(done, done + n)), p => p.cmd === 0x00, 3000);
       if (!p || p.payload[0] !== 0) throw new Error('The controller did not confirm the write.');
       done += n;
     }

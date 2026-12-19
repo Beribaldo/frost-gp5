@@ -19,7 +19,7 @@ static int preset_valid(const FrostChain *s,const FrostPreset *p)
            p->enabled[i]>1 || (p->types[i]==FROST_EMPTY && p->enabled[i]) || p->bypass[i]>FROST_BYPASS_CUT_AND_SUSPEND)return 0;
         mask|=1u<<p->order[i];
         if(p->version==FROST_PRESET_VERSION && p->types[i]!=FROST_EMPTY && p->types[i]>=FROST_LEGACY_EFFECTS)return 0;
-        if(frost_type_is_delay(p->types[i]) && (!s->delay_workspace || ++delay>FROST_DELAY_WORKSPACES))return 0;
+        if(frost_type_is_delay(p->types[i]) && (!frost_chain_delay_available(s,p->types[i]) || ++delay>FROST_DELAY_WORKSPACES))return 0;
         if(frost_type_is_reverb(p->types[i]) && (!s->reverb_workspace || ++reverb>FROST_REVERB_WORKSPACES))return 0;
         if(frost_type_is_modulation(p->types[i]) && (!s->modulation_pool || ++mod>FROST_MOD_WORKSPACES))return 0;
         for(j=0;j<FROST_PARAMETERS;++j){
@@ -42,6 +42,9 @@ static int preset_valid(const FrostChain *s,const FrostPreset *p)
             ++ir;
         }
     }
+#ifdef FROST_CONTROLLER_DELAY
+    if(!frost_chain_audio_streams_fit(ir,delay))return 0;
+#endif
     for(;ir<FROST_PRESET_IRS;++ir){
         if(p->ir_taps[ir])return 0;
         for(j=0;j<FROST_IR_MAX;++j)if(p->ir_coefficients[ir][j]!=0.0f)return 0;

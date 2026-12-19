@@ -16,6 +16,7 @@ from host import build
 BB,EMPTY,FS=12,255,44100
 GAIN,TONE,VOLUME,MODE=range(4)
 OD,BOOST,DIST=0.,1.,2.
+GTR=0.
 MODES=(OD,BOOST,DIST)
 NAMES={OD:'OD',BOOST:'BOOST',DIST:'DIST'}
 def rms(x):return math.sqrt(sum(v*v for v in x)/max(1,len(x)))
@@ -37,10 +38,10 @@ class BbModeTests(unittest.TestCase):
     # ---------------- helpers ----------------
     def render(self,x,p,which='bm_sample',chunk=64):
         c=self.c;c.bm_reset()
-        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*8)(*p)
+        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*5)(*p)
         (c.bm_block(a,b,len(x),q,chunk) if which=='bm_block' else getattr(c,which)(a,b,len(x),q))
         return list(b)
-    def params(self,gain=50.,tone=50.,vol=50.,mode=OD):return [gain,tone,vol,mode]
+    def params(self,gain=50.,tone=50.,vol=50.,mode=OD):return [gain,tone,vol,mode,GTR]
     def render_pieces(self,x,pieces,block=False):
         """Consecutive (MODE,count) pieces with the state carrying over (no
         reset between pieces), as when MODE is flipped while a signal plays.
@@ -48,7 +49,7 @@ class BbModeTests(unittest.TestCase):
         c=self.c;c.bm_reset();out=[];bounds=[];pos=0
         for mode,count in pieces:
             seg=x[pos:pos+count];pos+=count
-            a=(ct.c_float*len(seg))(*seg);b=(ct.c_float*len(seg))();q=(ct.c_float*8)(*self.params(mode=mode))
+            a=(ct.c_float*len(seg))(*seg);b=(ct.c_float*len(seg))();q=(ct.c_float*5)(*self.params(mode=mode))
             (c.bm_block(a,b,len(seg),q,64) if block else c.bm_sample(a,b,len(seg),q))
             out+=list(b);bounds.append(pos)
         return out,bounds[:-1]

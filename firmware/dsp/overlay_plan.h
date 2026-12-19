@@ -13,6 +13,9 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
         uintptr_t start=(uintptr_t)src->start;
         dst->type=(uint8_t)src->type;dst->start8=(uint16_t)(start>>3);dst->size=(uint16_t)(((uintptr_t)src->end-start+7u)&~7u);
         dst->entry=(uint16_t)((uintptr_t)src->entry-start);
+#ifdef FROST_CONTROLLER_DELAY
+        if(frost_type_is_delay(dst->type))continue;   /* the controller already owns this kernel */
+#endif
         frost_ovl_plan_cache.index[dst->type]=(uint8_t)(i+1u);
     }
     /* the clean amp heads share DELUXE's module, the lead ones JCM800's (frost_ovl_type) */

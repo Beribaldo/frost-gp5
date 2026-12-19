@@ -10,7 +10,7 @@ import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 # The overlay modules, in dsp-data order; firmware/dsp/firmware.h FROST_OVL_MODULES has the same ones.
 OVERLAYS=['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto', 'timmy', 'deess', 'stutter', 'tapestop', 'glitch', 'fracture', 'autopan', 'pitchdly', 'ricochet', 'filtramp', 'havoc', 'bassdrv', 'freqout', 'point', 'gatelope', 'powersag', 'nasty', 'ensemble', 'flutter', 'formant', 'bassamp', 'suboct', 'basswah', 'exciter', 'ampleads']
-def stage(platform,destination,controller='generic',bank=None,audio_input='synthetic',audio_output='muted',cab_ir=None,hot_ram=False,service_window_cycles=None,control_scheduler=False,cab_ir_taps=128,large_code=False,dsp_64k=False,flash_hash=False,xflash=False,overlays=False,reverb_int16=False,dsp_usage=False,fcm_bench=False,ir_link=False,media_platform=None,channel='release',beta_number=1):
+def stage(platform,destination,controller='generic',bank=None,audio_input='synthetic',audio_output='muted',cab_ir=None,hot_ram=False,service_window_cycles=None,control_scheduler=False,cab_ir_taps=128,large_code=False,dsp_64k=False,flash_hash=False,xflash=False,overlays=False,reverb_int16=False,dsp_usage=False,fcm_bench=False,ir_link=False,media_platform=None,channel='release',beta_number=1,controller_delay=False):
     from version import build_version,staged_header
     release_version=build_version(ROOT,channel,beta_number)
     if audio_output not in ('muted','line-test'):raise ValueError('Unknown audio output profile')
@@ -27,6 +27,9 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     if type(overlays) is not bool or (overlays and not xflash):raise ValueError('overlays require xflash')
     if type(reverb_int16) is not bool or (reverb_int16 and not overlays):raise ValueError('reverb_int16 requires the overlay line-test profile')
     if type(ir_link) is not bool or (ir_link and (not overlays or not dsp_usage)):raise ValueError('ir_link requires the overlay + DSP-usage profile (stage 4)')
+    if controller_delay and not (ir_link and media_platform is not None):
+        raise ValueError('controller_delay requires the full IR-link and USB audio profile')
+    delay_define='#define FROST_CONTROLLER_DELAY 1\n' if controller_delay else ''
     if media_platform is not None:
         if not ir_link:raise ValueError('USB audio/BLE requires --ir-link (one shared audio transport)')
         from media_compat import validate
@@ -90,7 +93,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     shutil.copytree(ROOT/'firmware/controller',fw/'nds32')
     if bank_header is not None:(fw/'nds32/user_bank.h').write_bytes(bank_header)
     # Both processors consume the same source headers. The controller gets
-    # metadata only, never the DSP registry implementation or effect code.
+    # metadata only, unless the controller delay experiment is enabled.
     (fw/'nds32/engine').mkdir()
     for name in ('metadata.h','control_catalog.h','human_controls.h','library.h'):
         shutil.copy2(ROOT/'engine'/name,fw/'nds32/engine'/name)
@@ -98,13 +101,25 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     (fw/'nds32/firmware/version.h').write_text(staged_header(ROOT,channel,beta_number),encoding='utf-8')
     for name in ('settings.h','slot_wire.h','sync_wire.h','preset_wire.h','quick_preset_wire.h','preset_read_wire.h','policy_wire.h','bank_read_wire.h','line_wire.h','dsp_usage_wire.h','fcm_wire.h','global_wire.h','expression_wire.h','tuner_wire.h','ir_wire.h','ir_link_wire.h','media_audio.h'):
         shutil.copy2(ROOT/'firmware/protocol'/name,fw/'nds32/firmware/protocol'/name)
-    ui=fw/'nds32/firmware.c';ui.write_text(('#define FROST_FACTORY_PRESETS 1\n' if controller=='generic' and line_test else '')+('#define FROST_IR_LINK 1\n#define FROST_EMPTY_BOOT_CHAIN 1\n' if ir_link else '')+('#define FROST_LINE_TEST 1\n' if line_test else '')+('#define FROST_DSP_USAGE 1\n' if dsp_usage else '')+('#define FROST_SLOT_EDITOR 1\n' if controller=='generic' else '')+
+    if controller_delay:
+        # Compile the original kernels with the controller toolchain.
+        for name in ('effects','engine'):
+            shutil.copytree(ROOT/name,fw/'nds32'/name,dirs_exist_ok=True,
+                            ignore=lambda folder, names: [n for n in names if (Path(folder)/n).is_file() and not n.endswith('.h')])
+        kernels=('delay','delays','tape','pingpong','shimmer','freeze','reverse','lofi','verbity2',
+                 'duckverb','clearcoat','dualecho','tapestop','pitchdly','havoc','tuner')
+        shutil.copy2(ROOT/'effects/common/frost_dsp.c',fw/'nds32/effects/common')
+        (fw/'nds32/kernel_common.c').write_text('#include "effects/common/frost_dsp.c"\n')
+        for kernel in kernels:
+            shutil.copy2(ROOT/'effects'/kernel/(kernel+'.c'),fw/'nds32/effects'/kernel)
+            (fw/'nds32'/('kernel_'+kernel+'.c')).write_text(f'#include "effects/{kernel}/{kernel}.c"\n')
+    ui=fw/'nds32/firmware.c';ui.write_text(delay_define+('#define FROST_FACTORY_PRESETS 1\n' if controller=='generic' and line_test else '')+('#define FROST_IR_LINK 1\n#define FROST_EMPTY_BOOT_CHAIN 1\n' if ir_link else '')+('#define FROST_LINE_TEST 1\n' if line_test else '')+('#define FROST_DSP_USAGE 1\n' if dsp_usage else '')+('#define FROST_SLOT_EDITOR 1\n' if controller=='generic' else '')+
         ('#define FROST_USER_BANK 1\n' if bank_header is not None else '')+'#define FROST_CHAIN_BENCH 1\n'+ui.read_text())
     shutil.copy2(ROOT/'assets/branding/startup_logo.h',destination/'platform/nds32/boot_logo.h')
     (destination/'platform/nds32/main.c').write_text(controller_main)
     if ir_link:(destination/'platform/nds32/start/irq.c').write_text(irq_table);(destination/'platform/nds32/start/app.ld').write_text(app_ld)
     if flash_driver is not None:(destination/'platform/nds32/hal/flash.c').write_text(flash_driver)
-    (destination/'platform/dsp/responder.c').write_text(
+    (destination/'platform/dsp/responder.c').write_text(delay_define+
         ('#define FROST_CONTROL_SCHEDULER 1\n' if control_scheduler else '')+
         (f'#define FROST_SERVICE_WINDOW {service_window_cycles}u\n' if service_window_cycles is not None else '')+
         ('#define FROST_LINE_TEST 1\n' if line_test else '')+
@@ -208,7 +223,8 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
             anchor='  .large (NOLOAD) : { __large_start = .;'
             if ltext.count(anchor)!=1:raise ValueError('Pinned DSP linker LARGE start mismatch')
             link.write_text(ltext.replace(anchor,
-                '  .large_workspaces (NOLOAD) : { __large_start = .; *(.frost_large_workspaces) *(.frost_large_workspaces.*) } > LARGE\n'
+                '  .large_workspaces (NOLOAD) : { __large_start = .; *(.frost_large_workspaces) *(.frost_large_workspaces.*) } > LARGE\n'+
+                ('  .large_chain 0x10018274 (NOLOAD) : { *(.frost_large_chain) } > LARGE\n' if controller_delay else '')+
                 '  .large 0x1001BDC4 (NOLOAD) : {'))
         # The planner's RAM rows (FrostOvlRow, firmware/dsp/firmware.h) keep start / 8, size and entry in 16 bits each:
         # stop the link if a module does not fit them. The second pool must not move either (release profile).
@@ -236,6 +252,10 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         pinned={'__lcode_end':0x10007ED0,'frost_ovl_pool':0x10008078,'frost_chain':0x10018274,
                 'frost_ovl_block':0x1001BDC4,'frost_load_cost_ram':0x1001C20C,'frost_ovl_plan_cache':0x1001C2FC,
                 'preset_transfer':0x1001C7E0,'frost_ovl_pool2':0x1001CBE0,'__large_end':0x1001E7F4}
+        if controller_delay:
+            # Extra SPI dispatch code can extend .lcode. The chain and all
+            # overlay dispatch/tail objects still have fixed addresses.
+            del pinned['__lcode_end'],pinned['frost_ovl_pool']
         text=builder.read_text()
         if text.count(needle)!=1:raise ValueError('DSP pinned-address check patch mismatch')
         builder.write_text(text.replace(needle,
@@ -251,8 +271,8 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     sections='(".data", ".bss", ".large")'
     large="used.get('.large', 0)"
     if text.count(sections)!=1 or text.count(large)!=1:raise ValueError('DSP RAM report patch mismatch')
-    builder.write_text(text.replace(sections,'(".data", ".bss", ".lcode", ".large_workspaces", ".large")')
-        .replace(large,"sum(used.get(s, 0) for s in ('.lcode', '.large_workspaces', '.large'))")
+    builder.write_text(text.replace(sections,'(".data", ".bss", ".lcode", ".large_workspaces", ".large_chain", ".large")')
+        .replace(large,"sum(used.get(s, 0) for s in ('.lcode', '.large_workspaces', '.large_chain', '.large'))")
         .replace('of 124928 bytes','of 124928 bytes (code and data)'))
     media=None
     if media_platform is not None:
@@ -265,7 +285,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         platform_adaptations=dict(dsp_tx='queued1024-drain16-reserve516',startup_prepare='one-private-block-reset-before-DMA',audio_timing_trace='first8-worst-firstlate-last',stack_watermark='4KiB-before-C',raw_uart_pacing='8bytes-3ticks-over16',dsp_rx_recovery='bounded-v1',panel_madctl='0xA8',pixel_packing='RGB565',raw_flash_commands=False,
             bank_bridge='7E46' if controller=='generic' else None),
         staging_tools={name:hashlib.sha256((ROOT/'tools'/name).read_bytes()).hexdigest() for name in ('prepare_gp5.py','platform_compat.py','media_compat.py','version.py')},
-        purpose='Audio-capable unity-master line-input test; no native NAM' if line_test else 'Muted effects-only diagnostic; no NAM',ir_link=ir_link,audio_output=audio_output,output_package='GP5_Frost_line_test.bin' if line_test else 'GP5_Frost_muted.bin',line_test_cap_q16=65536 if line_test else 0,service_window_cycles=service_window_cycles or 16384,control_scheduler=control_scheduler,dsp_usage=dsp_usage,fcm_bench=fcm_bench,reverb_int16=reverb_int16,hot_ram=hot_ram,audio_input=audio_input,controller_profile=controller,user_bank=bank_info,cab_ir=None if cab_info is None else dict(cab_info,header_sha256=hashlib.sha256(cab_header.encode()).hexdigest()),hard_muted=not line_test,hardware_ready=False),indent=2)+'\n')
+        purpose='Audio-capable unity-master line-input test; no native NAM' if line_test else 'Muted effects-only diagnostic; no NAM',ir_link=ir_link,audio_output=audio_output,output_package='GP5_Frost_line_test.bin' if line_test else 'GP5_Frost_muted.bin',line_test_cap_q16=65536 if line_test else 0,service_window_cycles=service_window_cycles or 16384,control_scheduler=control_scheduler,dsp_usage=dsp_usage,fcm_bench=fcm_bench,reverb_int16=reverb_int16,hot_ram=hot_ram,audio_input=audio_input,controller_profile=controller,user_bank=bank_info,cab_ir=None if cab_info is None else dict(cab_info,header_sha256=hashlib.sha256(cab_header.encode()).hexdigest()),hard_muted=not line_test,hardware_ready=False,controller_delay=controller_delay),indent=2)+'\n')
     for p in destination.rglob("*.sh"):p.write_bytes(p.read_bytes().replace(b"\r\n",b"\n"))
     return destination
 
@@ -291,7 +311,8 @@ if __name__=='__main__':
     p.add_argument('--reverb-int16',action='store_true',help='31j: opt-in int16 reverb histories; keeps legacy boot helpers (needs --overlays)')
     p.add_argument('--fcm-bench',action='store_true',help='EXPERIMENTAL FCM timing candidate: POG slot runs the baked effects/fcm/model_bank.h model (needs --overlays)')
     p.add_argument('--ir-link',action='store_true',help='Stage 4: cabinet IR convolution on the controller over the SPI audio link (needs --overlays --dsp-usage)')
+    p.add_argument('--controller-delay',action='store_true',help='Experiment: move the shared delay workspace and tuner to the controller')
     p.add_argument('--dsp-usage',action='store_true',help='31m: top-right DSP block-load meter from existing reports, no polling')
     p.add_argument('--xflash',action='store_true',help='31g: LARGE-code load image in a Frost-owned section 0x67 at DSP 0x14000 (needs --large-code)')
     p.add_argument('--dsp-64k',action='store_true',help='31e experiment: 64 KB DSP section and read-only flash hash command (needs --large-code)')
-    a=p.parse_args();print(stage(a.platform,a.stage,a.controller,a.bank,a.audio_input,a.audio_output,a.cab_ir,a.hot_ram,a.service_window_cycles,a.control_scheduler,a.cab_ir_taps,a.large_code,a.dsp_64k,a.flash_hash,a.xflash,a.overlays,a.reverb_int16,a.dsp_usage,a.fcm_bench,a.ir_link,a.media_platform,a.channel,a.beta_number))
+    a=p.parse_args();print(stage(a.platform,a.stage,a.controller,a.bank,a.audio_input,a.audio_output,a.cab_ir,a.hot_ram,a.service_window_cycles,a.control_scheduler,a.cab_ir_taps,a.large_code,a.dsp_64k,a.flash_hash,a.xflash,a.overlays,a.reverb_int16,a.dsp_usage,a.fcm_bench,a.ir_link,a.media_platform,a.channel,a.beta_number,a.controller_delay))

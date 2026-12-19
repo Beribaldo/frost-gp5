@@ -13,6 +13,7 @@ from host import build
 RAT,EMPTY,FS=15,255,44100
 DIST,FILTER,VOLUME,CLIP=range(4)
 STD,TURBO,DIRTY=0.,1.,2.
+GTR=0.
 def rms(x):return math.sqrt(sum(v*v for v in x)/max(1,len(x)))
 def sine(n,f,a=.3):return [a*math.sin(2*math.pi*f*i/FS) for i in range(n)]
 def noise(n,a=1.5,seed=7):
@@ -36,10 +37,10 @@ class RatClipTests(unittest.TestCase):
     # ---------------- helpers ----------------
     def render(self,x,p,which='rc_sample',chunk=64):
         c=self.c;c.rc_reset()
-        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*8)(*p)
+        a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();q=(ct.c_float*5)(*p)
         (c.rc_block(a,b,len(x),q,chunk) if which=='rc_block' else getattr(c,which)(a,b,len(x),q))
         return list(b)
-    def params(self,dist=50.,filt=50.,vol=50.,clip=STD):return [dist,filt,vol,clip]
+    def params(self,dist=50.,filt=50.,vol=50.,clip=STD):return [dist,filt,vol,clip,GTR]
     # ---------------- sound ----------------
     def test_std_is_bit_identical_to_the_kernel_before_clip(self):
         x=noise(6000)+sine(6000,220,.6)

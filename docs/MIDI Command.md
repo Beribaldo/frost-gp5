@@ -389,6 +389,23 @@ Other channels are ignored.
 There is no MIDI learn, channel menu, outgoing MIDI clock or parameter feedback. Do not route the GP-5's own outgoing control messages back
 to its input; that can create feedback.
 
+### Check whether a Chocolate Plus footswitch setting survives unplugging
+
+With the GP-5 disconnected, connect the Chocolate Plus to the computer in **U**
+mode. In Frost Studio's **Controller** page, choose **Find controller**, select
+the group you use, and choose **Write to controller** after editing. Studio
+reads back each changed footswitch over USB. If a readback differs, the edit
+stays marked so you can retry the write.
+
+To check persistence, close the editor, unplug and power-cycle the Chocolate
+Plus, then reconnect in **U** mode. Open the same editor and read the same
+group in **Advanced Custom**. Compare footswitch B with A. If both settings
+are still present but B behaves differently on the GP-5, check the active
+group on the Chocolate Plus and capture the MIDI it sends with Frost Studio's
+**diagnostic report**. If B has already reverted with the GP-5 disconnected,
+report the Chocolate model, firmware and editor version, and whether A kept
+its setting.
+
 ## Footswitch gestures: press, double press and hold
 
 A controller can give each footswitch three actions: a **press**, a **double press**

@@ -52,6 +52,9 @@ static uint32_t ln_clock,ln_next=278494u,ln_kick_clock,ln_kick_seen;
 API void ln_gap(unsigned cycles){ln_next=cycles;}
 #endif
 #include "../firmware/dsp/ir_link.h"
+#ifdef FROST_CONTROLLER_DELAY
+#include "../effects/tuner/tuner.c"
+#endif
 #include "../firmware/controller/ir_link.h"
 #ifdef FROST_USB_AUDIO
 volatile uint8_t dsp_ctl_direct_off;
@@ -71,8 +74,17 @@ static unsigned ln_starts_seen,ln_lag,ln_deliver=1,ln_ctl_skip,ln_shifted,ln_ms,
 API void ln_init(unsigned two)
 {
     ln_assets_busy=0;
+#ifdef FROST_CONTROLLER_DELAY
+    frost_remote_delay.tuner_active=0;
+    frost_stereo_output=0;
+#endif
     unsigned types[FROST_SLOT_COUNT];{unsigned k;for(k=0;k<FROST_SLOT_COUNT;++k)types[k]=k?255u:FROST_IR;}
     memset(&frost_chain,0,sizeof frost_chain);memset(&ws,0,sizeof ws);
+#ifdef FROST_CONTROLLER_DELAY
+    if(two==2u)types[0]=FROST_DELAY;
+    else if(two==3u)types[1]=FROST_DELAY;
+    else
+#endif
     if(two)types[1]=FROST_IR;
     frost_chain_init(&frost_chain);
 #ifdef FROST_IR_FFT_SPLIT_SPECTRUM
@@ -101,6 +113,22 @@ API int ln_load(unsigned slot,const float *h,unsigned taps)
 }
 API float ln_level(unsigned slot){return frost_chain.slots[slot].target[0];}
 API unsigned ln_parameter(unsigned slot,unsigned p,float value){return frost_chain_set(&frost_chain,slot,p,value);}
+#ifdef FROST_CONTROLLER_DELAY
+API void ln_tune(unsigned on)
+{
+    frost_controller_delay_reset();
+    frost_remote_delay.tuner_active=on;
+    frost_remote_delay.tuner_freq=frost_remote_delay.tuner_clarity=0.0f;
+}
+API unsigned ln_delay_type(unsigned type){return frost_type_is_delay(type);}
+API unsigned ln_delay_peer_type(void){return irl_delay_generation!=UINT32_MAX?irl_delay_type:FROST_EMPTY;}
+API void ln_stereo(void){frost_stereo_output=1u;}
+API float ln_side(unsigned i){return frost_side_used?frost_side[i]:0.0f;}
+API float ln_pitch(void){return frost_remote_delay.tuner_freq;}
+API float ln_clarity(void){return frost_remote_delay.tuner_clarity;}
+API unsigned ln_enable(unsigned slot,unsigned on){return frost_chain_enable(&frost_chain,slot,on);}
+API unsigned ln_policy(unsigned slot,unsigned policy){return frost_chain_request_bypass_policy(&frost_chain,slot,policy);}
+#endif
 /* Last complete payload, immediately before TAG: exercise every permitted
  * slave offset, including the end of the allocated RX frame. */
 API unsigned ln_payload_words(unsigned lag,uint32_t *out)
@@ -151,6 +179,10 @@ API int ln_block(const float *in,float *out)
     ln_clock+=ln_next;ln_next=278494u;
 #endif
     frost_irl_block_begin();
+#ifdef FROST_CONTROLLER_DELAY
+    if(frost_remote_delay.tuner_active){frost_irl_tuner_block(in);memset(out,0,64*sizeof(*out));r=1;}
+    else
+#endif
     r=frost_chain_process_guarded(&frost_chain,in,out,64,0);
     frost_irl_block_end();
 
