@@ -1,5 +1,5 @@
 """effects/wah (WAH): a foot-controlled band-pass wah, through the real registry and the
-settled block entry, and the expression pedal path (MIDI CC 101 -> light DSP command).
+settled block entry, and the expression pedal path (MIDI CC 102 -> light DSP command).
 Host evidence only; the pedal DSP cost in engine/load_budget.h is an estimate until
 measured on the pedal."""
 import ctypes as ct,cmath,math,os,sys,unittest
@@ -77,8 +77,8 @@ class WahTests(unittest.TestCase):
             for pos in (0.,100.):self.render(x,{0:pos,1:q,2:100.,3:0.})
         self.render(x,{1:100.,2:100.},expression=64);self.render(x,{1:100.},block=False)
 class WahExpressionControllerTests(unittest.TestCase):
-    """The controller: CC 101 goes to a WAH with EXP ON on the light expression command
-    (no parameter write); with EXP OFF it drives the CC 102/103 target as before."""
+    """The controller: CC 102 goes to a WAH with EXP ON on the light expression command
+    (no parameter write); with EXP OFF it drives the CC 103/104 target as before."""
     @classmethod
     def setUpClass(cls):
         cls.c=ct.CDLL(str(build(ROOT/('build/wah_editor.dll' if os.name=='nt' else 'build/wah_editor.so'),
@@ -88,30 +88,30 @@ class WahExpressionControllerTests(unittest.TestCase):
     def setUp(self):self.c.ge_init();self.settle()
     def settle(self,n=300):   # as test_live_host.LiveHostTests: the screen draws, so the boot load completes
         for _ in range(n):self.c.ge_paint();self.c.ge_pump(1)
-    def test_cc101_follows_the_wah(self):
+    def test_cc102_follows_the_wah(self):
         c=self.c
         self.assertEqual(c.ge_type_change(0,WAH),1);self.settle()
         self.assertEqual(c.ge_enable(0,1),1);self.settle()            # WAH switched on
         self.assertEqual(c.ge_value(0,3),1);self.assertEqual(c.ge_value(0,0),50)
-        c.ge_midi(11,0xb0,101,100);self.settle()
+        c.ge_midi(11,0xb0,102,100);self.settle()
         self.assertEqual(c.ge_expression(),101)                      # on the DSP: 1 + MIDI value
         self.assertEqual(c.ge_value(0,0),50)                         # PEDAL itself unchanged
-        c.ge_midi(11,0xb0,101,3);c.ge_midi(11,0xb0,101,7);self.settle()
+        c.ge_midi(11,0xb0,102,3);c.ge_midi(11,0xb0,102,7);self.settle()
         self.assertEqual(c.ge_expression(),8)                        # the newest value wins
-        for v in (60,61,60,61):c.ge_midi(11,0xb0,101,v);self.settle()  # a pedal flickering between two values
+        for v in (60,61,60,61):c.ge_midi(11,0xb0,102,v);self.settle()  # a pedal flickering between two values
         self.assertEqual(c.ge_expression(),62)                       # stays put after the first upward step
-        c.ge_midi(11,0xb0,101,59);self.settle();self.assertEqual(c.ge_expression(),60)   # a real reversal (2 steps) follows
+        c.ge_midi(11,0xb0,102,59);self.settle();self.assertEqual(c.ge_expression(),60)   # a real reversal (2 steps) follows
         self.assertAlmostEqual(c.ge_input_volume(),1.0)               # a WAH is on: no volume change
         self.assertEqual(c.ge_queue(0,3,0),1);self.settle()          # EXP OFF: the pedal is the input volume
-        c.ge_midi(11,0xb0,101,127);self.settle()
+        c.ge_midi(11,0xb0,102,127);self.settle()
         self.assertEqual(c.ge_expression(),60);self.assertEqual(c.ge_value(0,0),50)
         self.assertAlmostEqual(c.ge_input_volume(),1.0)
-        c.ge_midi(11,0xb0,101,0);self.settle();self.assertEqual(c.ge_input_volume(),0.0)
-    def test_cc101_is_the_input_volume_while_no_wah_is_on(self):
+        c.ge_midi(11,0xb0,102,0);self.settle();self.assertEqual(c.ge_input_volume(),0.0)
+    def test_cc102_is_the_input_volume_while_no_wah_is_on(self):
         c=self.c;vol=c.ge_input_volume
         self.assertEqual(c.ge_type_change(0,WAH),1);self.settle()
         self.assertEqual(c.ge_enable(0,0),1);self.settle()            # WAH switched off
-        c.ge_midi(11,0xb0,101,64);self.settle()
+        c.ge_midi(11,0xb0,102,64);self.settle()
         self.assertAlmostEqual(vol(),(64/127)**2,places=5)           # square taper
         self.assertEqual(c.ge_expression(),65)                       # the WAH still tracks the foot
         self.assertEqual(c.ge_value(0,0),50)                         # no parameter write
@@ -119,9 +119,9 @@ class WahExpressionControllerTests(unittest.TestCase):
         self.assertAlmostEqual(vol(),1.0)
         self.assertEqual(c.ge_enable(0,0),1);self.settle()            # off again: back to the pedal
         self.assertAlmostEqual(vol(),(64/127)**2,places=5)
-        c.ge_midi(11,0xb0,102,0);c.ge_midi(11,0xb0,103,1);self.settle()   # CC 102/103 choose a target (WAH Q): it wins
+        c.ge_midi(11,0xb0,103,0);c.ge_midi(11,0xb0,104,1);self.settle()   # CC 103/104 choose a target (WAH Q): it wins
         self.assertAlmostEqual(vol(),1.0)
-        c.ge_midi(11,0xb0,101,127);self.settle();self.assertEqual(c.ge_value(0,1),100);self.assertAlmostEqual(vol(),1.0)
+        c.ge_midi(11,0xb0,102,127);self.settle();self.assertEqual(c.ge_value(0,1),100);self.assertAlmostEqual(vol(),1.0)
     def test_input_volume_swells_without_a_staircase(self):
         """A 7-bit pedal swell arrives as steps every 8 audio blocks (~12 ms). The input
         gain keeps rising in every block between arrivals instead of jumping when a value
@@ -134,11 +134,11 @@ class WahExpressionControllerTests(unittest.TestCase):
         self.assertGreater(min(rises),0.0)
         self.assertLess(max(rises),1.5*sorted(rises)[len(rises)//2])
         c.ge_dsp_expression_volume(127);c.ge_audio(200);self.assertAlmostEqual(c.ge_input_gain(),1.0,places=4)
-    def test_cc101_without_any_wah_is_the_input_volume(self):
+    def test_cc102_without_any_wah_is_the_input_volume(self):
         c=self.c;vol=c.ge_input_volume
         self.assertAlmostEqual(vol(),1.0)                            # unity until the pedal moves
         before=c.ge_value(0,0)
-        c.ge_midi(11,0xb0,101,0);self.settle();self.assertEqual(vol(),0.0)
-        c.ge_midi(11,0xb0,101,127);self.settle();self.assertAlmostEqual(vol(),1.0)
+        c.ge_midi(11,0xb0,102,0);self.settle();self.assertEqual(vol(),0.0)
+        c.ge_midi(11,0xb0,102,127);self.settle();self.assertAlmostEqual(vol(),1.0)
         self.assertEqual(c.ge_value(0,0),before)                     # block 1 untouched
 if __name__=='__main__':unittest.main()

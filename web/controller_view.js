@@ -684,7 +684,7 @@ export class ControllerView {
     range.onchange = () => onchange(Number(range.value));
     box.append(range, out); return box;
   }
-  /** A scene reaches blocks 1-6 (CC 106) or blocks 7-9 (CC 107); the other group keeps its state. */
+  /** A scene reaches blocks 1-6 (CC 107) or blocks 7-9 (CC 108); the other group keeps its state. */
   sceneGroup(upper, onchange) { return select([['0', '1 to 6'], ['1', '7 to 9']], upper ? '1' : '0', v => onchange(v === '1')); }
   sceneBoxes(blocks, upper, onchange) {
     const box = el('span', 'ctlscene'), group = upper ? [7, 8, 9] : [1, 2, 3, 4, 5, 6];

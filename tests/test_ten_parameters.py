@@ -67,7 +67,7 @@ class TenParameterTests(unittest.TestCase):
     def test_expression_and_flash_round_trip(self):
         self.clear()
         self.host([0x7e, 0x17, 0, 31]); self.settle()
-        self.cc(102, 0); self.cc(103, 9); self.cc(101, 127); self.settle()
+        self.cc(103, 0); self.cc(104, 9); self.cc(102, 127); self.settle()
         self.assertEqual(self.slot(0)[9], 150)
         self.cc(18, 0); self.settle()
         self.assertEqual(self.host([0x7e, 0x20, 59, *b'TEN CONTROLS'])[2], 1)
