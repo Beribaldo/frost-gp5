@@ -83,7 +83,7 @@ export const CONTROLS = {
   64: { DIST: 'How much distortion.', LOW: 'Boosts around 100 Hz; 50 is flat.', HIGH: 'Boosts around 1 to 2 kHz; 50 is flat.' },
   65: { GAIN: 'How much fuzz or boost.', BASS: '±12 dB on the lows; 50 is flat.', TREBLE: '±12 dB on the highs; 50 is flat.', MODE: 'BOOST is a cleaner boost, I the classic fuzz, II more gain with scooped mids.' },
   66: { SUB: 'The octave below, the bass line.', DRY: 'The level of your guitar.', TONE: 'Rounds the sub off.' },
-  67: { PEDAL: 'The wah position: heel (0) is dark, toe (100) is bright.', Q: 'How sharp the wah is; 50 is the classic setting.', EXP: 'ON moves the wah from an expression pedal on MIDI CC 102.' },
+  67: { PEDAL: 'The wah position: heel (0) is dark, toe (100) is bright.', Q: 'How sharp the wah is; 50 is the classic setting.', EXP: 'ON moves the wah from an expression pedal on MIDI CC 101.' },
   68: { DECAY: 'How long the tail rings.', SHIMMER: 'How much octave grows in the tail. With CLOUD on, how far the cloud drifts.', SIZE: 'The size of the space.', CLOUD: 'ON turns the octave off for a soft, slowly drifting wash.' },
   69: { DRIVE: 'How hard it hits the tape.', BIAS: 'The balance between even harmonics and compression.', TONE: 'How much top end the tape loses.' },
   70: { HOLD: 'ON freezes what you are playing as a pad; OFF lets it go.', RISE: 'How fast the pad comes in.', FALL: 'How fast the pad fades when you let it go.', STACK: 'ON layers each new freeze on the one still sounding, to build chords.' },
