@@ -61,6 +61,7 @@
 #include "../effects/formant/formant.c"
 #include "../effects/antdly/antdly.c"
 #include "../effects/steps/steps.c"
+#include "../effects/synth/synth.c"
 #include "../effects/lofi/lofi.c"
 #include "../effects/verbity2/verbity2.c"
 #include "../effects/duckverb/duckverb.c"

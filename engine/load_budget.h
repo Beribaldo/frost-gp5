@@ -323,7 +323,13 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * the staged release flags): 49 instructions a sample, plus the coefficient refresh every 8 samples (56, so 7 a
       * sample) and the 64-sample flush; about 56 a sample. FORMANT's way: 56 x 64 x 4 cycles = 14,336, rounded up with
       * margin. Measure with tools/block_arm_bench.py and on the pedal (tools/record_slot_load.py) before trusting it. */
-     17000
+     17000,
+     /* 111 SYNTH: NOT measured (no emulator or pedal here). GCC splits the loop by WAVE and OCTAVE, so no single static
+      * count; summed by stage: detector (high-pass, two biquads, level, comparator) about 35 instructions a sample,
+      * oscillator with PolyBLEP about 20, envelope 6, coefficient refresh 7 (50 every 8 samples), 2x filter 12, output
+      * 5, plus loads and stores: about 120 a sample. FORMANT's way: 120 x 64 x 4 = 30,720, rounded up with margin.
+      * Measure with tools/block_arm_bench.py and on the pedal (tools/record_slot_load.py) before trusting it. */
+     32000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

@@ -758,6 +758,24 @@ Each step is a sixteenth note.
 - It needs no delay or modulation memory. As with SLICER, the bar starts when
   the effect loads, not on the first beat of a song.
 
+### Mono synth
+
+**SYNTH** (PITCH, MONO SYNTH) turns single notes into a synth voice. It
+follows the note you play and drives an oscillator through a resonant filter;
+how hard you pick sets its volume and how far the filter opens.
+
+- **WAVE** SQR follows the string itself, with no delay (the sound of the
+  classic analog synth pedals). SAW and PULSE are smoother oscillators.
+- **OCTAVE** plays two or one octave down, the note itself, or an octave up.
+- **CUTOFF** is the filter when you play softly, **RESO** makes it sing, and
+  **ENV** is how far a hard pick opens it (up to 5 octaves). **DECAY** is how
+  long a note rings after the pick (20 ms to 2 s).
+- **GLIDE** slides from one note to the next (up to 300 ms).
+- **MIX** 100 is only the synth; **LEVEL** 50 is unity.
+- Play single notes, ideally on the neck pickup and before any drive: chords
+  and heavy distortion confuse the tracking. It needs no delay or modulation
+  memory.
+
 ### Bass effects
 
 **BASSAMP** (AMP / CAPTURE) is a bass DI preamp: **BLEND** mixes the clean

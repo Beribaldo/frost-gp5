@@ -213,6 +213,7 @@ octave. Compare both settings by ear.
 | BASS | Bass Simulator: a bass line from the guitar, one octave down, as analog octave dividers do it; SUB is the octave below, DRY the guitar, TONE rounds it. Single notes only | SUB, DRY, TONE, LEVEL | Boss OC-2 style octave divider |
 | SUBOCT | Analog Sub Octave: one and two octaves down from a flip-flop divider, like the analog pedals; DIRECT is the clean bass, OCT 1 and OCT 2 the two sub levels, TONE from a round sub (0) to a square one (100). Single notes only | DIRECT, OCT 1, OCT 2, TONE | — |
 | NASTY | Nasty Pitch: adapted from Airwindows PitchNasty; a pitch shifter that sounds like an old sampler, with the loop's seam left in. INTERVAL -12 to +12 semitones, BEND a smooth extra +/-12 (for an expression pedal: a whammy), GRIND the loop (0 smoother and echoey, 100 a buzz), FEEDBACK shifts each pass again, MIX 0 dry / 100 shifted, LEVEL 50 unity. Single notes track best. Uses a modulation memory | INTERVAL, BEND, GRIND, FEEDBACK, MIX, LEVEL | Airwindows PitchNasty |
+| SYNTH | Mono Synth: a guitar synth. The note you play drives an oscillator (SQR follows the string exactly; SAW and PULSE have smoothed edges) through a resonant low-pass that your picking opens; OCTAVE −2 to +1, GLIDE between notes; single notes | WAVE (SQR / SAW / PULSE), OCTAVE (-2 / -1 / 0 / +1), CUTOFF, RESO, ENV, DECAY, GLIDE, MIX, LEVEL | Electro-Harmonix Micro Synthesizer, Boss SY-1 |
 
 ## Common controls
 

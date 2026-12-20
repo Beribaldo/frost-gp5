@@ -745,6 +745,13 @@
       "folder": "effects/steps",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "synth",
+      "type_id": 111,
+      "folder": "effects/synth",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

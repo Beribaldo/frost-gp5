@@ -660,6 +660,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | BASS | **0 SUB** (0–100); **1 DRY** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
 | FREQOUT | **0 GAIN** (0–100); **1 ONSET** (0–100); **2 TYPE** (SUB / 1ST / 2ND / 3RD / 5TH / NAT LO / NAT HI); **3 DRY** (ON / OFF) |
 | NASTY | **0 INTERVAL** (-12–12); **1 BEND** (-100–100); **2 GRIND** (0–100); **3 FEEDBACK** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| SYNTH | **0 WAVE** (SQR / SAW / PULSE); **1 OCTAVE** (-2 / -1 / 0 / +1); **2 CUTOFF** (0–100); **3 RESO** (0–100); **4 ENV** (0–100); **5 DECAY** (0–100); **6 GLIDE** (0–100); **7 MIX** (0–100); **8 LEVEL** (0–100) |
 
 ## Raw MIDI examples (advanced)
 

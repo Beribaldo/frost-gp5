@@ -1543,7 +1543,18 @@ export default {
     "Slides from step to step instead of jumping.": "Desliza de un paso al otro en lugar de saltar.",
     "LOWPASS for synth sweeps, BANDPASS for a thinner, vocal sound.": "LOWPASS para barridos de sintetizador, BANDPASS para un sonido más fino y vocal.",
     "0 is the dry guitar, 100 the filter alone.": "En 0 es la guitarra seca; en 100, solo el filtro.",
-    "Put it after a drive, then tap in the tempo of the song.": "Ponlo después de una distorsión y marca el tempo de la canción con el tap."
+    "Put it after a drive, then tap in the tempo of the song.": "Ponlo después de una distorsión y marca el tempo de la canción con el tap.",
+    "A guitar synth: the note you play drives a square, saw or pulse oscillator through a resonant filter that opens with your picking.": "Un sintetizador para guitarra: la nota que tocas maneja un oscilador cuadrado, diente de sierra o de pulso a través de un filtro resonante que se abre con tu ataque.",
+    "SQR follows the string exactly; SAW and PULSE are smoother oscillators.": "SQR sigue a la cuerda exactamente; SAW y PULSE son osciladores más suaves.",
+    "Two or one octave down, the note itself, or an octave up.": "Dos o una octava abajo, la nota misma o una octava arriba.",
+    "Where the filter sits when you play softly.": "Dónde queda el filtro cuando tocas suave.",
+    "How much the filter sings.": "Cuánto canta el filtro.",
+    "How far picking harder opens the filter.": "Cuánto abre el filtro un ataque más fuerte.",
+    "How long a note keeps ringing after you pick it.": "Cuánto sigue sonando una nota después de tocarla.",
+    "Slides from one note to the next.": "Desliza de una nota a la siguiente.",
+    "0 is the dry guitar, 100 the synth alone.": "En 0 es la guitarra seca; en 100, solo el sintetizador.",
+    "The output; 50 is unity.": "La salida; 50 es el nivel original.",
+    "Play single notes on the neck pickup; chords confuse the tracking.": "Toca notas sueltas con la pastilla del mástil; los acordes confunden el seguimiento."
   },
 
   patterns: {

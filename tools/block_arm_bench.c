@@ -62,6 +62,10 @@
 #include "effects/steps/steps.c"
 #define BENCH_STEPS 1
 #endif
+#if __has_include("effects/synth/synth.c")
+#include "effects/synth/synth.c"
+#define BENCH_SYNTH 1
+#endif
 #if __has_include("effects/flutter/flutter.c")
 #include "effects/nasty/nasty.c"
 #include "effects/ensemble/ensemble.c"
@@ -108,6 +112,9 @@ void bench_reset(unsigned k)
 #endif
 #ifdef BENCH_STEPS
     else if(k==32)frost_steps_reset((FrostSteps *)&st);
+#endif
+#ifdef BENCH_SYNTH
+    else if(k==33)frost_synth_reset((FrostSynth *)&st);
 #endif
 #ifdef BENCH_ROUND3
     else if(k==29){FrostNasty *s=(FrostNasty *)&st;s->buf=bench_mod.line.pcm;frost_nasty_reset(s);}
@@ -202,6 +209,10 @@ void bench_block(unsigned k)
     }else if(k>=29 && k<=31){
 #ifdef BENCH_ROUND3
         by_block(k==29?frost_nasty_block:k==30?frost_ensemble_block:frost_flutter_block,1.0f);
+#endif
+    }else if(k==33){
+#ifdef BENCH_SYNTH
+        by_block(frost_synth_block,1.0f);
 #endif
     }else if(k==32){
 #ifdef BENCH_STEPS
