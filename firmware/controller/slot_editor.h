@@ -918,7 +918,7 @@ static void render(void)
             for(k=0;k<name_len;++k)if(name_text[k]==' ')rect(5+(int)k*adv+adv/2-2,big?12:11,2,2,WIRE);   /* spaces show as a dim dot */
             if(name_len<FROST_PST_NAME)rect(5+(int)name_len*adv,big?20:17,adv-2,2,FOCUS);
             {char count[6];count[0]=(char)('0'+name_len/10u);count[1]=(char)('0'+name_len%10u);count[2]='/';count[3]='1';count[4]='6';count[5]=0;
-             text(131,8,count,name_len>=FROST_PST_NAME?LIST_ALERT:WIRE);}
+             text(127,8,count,name_len>=FROST_PST_NAME?LIST_ALERT:WIRE);}   /* right edge on the rule's end, x 155 */
         }
         line(4,24,155,24,WIRE);
         for(j=-2;j<=2;++j){
