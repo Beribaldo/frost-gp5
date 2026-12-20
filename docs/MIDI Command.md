@@ -551,6 +551,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | DUALECHO | **0 TIME A** (20–1000 ms); **1 TIME B** (20–1000 ms); **2 FBACK A** (0–100); **3 FBACK B** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
 | PITCHDLY | **0 TIME** (0–100); **1 REGEN** (0–100); **2 FREQ** (0–100); **3 RESO** (0–100); **4 PITCH** (0–100); **5 MIX** (0–100) |
 | ANTDLY | **0 TIME** (40–165 ms); **1 LEVEL** (0–100); **2 REPEAT** (0–100); **3 TONE** (0–100) |
+| GRAIN | **0 TIME** (20–1000 ms); **1 SIZE** (20–200 ms); **2 DENSITY** (1 / 2 / 3); **3 PITCH** (0.5X / 1X / 2X / RND OCT); **4 REVERSE** (0–100); **5 SPRAY** (0–100); **6 FEEDBACK** (0–100); **7 QUALITY** (ECO / HQ); **8 MIX** (0–100) |
 
 ### Reverb
 
@@ -560,6 +561,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | SPRING | **0 DWELL** (0–100); **1 MIX** (0–100); **2 TONE** (0–100); **3 TAIL** (OFF / ON) |
 | REVERB | **0 DECAY** (0–100); **1 TONE** (0–100); **2 MIX** (0–100); **3 QUALITY** (STD / HQ) |
 | FREEZE | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON) |
+| PAD | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON); **7 AUTO** (OFF / ON); **8 SWEEP** (0–100); **9 SPEED** (0–100) |
 | REVERSE | **0 TIME** (100–700 ms); **1 SHAPE** (0–100); **2 MIX** (0–100); **3 TONE** (0–100); **4 QUALITY** (STD / HQ) |
 | LOFI | **0 DECAY** (0–100); **1 WEAR** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 SIZE** (0–100); **5 TAIL** (OFF / ON); **6 QUALITY** (STD / HQ) |
 | VERBITY2 | **0 SIZE** (0–100); **1 DECAY** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 TAIL** (OFF / ON); **5 QUALITY** (HQ / STD) |
@@ -596,6 +598,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | RICOCHET | **0 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **1 RISE** (20–1500 ms); **2 FALL** (20–1500 ms); **3 MIX** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | FILTRAMP | **0 SWEEP** (0–100); **1 RES** (0–100); **2 SPEED** (25–1200 ms); **3 MODE** (WAH / LOWPASS / HIGHPASS); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 INSTR** (GTR / BASS) |
 | FORMANT | **0 VOWEL** (0–100: A 0, E 25, I 50, O 75, U 100); **1 TARGET** (0–100); **2 GLIDE** (10–2000 ms); **3 RES** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 SHIFT** (-12–12 semitones); **7 MODE** (MORPH / ENGAGE / TOUCH); **8 MIX** (0–100); **9 LEVEL** (0–100) |
+| STEPS | **0 STEPS** (4 / 8 / 16); **1 PATTERN** (RAMP UP / RAMP DN / TRIANGLE / OCTAVES / PULSE / ARP / STAIRS / TECHNO / FUNK / GALLOP / RANDOM / RND LOOP); **2 RATE** (0.50–5.00 Hz, beats a second); **3 FREQ** (0–100); **4 DEPTH** (0–100); **5 RESO** (0–100); **6 GLIDE** (0–100); **7 TYPE** (LOWPASS / BANDPASS); **8 MIX** (0–100) |
 | HAVOC | **0 TIME** (20–90 ms); **1 CHAOS** (0–100); **2 TONE** (0–100); **3 TAIL** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | ENSEMBLE | **0 SPEED** (0–100); **1 DEPTH** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |
 | FLUTTER | **0 FLUTTER** (0–100); **1 SPEED** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |
@@ -659,6 +662,9 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | BASS | **0 SUB** (0–100); **1 DRY** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100) |
 | FREQOUT | **0 GAIN** (0–100); **1 ONSET** (0–100); **2 TYPE** (SUB / 1ST / 2ND / 3RD / 5TH / NAT LO / NAT HI); **3 DRY** (ON / OFF) |
 | NASTY | **0 INTERVAL** (-12–12); **1 BEND** (-100–100); **2 GRIND** (0–100); **3 FEEDBACK** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| SYNTH | **0 WAVE** (SQR / SAW / PULSE / SINE / TRI); **1 OCTAVE** (-2 / -1 / 0 / +1); **2 CUTOFF** (0–100); **3 RESO** (0–100); **4 ENV** (0–100); **5 DECAY** (0–100); **6 GLIDE** (0–100); **7 MIX** (0–100); **8 LEVEL** (0–100) |
+| WHAMMY | **0 INTERVAL** (OCT DN / 5TH DN / 4TH UP / 5TH UP / OCT UP / 2OCT UP / DIVE); **1 PEDAL** (0–100); **2 EXP** (OFF / ON); **3 MODE** (WHAMMY / DETUNE); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| HARMNY | **0 KEY** (C / C# / D / D# / E / F / F# / G / G# / A / A# / B); **1 SCALE** (MAJ / MIN / DORIAN / MIXO / PENTA); **2 VOICE** (3RD UP / 5TH UP / 6TH UP / OCT UP / 3RD DN / OCT DN); **3 TRACK** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 
 ## Raw MIDI examples (advanced)
 

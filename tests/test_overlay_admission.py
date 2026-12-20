@@ -56,6 +56,40 @@ def antdly_ok(route):
     return state < 3
 
 
+TAILS = {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_ring_tail_ok\(unsigned type\)\s*\{([^}]*)\}", _METADATA).group(1))}
+OWNERS = PARTNERS | {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_ring_owner_ok\(unsigned type\)\s*\{([^}]*)\}", _METADATA).group(1))}
+
+
+def ring_ok(route):
+    """The delay ring's rule since 2026-12-20 (engine/metadata.h frost_ring_step / frost_ring_admits): one ANT DELAY
+    beside no tail-filling block, or a tail delay (DIGI, TAPE, BBD, PING) beside one owner; never three delay-class."""
+    ants = delays = 0
+    tail = owner = whole = False
+    for kind in route:
+        if kind == ANTDLY:
+            ants += 1
+        elif kind in DELAYS:
+            delays += 1
+            tail |= kind in TAILS
+            owner |= kind in OWNERS
+            whole |= kind not in PARTNERS
+    if ants > 1:
+        return False
+    if delays <= 1:
+        return not (ants and whole)
+    return delays == 2 and not ants and tail and owner
+
+
+# 2026-12-20 (ring parts): the rows after every type's own module, one per type that has one (firmware.h
+# FROST_OVL_RING_MODULES). A chain loads them instead of the own modules only for a tail delay beside an owner.
+RING_PARTS = {_IDS[n] for n in re.findall(r"M\(\w+,(FROST_\w+),", (re.search(r"#define FROST_OVL_RING_MODULES\(M\)[^\n]*", SOURCE) or re.search("$", SOURCE)).group(0))}
+
+
+def ring_pair(route):
+    """Whether the route pairs a tail delay with an owner (two delay-class blocks: admission allows no other pair)."""
+    return sum(kind in DELAYS for kind in route) == 2
+
+
 def fits(sizes):
     """Whether the modules can be shared out between the two pools (a module never crosses)."""
     first = {0}
@@ -89,7 +123,9 @@ class OverlayAdmissionTest(unittest.TestCase):
         self.assertEqual(layout.cached_rows(), layout.expected_rows())
         sizes = layout.mem(layout.index, layout.effects)   # each type's module (1.., 0: resident)
         expected_sizes = [0] * len(sizes)
-        for index, (kind, *_row) in enumerate(rows):
+        own_rows = rows[:len(rows) - len(RING_PARTS)]   # the ring parts follow every type's own module
+        self.assertEqual(sorted(kind for kind, *_row in rows[len(own_rows):]), sorted(RING_PARTS))
+        for index, (kind, *_row) in enumerate(own_rows):
             expected_sizes[kind] = index + 1
         lead = expected_sizes[49]   # since 2026-12-17 the lead amps have their own module (ampleads, row of JCM800)
         expected_sizes[45:52] = [expected_sizes[45]] * 7   # the amp heads share one module (until 2026-12-17)
@@ -112,9 +148,11 @@ class OverlayAdmissionTest(unittest.TestCase):
                 return kind
             return (49 if 49 in own and kind >= 49 else 45) if 45 <= kind <= 51 else BASS if 85 <= kind <= 87 else VOICE if kind == 90 else kind
 
-        def need(route):
-            used = set(map(canonical, route))
-            return [(end - start + 7) & ~7 for kind, start, end, _ in rows if kind in used]
+        def need(route, parts_allowed=True):
+            used, ring = set(map(canonical, route)), parts_allowed and ring_pair(route)
+            parts = {kind for kind in used if ring and kind in RING_PARTS}   # these play from their ring part
+            return [(end - start + 7) & ~7 for index, (kind, start, end, _) in enumerate(rows)
+                    if kind in used and (index >= len(own_rows)) == (kind in parts)]
 
         routes = [[255] * 9, list(range(45, 52)) + [255, 255]]
         routes += [[kind] * 9 for kind in range(len(sizes))]
@@ -126,7 +164,7 @@ class OverlayAdmissionTest(unittest.TestCase):
             routes.append(rng.choices(route, k=9))  # many repeated modules
         # Find exact and immediately adjacent pool boundaries, <=9 modules.
         subsets = {0: []}
-        for kind, start, end, _ in rows:
+        for kind, start, end, _ in own_rows:
             size = (end - start + 7) & ~7
             for total, route in list(subsets.items()):
                 if len(route) < 9 and total + size <= POOL + 8:
@@ -134,7 +172,7 @@ class OverlayAdmissionTest(unittest.TestCase):
                     if old is None or len(old) > len(route) + 1:
                         subsets[total + size] = route + [kind]
         # ... and chains whose total fits both pools while no split does, or only an uneven one
-        large = [kind for _, kind in sorted(((start - end, kind) for kind, start, end, _ in rows))][:24]
+        large = [kind for _, kind in sorted(((start - end, kind) for kind, start, end, _ in own_rows))][:24]
         for _ in range(5000):
             routes.append((rng.sample(large, rng.randrange(3, 9)) + [255] * 9)[:9])
         split = [route for route in routes if sum(need(route)) > POOL]
@@ -145,6 +183,14 @@ class OverlayAdmissionTest(unittest.TestCase):
         for route in ([ANTDLY], [shimmer, ANTDLY], [ANTDLY, ANTDLY], [delay, ANTDLY], [ANTDLY, delay], [shimmer, ANTDLY, ANTDLY]):
             routes.append(route + [255] * (9 - len(route)))
         self.assertEqual([antdly_ok(r) for r in routes[-6:]], [True, True, False, False, False, False])
+        # 2026-12-20: tail delays beside owners, alone and among the largest modules, so the ring parts' bytes decide some
+        for tail in sorted(TAILS):
+            for owner in sorted(OWNERS):
+                routes.append([owner, tail] + [255] * 7)
+                for _ in range(8):
+                    routes.append(([owner, tail] + rng.sample(large, 7))[:9])
+        if RING_PARTS:   # some pairs fit with the own modules' bytes and not with the ring parts': the test sees the difference
+            self.assertTrue(any(ring_pair(r) and ring_ok(r) and fits(need(r, False)) and not fits(need(r)) for r in routes))
         for total in (POOL - 8, POOL, POOL + 8):
             self.assertIn(total, subsets)
             routes.append(subsets[total] + [255] * (9 - len(subsets[total])))
@@ -159,6 +205,8 @@ class OverlayAdmissionTest(unittest.TestCase):
         uc.hook_add(target.unicorn.UC_HOOK_MEM_READ, read_hook)
         scratch = 0x20009000
         bass_refused = []
+        ring_refused = []   # routes the delay ring's pairing rule (2026-12-20) refuses that ANT DELAY's rule took
+        pair_refused = []   # tail-delay pairs over the pools with their ring parts (the baseline never admitted a pair)
         amps_refused, grown_refused, gained = [], [], []
         base_size = {k: (e - s + 7) & ~7 for k, s, e, _ in Layout(baseline).rows} if baseline else {}
 
@@ -169,13 +217,22 @@ class OverlayAdmissionTest(unittest.TestCase):
             uc.mem_write(scratch, struct.pack("<9I", *route))
             result = target.call("frost_ovl_fits", scratch)
             self.assertTrue(result["returned"], result)
-            self.assertEqual(result["r0"], int(fits(need(route)) and antdly_ok(route)), route)
+            self.assertEqual(result["r0"], int(fits(need(route)) and ring_ok(route)), route)
             if baseline and max([k for k in route if k != 255], default=0) < baseline_types:   # types the baseline knows
                 baseline.uc.mem_write(scratch, struct.pack("<9I", *route))
                 old = baseline.call("frost_ovl_fits", scratch)
                 self.assertTrue(old["returned"], old)
                 if same_modules:
                     self.assertEqual(result["r0"], old["r0"], route)
+                elif result["r0"] < old["r0"] and antdly_ok(route) and not ring_ok(route):
+                    # first (2026-12-20): two delay-memory blocks that are no tail-delay pair. The baseline's frost_ovl_fits
+                    # took them only because it checked ANT DELAY alone; its route admission refuses them by the
+                    # delay workspace (one delay-memory block). Not a lost chain, whatever bytes it needs.
+                    ring_refused.append(route)
+                elif result["r0"] < old["r0"] and ring_pair(route):
+                    # a tail delay beside an owner: a chain the baseline never admitted (one delay-memory block), now
+                    # counted with its ring parts' bytes
+                    pair_refused.append(route)
                 elif result["r0"] < old["r0"] and sum(need(route)) > base_need(route):
                     # a route that now needs more bytes: modules that grew (VERBITY2 +88, FORMANT +160 on 2026-12-17) or,
                     # since 2026-12-17, a clean and a lead amp (two modules, 1,600 + 3,472 bytes, were one of 4,440)
@@ -189,7 +246,13 @@ class OverlayAdmissionTest(unittest.TestCase):
                     gained.append(route)
         if baseline:
             print("\nroutes the baseline refused and this build takes: %d of %d; refused now, needing more bytes: %d with a clean"
-                  " and a lead amp, %d others" % (len(gained), len(routes), len(amps_refused), len(grown_refused)))
+                  " and a lead amp, %d others; refused by the delay memory's rule (the baseline's room rule refuses them"
+                  " too): %d; tail-delay pairs over the pools: %d"
+                  % (len(gained), len(routes), len(amps_refused), len(grown_refused), len(ring_refused), len(pair_refused)))
+            # 2026-12-20 (NOD's gate 1): a route that needs more bytes than in the baseline and that the baseline's whole
+            # admission would take (at most one delay-memory block) is a lost chain. Ring parts keep it at none.
+            if 49 in base_size:   # a baseline from 2026-12-17 on (the lead amps' own module): main and later
+                self.assertEqual(grown_refused, [], "chains the baseline took that need more bytes now (lost chains)")
         if bass_refused:
             print("\nroutes with BASS the baseline took and the bass family refuses: %d of %d" % (len(bass_refused), len(routes)))
         # Every type and mode boundary, then random nine-slot mode mixtures.
@@ -208,7 +271,7 @@ class OverlayAdmissionTest(unittest.TestCase):
             by_mode[emulator] = {}
             for kind, name in {19: "rv6_mode", 33: "fcm_quality", 68: "shimmer_quality", 8: "reverb_quality", 71: "reverse_quality",
                                42: "tape_quality", 73: "verbity2_quality", 72: "lofi_quality", 75: "clearcoat_quality",
-                               80: "dualecho_quality"}.items():
+                               80: "dualecho_quality", 113: "dualecho_quality"}.items():   # GRAIN: DUALECHO's (2026-12-20)
                 s = emulator.symbols.get("frost_load_" + name)
                 if s:
                     by_mode[emulator][kind] = struct.unpack("<%dI" % (s["size"] // 4), bytes(emulator.uc.mem_read(s["address"], s["size"])))

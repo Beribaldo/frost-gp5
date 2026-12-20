@@ -69,6 +69,12 @@ add_library(frost_dsp STATIC
   effects/flutter/flutter.c
   effects/formant/formant.c
   effects/antdly/antdly.c
+  effects/steps/steps.c
+  effects/synth/synth.c
+  effects/whammy/whammy.c
+  effects/grain/grain.c
+  effects/pad/pad.c
+  effects/harmny/harmny.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

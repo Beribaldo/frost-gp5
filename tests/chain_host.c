@@ -47,3 +47,14 @@ API void ir_process_block(const float *x,float *y,unsigned count)
  if(count>1 && frost_ir_block_fits(&guarded_ir.ir,count-1))frost_ir_block(&guarded_ir.ir,x+1,y+1,count-1);
  else {unsigned i;for(i=1;i<count;++i)y[i]=frost_ir_sample(&guarded_ir.ir,x[i]);}}
 API int ir_guard(void){return guarded_ir.before==0x12345678 && guarded_ir.after==0x87654321;}
+/* 2026-12-20: tail delays (engine/metadata.h frost_ring_step, engine/chain.h frost_ring_bind). */
+API int chain_ring_admits(const unsigned *types,unsigned n){unsigned i,st=0;for(i=0;i<n;++i)st=frost_ring_step(st,types[i]);return (int)frost_ring_admits(st);}
+API int chain_ring_word(unsigned i){return i<FROST_DELAY_WORDS?delay_workspace.line.pcm[i]:0;}
+API void chain_ring_fill(int v,unsigned from,unsigned to){unsigned i;for(i=from;i<to && i<FROST_DELAY_WORDS;++i)delay_workspace.line.pcm[i]=(int16_t)v;}
+API int chain_ring_count(int v,unsigned from,unsigned to){unsigned i;int n=0;for(i=from;i<to && i<FROST_DELAY_WORDS;++i)n+=delay_workspace.line.pcm[i]==(int16_t)v;return n;}
+API unsigned chain_tail_slot(void){unsigned i;if(frost_ring_owner)for(i=0;i<FROST_SLOTS;++i)if(frost_ring_tail_ok(state.slots[i].type) && !*(FrostDelay **)(void *)&state.slots[i].state)return i;return 255u;}
+API int chain_slot_ring(unsigned slot){return slot<FROST_SLOTS && *(FrostDelay **)(void *)&state.slots[slot].state==&delay_workspace;}
+API unsigned chain_tail_start(unsigned owner,float q){return frost_ring_tail_start(owner,q);}
+API unsigned chain_tail_most(unsigned tail,unsigned start){return frost_ring_tail_most(tail,frost_ring_tail_len(tail,start));}
+API int chain_route(const unsigned *types,const unsigned *order,unsigned pre){return frost_chain_request_route(&state,types,order,pre);}
+API unsigned chain_transition(void){return state.transition;}

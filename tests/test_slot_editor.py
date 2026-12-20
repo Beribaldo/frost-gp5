@@ -375,7 +375,7 @@ class SlotEditorTests(unittest.TestCase):
             self.assertAlmostEqual(c.ge_actual_value(4,p),(270.,.3895,.34)[p],places=6)
             self.assertEqual(c.ge_paint(),0);c.ge_turn(1)
         before=c.ge_mutations();self.assertEqual(c.ge_type_change(5,5),0)
-        c.ge_pump(10);self.assertEqual(c.ge_mutations(),before);self.assertEqual(c.ge_error(),3)
+        c.ge_pump(10);self.assertEqual(c.ge_mutations(),before);self.assertEqual(c.ge_error(),6);self.assertEqual(c.ge_clash(),5)   # MEMORY IN USE, DELAY holds it
         self.home_bypass();self.assertEqual(c.ge_enabled(4),0)
         self.assertEqual([c.ge_enabled(i) for i in range(4)],[1]*4);self.assertTrue(c.ge_muted())
     def test_chorus_flanger_picker_controls_and_negative_feedback_retry(self):
@@ -420,7 +420,7 @@ class SlotEditorTests(unittest.TestCase):
     def test_reverb_capacity_rejects_second_instance_without_wire_mutation(self):
         c=self.lib;self.settle();self.assertEqual(c.ge_type_change(4,8),1);self.settle()
         before=c.ge_mutations();self.assertEqual(c.ge_type_change(5,8),0)
-        c.ge_pump(10);self.assertEqual(c.ge_mutations(),before);self.assertEqual(c.ge_error(),3)
+        c.ge_pump(10);self.assertEqual(c.ge_mutations(),before);self.assertEqual(c.ge_error(),6);self.assertEqual(c.ge_clash(),8)   # MEMORY IN USE, REVERB holds it
         self.assertEqual([c.ge_type(i) for i in range(6)],[0,1,2,3,8,255])
     def test_reconnect_imports_actual_state_and_ui_bounds_are_safe(self):
         c=self.lib;self.settle();c.ge_queue_raw(0,0,1750);self.settle()

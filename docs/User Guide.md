@@ -277,6 +277,40 @@ empty.
 TAIL is saved with the preset. The generic DELAY and REVERB behave as TAIL OFF.
 On a preset change, tails are cut and the output fades through a silent gap.
 
+### A delay beside a reverb that uses the delay memory
+
+SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT and PITCHDLY use the
+delay memory, which holds one effect. One **DIGI, TAPE, BBD or PING** can still share
+the chain with one of them: the delay plays in the part of the memory the other
+effect leaves free, so its longest TIME depends on that effect:
+
+| Beside | Longest TIME (DIGI, TAPE) |
+|---|---|
+| DUCKVERB | 800 ms (all of it) |
+| LOFI | about 630 ms |
+| VERBITY2 / CLEARCOAT in QUALITY STD | about 605 / 560 ms |
+| REVERSE, PITCHDLY | about 258 ms |
+| FREEZE | about 200 ms |
+| SHIMMER | about 165 ms |
+| CLEARCOAT / VERBITY2 in QUALITY HQ | about 120 / 70 ms |
+
+PING's longest TIME is half of these (its memory holds two hops, at most 400 ms), BBD
+keeps its full 300 ms beside DUCKVERB, LOFI and the STD reverbs, and TAPE in QUALITY
+STD reaches twice the time. TIME keeps its full range and its stored value: when it
+is set past the room, the screen shows the longest time with MAX (for example
+165MAX) and the delay plays that; with the other effect removed it plays the stored
+time again. A tap tempo that does not fit is halved (a quarter becomes an eighth) so
+the echoes stay on the beat. Switching VERBITY2 or CLEARCOAT between STD and HQ
+changes the room and restarts the delay empty, and VERBITY2 or CLEARCOAT itself starts empty when a
+delay joins or leaves it. ANT DELAY cannot join such a pair,
+and two delays still do not share the memory. A block the pedal refuses for this
+shows **MEMORY IN USE** with the block in the way (SHARES WITH SHIMMER).
+
+Only a delay and a reverb that share the memory load the larger code that lets
+them share it (BBD, TAPE, PING, CLEARCOAT and VERBITY2 have two sizes). Any other chain
+loads the smaller code these effects had before, so every chain that fitted the
+pedal's effect memory before still fits it.
+
 ### Shimmer
 
 **SHIMMER** (REVERB) is a shimmer reverb: a smooth, slowly moving plate whose
@@ -287,9 +321,10 @@ soft, glassy pad over the reverb.
 feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
-soft), **SIZE** the size of the room. It uses the delay memory, so it cannot
-share a chain with DIGI, BBD, DELAY, TAPE or PING (ANT DELAY, a short slapback,
-fits beside it); it costs about 1.5 times
+soft), **SIZE** the size of the room. It uses the delay memory: DELAY cannot
+share a chain with it, and DIGI, TAPE, BBD or PING can, with TIME up to about 165 ms
+(see A delay beside a reverb that uses the delay memory; ANT DELAY, a short
+slapback, fits beside it too); it costs about 1.5 times
 TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave
 runs at twice the tank's rate, so the shimmer reaches up to 9 kHz (TONE sets how high).
 With OUTPUT MODE on STEREO the two halves of the tank and the octave's two grains are
@@ -338,8 +373,27 @@ the CHAIN or STOMP screen:
 With LATCH or MOMENT, freezing a FREEZE that is switched off also switches it
 on, and the footswitch light is on while the pad is held. CTL mode (GLOBAL
 SETTINGS → DISPLAY → FOOTSWITCH = CTL) takes priority on the CHAIN screen.
-FREEZE uses the delay memory, so it cannot share a chain with a delay or
-SHIMMER.
+FREEZE uses the delay memory, so it cannot share a chain with SHIMMER or
+DELAY; DIGI, TAPE, BBD or PING can share it, with TIME up to about 200 ms.
+
+### Synth pad
+
+**PAD** (REVERB, SYNTH PAD) is FREEZE's pad with two more ideas, for synth
+pad sounds. It has the same HOLD, RISE, FALL, TONE, LEVEL, FOOT and STACK
+controls as FREEZE, and runs at half rate (22 kHz), so it costs less and its
+pad is a little darker.
+
+- **AUTO** ON (the default) makes a new pad from every note you pick: a tenth
+  of a second after the attack the pad changes to the new note, with a
+  crossfade from the last one. Play slow single notes or chords and the pad
+  follows you, with no footswitch. Set **HOLD** to ON to keep the pad that is
+  sounding while you play something else over it.
+- **SWEEP** moves a resonant filter over the pad, from 3 kHz down to five
+  octaves lower at 100, and **SPEED** sets how fast (0.05 to 5 Hz). SWEEP 0 is
+  no filter.
+
+PAD uses the delay memory too, so it cannot share a chain with a delay,
+SHIMMER or FREEZE.
 
 ### Momentary effects: stutter, tape stop and glitch
 
@@ -706,6 +760,102 @@ sixteenth notes of the bar sound and RATE is the tempo in beats a second:
   side. As with PING, an amp, drive, cab, pitch or dynamics block after it makes it mono.
 - The tempo follows the clock, but the bar starts when the effect loads: it does
   not lock to the first beat of a song.
+
+### Step filter
+
+**STEPS** (MODULATION, STEP FILTER) moves a resonant filter in steps, in time
+with the music. PATTERN picks the shape of the steps and RATE is the tempo in
+beats a second (2 HZ is 120 BPM), so
+[tap tempo](#tap-tempo-with-the-footswitch) and MIDI clock set it like SLICER.
+Each step is a sixteenth note.
+
+- **FREQ** is the cutoff of the lowest step (100 Hz to 4 kHz) and **DEPTH**
+  how far the highest step reaches above it (up to 5 octaves). **RESO** makes
+  the steps sing; **GLIDE** slides from one step to the next instead of jumping.
+- **STEPS** is the length of the pattern: 16, 8 or 4 sixteenths. A rhythm
+  pattern plays its first 8 or 4 steps; a contour (RAMP UP, RAMP DN, TRIANGLE,
+  STAIRS) keeps its whole shape in the shorter cycle.
+- **RANDOM** picks a new step at every sixteenth (sample and hold). **RND LOOP**
+  draws a random pattern once and repeats it; choose another pattern and come
+  back to draw a new one.
+- **TYPE** LOWPASS is the classic synth sweep; BANDPASS is thinner and vocal,
+  with about 4 dB of make-up so it stays as loud.
+- It needs no delay or modulation memory. As with SLICER, the bar starts when
+  the effect loads, not on the first beat of a song.
+
+### Mono synth
+
+**SYNTH** (PITCH, MONO SYNTH) turns single notes into a synth voice. It
+follows the note you play and drives an oscillator through a resonant filter;
+how hard you pick sets its volume and how far the filter opens.
+
+- **WAVE** SQR follows the string itself, with no delay (the sound of the
+  classic analog synth pedals). SAW and PULSE are smoother oscillators.
+  SINE and TRI are soft, round tones, like a flute or a whistle.
+- **OCTAVE** plays two or one octave down, the note itself, or an octave up.
+- **CUTOFF** is the filter when you play softly, **RESO** makes it sing, and
+  **ENV** is how far a hard pick opens it (up to 5 octaves). **DECAY** is how
+  long a note rings after the pick (20 ms to 2 s).
+- **GLIDE** slides from one note to the next (up to 300 ms).
+- **MIX** 100 is only the synth; **LEVEL** 50 is unity.
+- Play single notes, ideally on the neck pickup and before any drive: chords
+  and heavy distortion confuse the tracking. It needs no delay or modulation
+  memory.
+
+### Pedal pitch
+
+**WHAMMY** (PITCH, PEDAL PITCH) bends the pitch with a pedal. With the pedal
+at the heel the guitar is untouched; at the toe it is shifted by **INTERVAL**:
+an octave or a fifth down, a fourth, a fifth, an octave or two octaves up, or
+**DIVE** (two octaves down, for dive bombs).
+
+- With **EXP** ON, an expression pedal on MIDI CC 102 moves it, the same pedal
+  as WAH (see [MIDI commands](MIDI%20Command.md#expression-pedal-and-wah)).
+  Until a pedal moves, and with EXP OFF, the **PEDAL** knob sets the position:
+  PEDAL 100 is a fixed shift.
+- **MODE** DETUNE ignores INTERVAL and raises the guitar by up to 25 cents
+  (PEDAL); with **MIX** around 50 it thickens the sound like a doubler.
+- **MIX** 100 is only the shifted sound; **LEVEL** 50 is unity.
+- Single notes track best; two octaves up and DIVE are grainier than the
+  other intervals. It uses one of the three modulation memories, like DROP and
+  OCTAVE.
+
+### Harmonizer
+
+**HARMNY** (PITCH, HARMONIZER) adds a second voice to the single notes you
+play, and keeps it in the key of the song.
+
+- **KEY** and **SCALE** are the song's key and scale: major, minor, dorian,
+  mixolydian or major pentatonic.
+- **VOICE** is the harmony note: a third, fifth or sixth above, an octave up,
+  a third below or an octave down. In C major with 3RD UP, C plays with E, D
+  with F and E with G, so the harmony moves between major and minor thirds as
+  a real second guitar would. A note outside the scale takes the interval of
+  the scale note below it.
+- **TRACK** is how fast the harmony follows a new note: lower is smoother,
+  higher is tighter.
+- **MIX** 0 is the dry guitar, 50 guitar and harmony, 100 the harmony only;
+  **LEVEL** 50 is unity.
+- Play single notes: chords confuse the note tracking. It uses one of the
+  three modulation memories.
+
+### Granular delay
+
+**GRAIN** (DELAY, GRANULAR DELAY) plays back small pieces, grains, of what
+you played about **TIME** ago (20 ms to 1 s; tap tempo sets it).
+
+- **SIZE** is the length of a grain (20 to 200 ms) and **DENSITY** how many
+  play at once (1 to 3).
+- **PITCH** plays each grain at half speed (an octave down), as played, at
+  double speed (an octave up), or picks one at random for each grain
+  (RND OCT). **REVERSE** is how many of them play backwards.
+- **SPRAY** scatters where the grains start; **FEEDBACK** records them back
+  in so they pile up into a cloud.
+- **QUALITY** ECO reaches about 1 s and costs about half; HQ is brighter but
+  reaches 0.5 s (TIME stops at 480 ms). Changing it starts the grains again.
+- It needs the delay memory, so it cannot share a chain with DELAY, TAPE,
+  FREEZE or the other delay-memory blocks. The first grains come TIME after
+  you start playing.
 
 ### Bass effects
 
@@ -1217,6 +1367,7 @@ not a firmware image.
 | Sound drops out briefly, then fades back in | The audio processor caught an invalid signal, reset the effects and resumed after about 50 ms. If it happens three times within two seconds, the output stays silent until you restart the pedal. Report the chain and steps |
 | CHAIN TOO BIG | The chosen effects do not fit together; replace one of the larger effects (see section 3) |
 | DSP LIMIT | The chain would overload the audio processor; replace a heavy effect (see section 3) |
+| MEMORY IN USE | The new block needs a memory another block holds (SHARES WITH names it): two delays, two reverbs of the REVERB/SPACE/SPRING kind, or a pair the delay memory cannot hold (see A delay beside a reverb that uses the delay memory) |
 | The computer sees no GP-5 audio device | The release includes USB audio. Check the installed version, USB data cable and computer audio-device settings |
 | A phone cannot find the GP-5 over Bluetooth | Set SYSTEM → BLUETOOTH to ON and connect through a BLE MIDI client to Frost; ordinary Bluetooth audio pairing is not supported |
 | The phone or computer lists the pedal as **OpenGP5** | Earlier images gave that name after connecting and the device kept it. Remove (forget) the pedal in its Bluetooth settings or MIDI app and connect again: it shows as **Frost** |

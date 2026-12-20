@@ -5,6 +5,8 @@
 #include "../lofi/lofi.h"
 #include "../duckverb/duckverb.h"
 #include "../pitchdly/pitchdly.h"
+#include "../verbity2/verbity2.h"
+#include "../clearcoat/clearcoat.h"
 #include "../common/frost_dsp.h"
 #include "../../engine/hot_code.h"
 #include "../../engine/overlay_far_on.h"
@@ -16,6 +18,10 @@ typedef char AdAfterReverse[(FROST_REVERSE_WORDS<=FROST_ANTDLY_OFF)?1:-1];
 typedef char AdAfterLofi[(FROST_LOFI_WORDS<=FROST_ANTDLY_OFF)?1:-1];
 typedef char AdAfterDuckverb[(FROST_DUCKVERB_WORDS<=FROST_ANTDLY_OFF)?1:-1];
 typedef char AdAfterPitchdly[(FROST_PITCHDLY_WORDS<=FROST_ANTDLY_OFF)?1:-1];
+/* 2026-12-20: the tail delays' room (engine/metadata.h frost_ring_tail_start) starts where each owner's words end. */
+typedef char RtShimmer[(FROST_SHIMMER_WORDS+2048u==18432u && FROST_FREEZE_WORDS==17634u && FROST_REVERSE_WORDS==16384u &&
+                        FROST_PITCHDLY_WORDS==16384u && FROST_LOFI_WORDS==8192u && FROST_DUCKVERB_WORDS==4096u &&
+                        FROST_VERBITY2_WORDS==20520u && FROST_CLEARCOAT_WORDS==19424u)?1:-1];
 void frost_antdly_reset(FrostAntDelay *s)
 {s->distance=0.0f;s->lp[0]=s->lp[1]=0.0f;s->pos=s->valid=0;frost_dr_reset(&s->rate);}
 /* TIME in half-rate samples, clamped to the ring (40..165 ms). */

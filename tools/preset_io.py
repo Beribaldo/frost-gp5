@@ -34,6 +34,10 @@ def check_capacity(type_ids):
         if w:counts[w]=counts.get(w,0)+1
     if any(n>lib.chain_workspace_capacity(WORKSPACE_CAPACITY_GROUP[w]) for w,n in counts.items()):
         raise ValueError('preset exceeds static workspace capacity')
+    # 2026-12-20: two delay-class blocks share the ring only as a tail delay beside an owner (engine/metadata.h frost_ring_step)
+    ids=[t for t in type_ids if t!=255]
+    if not lib.chain_ring_admits((ct.c_uint*max(1,len(ids)))(*ids),len(ids)):
+        raise ValueError('preset blocks cannot share the delay memory')
 
 def catalog():
     c=Chain.library();c.chain_parameter_name.restype=ct.c_char_p;c.chain_parameter_bound.restype=ct.c_float

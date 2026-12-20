@@ -57,7 +57,7 @@ class UserBankEditorTests(unittest.TestCase):
             self.assertLessEqual(len(c.ge_bank_label(i)),23)
         self.assertTrue(c.ge_bank_label(3).endswith(b'>'))
         self.assertEqual(c.ge_bank_label(4),b'*IST * / *QUOTE*')
-        self.assertEqual(c.ge_client_bytes(),{6:796,9:1128}[L.N]+24*L.N) # ten-parameter mirrors, dirty masks, edit spacing, atomic enable-mask pending flag and 32i refusal counter
+        self.assertEqual(c.ge_client_bytes(),{6:800,9:1132}[L.N]+24*L.N) # ten-parameter mirrors, dirty masks, edit spacing, atomic enable-mask pending flag, 32i refusal counter and the MEMORY IN USE holder (2026-12-20)
     def test_user_bank_preserves_immutable_retries_for_every_stage(self):
         c=self.lib
         for state in (3,4,5):

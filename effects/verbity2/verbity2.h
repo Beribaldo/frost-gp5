@@ -85,4 +85,6 @@ typedef struct {
 void frost_verbity2_reset(FrostVerbity2 *s);
 float frost_verbity2_sample(FrostVerbity2 *s,float x,const float *p);
 void frost_verbity2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);   /* settled block entry */
+float frost_verbity2_ring_sample(FrostVerbity2 *s,float x,const float *p);   /* the pedal's kernel beside a tail delay (delay.h FROST_RING_PARTS) */
+void frost_verbity2_ring_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
 #endif

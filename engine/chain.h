@@ -47,6 +47,32 @@ typedef struct {
 #else
 #define frost_chain_delay_available(s,type) ((s)->delay_workspace)
 #endif
+/* 2026-12-20: tail delays (engine/metadata.h frost_ring_tail_ok, effects/delay/delay.h). After every route or preset
+ * commit: with two delay-class blocks on the ring, the tail delay loses its ring pointer (its resident reset then
+ * leaves the owner's header alone) and frost_ring_owner points at the owner; alone again, a delay gets
+ * the ring back. A block that changes role starts empty (its reset). Admission has already checked the pair. Called
+ * from frost_ovl_plan_load (release, dsp-data flash) or the route commit (other builds). */
+static inline __attribute__((always_inline)) void frost_ring_bind(FrostChain *s)
+{
+    unsigned i,owner=FROST_SLOTS,tail=FROST_SLOTS,delays=0;const unsigned *was=frost_ring_owner;
+    for(i=0;i<FROST_SLOTS;++i){unsigned t=s->slots[i].type;
+        if(!frost_type_is_delay(t))continue;++delays;
+        if(frost_ring_tail_ok(t) && tail==FROST_SLOTS)tail=i;else owner=i;}
+    if(delays!=2u || owner==FROST_SLOTS || tail==FROST_SLOTS)tail=FROST_SLOTS;
+    frost_ring_owner=0;
+    for(i=0;i<FROST_SLOTS;++i){
+        FrostInstance *x=&s->slots[i];FrostDelay **ring=(FrostDelay **)(void *)&x->state;const FrostEffect *d;
+        if(!frost_ring_tail_ok(x->type) || !(d=frost_effect_find(x->type)))continue;
+        if(i==tail){if(*ring){*ring=0;d->reset(&x->state);}}
+        else if(!*ring && s->delay_workspace){*ring=s->delay_workspace;d->reset(&x->state);}
+    }
+    if(tail<FROST_SLOTS)frost_ring_owner=&s->slots[owner].type;
+    /* An owner with two kernel parts (CLEARCOAT, VERBITY2) that a tail delay joined or left starts empty too, on every build. */
+    if(was!=frost_ring_owner)for(i=0;i<FROST_SLOTS;++i){
+        FrostInstance *x=&s->slots[i];const FrostEffect *d;
+        if((&x->type==was || &x->type==frost_ring_owner) && frost_ring_owner_parts(x->type) && (d=frost_effect_find(x->type)))d->reset(&x->state);
+    }
+}
 /* Contains internal workspace pointers: never memcpy/move an initialized
  * chain. Initialize each chain at its final address. */
 void frost_chain_init(FrostChain *s);
