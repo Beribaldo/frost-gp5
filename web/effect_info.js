@@ -61,6 +61,7 @@ export const INFO = {
   112: ['A pitch shifter on a pedal: from the heel (no shift) to the toe it bends the guitar up to the interval you choose, from two octaves up to a dive.', ['DigiTech Whammy']],
   113: ['A granular delay: it plays back small pieces of what you just played, from about TIME ago, at half or double speed or reversed, and can pile them up into a cloud.', ['Red Panda Particle', 'Chase Bliss Mood']],
   114: ['A synth pad: like FREEZE it holds what you play as a sustained pad, but it can make a new pad from every note by itself and sweep it with a resonant filter.', ['Electro-Harmonix Superego', 'Boss SY-1 pad sounds']],
+  115: ['A harmonizer: it follows the single notes you play and adds a second voice that stays in the key and scale you set, a third, fifth or sixth above, an octave up, a third below or an octave down.', ['Boss HR-2', 'DigiTech Harmony Man']],
   // REVERB
   19: ['A versatile reverb with four modes: ROOM, HALL, PLATE and a modulated MOD.', ['Boss RV-6']],
   20: ['A drippy surf spring reverb from a tube reverb tank; DWELL drives the tank.', ['Fender 6G15 reverb unit']],

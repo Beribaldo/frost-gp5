@@ -1604,7 +1604,14 @@ export default {
     "ON makes a new pad from every note you pick, so the pad follows your playing.": "ON cria um pad novo a cada nota que você toca, então o pad segue o que você toca.",
     "How far the resonant filter sweeps the pad; 0 is no filter.": "O quanto o filtro ressonante varre o pad; em 0 não há filtro.",
     "How fast the filter sweeps, from very slow to fast.": "A rapidez da varredura do filtro, de muito lenta a rápida.",
-    "Leave AUTO on and play slow single notes: each one becomes a new synth pad under the next.": "Deixe AUTO ligado e toque notas soltas lentas: cada uma vira um pad novo debaixo da próxima."
+    "Leave AUTO on and play slow single notes: each one becomes a new synth pad under the next.": "Deixe AUTO ligado e toque notas soltas lentas: cada uma vira um pad novo debaixo da próxima.",
+    "A harmonizer: it follows the single notes you play and adds a second voice that stays in the key and scale you set, a third, fifth or sixth above, an octave up, a third below or an octave down.": "Um harmonizador: segue as notas soltas que você toca e soma uma segunda voz que fica na tonalidade e na escala escolhidas: uma terça, quinta ou sexta acima, uma oitava acima, uma terça abaixo ou uma oitava abaixo.",
+    "The key of the song.": "A tonalidade da música.",
+    "The scale of the song: major, minor, dorian, mixolydian or major pentatonic.": "A escala da música: maior, menor, dórica, mixolídia ou pentatônica maior.",
+    "Which harmony note plays with yours: a third, fifth or sixth above, an octave up, a third below or an octave down.": "Qual nota de harmonia soa com a sua: uma terça, quinta ou sexta acima, uma oitava acima, uma terça abaixo ou uma oitava abaixo.",
+    "How fast the harmony follows a new note; lower is smoother, higher is tighter.": "A rapidez com que a harmonia segue uma nota nova; mais baixo é mais suave, mais alto é mais justo.",
+    "0 is the dry guitar, 50 guitar and harmony, 100 the harmony alone.": "Em 0 é a guitarra seca; em 50, guitarra e harmonia; em 100, só a harmonia.",
+    "Set KEY and SCALE to the song, pick 3RD UP and play a single-note melody: the harmony stays in key.": "Ajuste KEY e SCALE para a música, escolha 3RD UP e toque uma melodia de notas soltas: a harmonia fica no tom."
   },
 
   patterns: {

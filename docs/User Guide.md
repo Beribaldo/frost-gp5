@@ -814,6 +814,25 @@ an octave or a fifth down, a fourth, a fifth, an octave or two octaves up, or
   other intervals. It uses one of the three modulation memories, like DROP and
   OCTAVE.
 
+### Harmonizer
+
+**HARMNY** (PITCH, HARMONIZER) adds a second voice to the single notes you
+play, and keeps it in the key of the song.
+
+- **KEY** and **SCALE** are the song's key and scale: major, minor, dorian,
+  mixolydian or major pentatonic.
+- **VOICE** is the harmony note: a third, fifth or sixth above, an octave up,
+  a third below or an octave down. In C major with 3RD UP, C plays with E, D
+  with F and E with G, so the harmony moves between major and minor thirds as
+  a real second guitar would. A note outside the scale takes the interval of
+  the scale note below it.
+- **TRACK** is how fast the harmony follows a new note: lower is smoother,
+  higher is tighter.
+- **MIX** 0 is the dry guitar, 50 guitar and harmony, 100 the harmony only;
+  **LEVEL** 50 is unity.
+- Play single notes: chords confuse the note tracking. It uses one of the
+  three modulation memories.
+
 ### Granular delay
 
 **GRAIN** (DELAY, GRANULAR DELAY) plays back small pieces, grains, of what

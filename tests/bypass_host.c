@@ -79,6 +79,7 @@
 #include "../effects/whammy/whammy.c"
 #include "../effects/grain/grain.c"
 #include "../effects/pad/pad.c"
+#include "../effects/harmny/harmny.c"
 #include "../effects/lofi/lofi.c"
 #include "../effects/verbity2/verbity2.c"
 #include "../effects/duckverb/duckverb.c"

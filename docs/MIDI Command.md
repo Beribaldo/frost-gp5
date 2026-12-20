@@ -664,6 +664,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | NASTY | **0 INTERVAL** (-12–12); **1 BEND** (-100–100); **2 GRIND** (0–100); **3 FEEDBACK** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 | SYNTH | **0 WAVE** (SQR / SAW / PULSE / SINE / TRI); **1 OCTAVE** (-2 / -1 / 0 / +1); **2 CUTOFF** (0–100); **3 RESO** (0–100); **4 ENV** (0–100); **5 DECAY** (0–100); **6 GLIDE** (0–100); **7 MIX** (0–100); **8 LEVEL** (0–100) |
 | WHAMMY | **0 INTERVAL** (OCT DN / 5TH DN / 4TH UP / 5TH UP / OCT UP / 2OCT UP / DIVE); **1 PEDAL** (0–100); **2 EXP** (OFF / ON); **3 MODE** (WHAMMY / DETUNE); **4 MIX** (0–100); **5 LEVEL** (0–100) |
+| HARMNY | **0 KEY** (C / C# / D / D# / E / F / F# / G / G# / A / A# / B); **1 SCALE** (MAJ / MIN / DORIAN / MIXO / PENTA); **2 VOICE** (3RD UP / 5TH UP / 6TH UP / OCT UP / 3RD DN / OCT DN); **3 TRACK** (0–100); **4 MIX** (0–100); **5 LEVEL** (0–100) |
 
 ## Raw MIDI examples (advanced)
 

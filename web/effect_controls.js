@@ -131,6 +131,7 @@ export const CONTROLS = {
   112: { INTERVAL: 'The shift with the pedal at the toe.', PEDAL: 'The pedal position when no expression pedal is used: 0 is no shift, 100 the full interval.', EXP: 'ON lets an expression pedal move it, as with WAH.', MODE: 'DETUNE raises the guitar by a few cents instead, for a thick doubled sound with MIX at 50.', MIX: '0 is the dry guitar, 100 the shifted sound alone.', LEVEL: 'The output; 50 is unity.' },
   113: { TIME: 'How far back the grains come from; tap tempo sets it.', SIZE: 'The length of each grain.', DENSITY: 'How many grains play at once.', PITCH: 'The speed of each grain: an octave down, as played, an octave up, or a random mix.', REVERSE: 'How many of the grains play backwards.', SPRAY: 'Scatters the start points for a looser, more random texture.', FEEDBACK: 'Records the grains back in, so they pile up into a cloud.', QUALITY: 'ECO reaches back about 1 s and costs less; HQ is brighter but reaches only 0.5 s.', MIX: '0 is the dry guitar, 100 the grains alone.' },
   114: { HOLD: 'ON keeps the pad that is sounding; with AUTO off it freezes what you play.', RISE: 'How fast each new pad comes in.', FALL: 'How fast the pad fades when you let it go.', STACK: 'ON layers each new pad on the one still sounding.', AUTO: 'ON makes a new pad from every note you pick, so the pad follows your playing.', SWEEP: 'How far the resonant filter sweeps the pad; 0 is no filter.', SPEED: 'How fast the filter sweeps, from very slow to fast.' },
+  115: { KEY: 'The key of the song.', SCALE: 'The scale of the song: major, minor, dorian, mixolydian or major pentatonic.', VOICE: 'Which harmony note plays with yours: a third, fifth or sixth above, an octave up, a third below or an octave down.', TRACK: 'How fast the harmony follows a new note; lower is smoother, higher is tighter.', MIX: '0 is the dry guitar, 50 guitar and harmony, 100 the harmony alone.', LEVEL: 'The output; 50 is unity.' },
 };
 
 export const TIPS = {
@@ -249,6 +250,7 @@ export const TIPS = {
   112: 'Put an expression pedal on it and pick OCT UP for the classic screaming bends.',
   113: 'Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.',
   114: 'Leave AUTO on and play slow single notes: each one becomes a new synth pad under the next.',
+  115: 'Set KEY and SCALE to the song, pick 3RD UP and play a single-note melody: the harmony stays in key.',
 };
 
 /** The explanation of one control: the effect's own, else the shared one, else null. */

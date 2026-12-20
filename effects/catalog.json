@@ -773,6 +773,13 @@
       "folder": "effects/pad",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "harmny",
+      "type_id": 115,
+      "folder": "effects/harmny",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }
