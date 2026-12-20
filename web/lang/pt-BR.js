@@ -1569,7 +1569,7 @@ export default {
     "0 is the dry guitar, 100 the filter alone.": "Em 0 é a guitarra seca; em 100, só o filtro.",
     "Put it after a drive, then tap in the tempo of the song.": "Coloque depois de um drive e marque o andamento da música no tap.",
     "A guitar synth: the note you play drives a square, saw or pulse oscillator through a resonant filter that opens with your picking.": "Um sintetizador para guitarra: a nota que você toca comanda um oscilador quadrado, dente de serra ou de pulso através de um filtro ressonante que abre com a palhetada.",
-    "SQR follows the string exactly; SAW and PULSE are smoother oscillators.": "SQR segue a corda exatamente; SAW e PULSE são osciladores mais suaves.",
+    "SQR follows the string exactly; SAW and PULSE are smoother oscillators; SINE and TRI are soft, round tones.": "SQR segue a corda exatamente; SAW e PULSE são osciladores mais suaves; SINE e TRI são tons suaves e redondos.",
     "Two or one octave down, the note itself, or an octave up.": "Duas ou uma oitava abaixo, a própria nota ou uma oitava acima.",
     "Where the filter sits when you play softly.": "Onde o filtro fica quando você toca suave.",
     "How much the filter sings.": "Quanto o filtro canta.",

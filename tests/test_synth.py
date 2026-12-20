@@ -4,7 +4,7 @@ ARM emulator and the pedal measure it."""
 import ctypes as ct,math,unittest
 from new_effect_probe import FS,Probe,rms,sine,tone
 WAVE,OCTAVE,CUTOFF,RESO,ENV,DECAY,GLIDE,MIX,LEVEL=range(9)
-SQR,SAW,PULSE=0.,1.,2.
+SQR,SAW,PULSE,SINE,TRI=0.,1.,2.,3.,4.
 def note(f,n,a=.4,decay=2.):
     """A plucked string: fundamental and three harmonics, decaying."""
     return [a*math.exp(-i/FS*decay)*(math.sin(2*math.pi*f*i/FS)+.6*math.sin(4*math.pi*f*i/FS)+.4*math.sin(6*math.pi*f*i/FS)+.3*math.sin(8*math.pi*f*i/FS))/2.3 for i in range(n)]
@@ -14,7 +14,7 @@ def pitch(y,lo,hi):
 class SynthTests(Probe,unittest.TestCase):
     TYPE=111;NAME='synth'
     OPEN={CUTOFF:100.,RESO:0.,ENV:0.}   # filter wide open, so the voice's own pitch shows
-    SETS=[{},{WAVE:SQR,OCTAVE:0.,RESO:100.,GLIDE:50.},{WAVE:PULSE,OCTAVE:3.,DECAY:100.,MIX:50.,LEVEL:80.},{WAVE:SAW,OCTAVE:1.,GLIDE:100.}]
+    SETS=[{},{WAVE:SQR,OCTAVE:0.,RESO:100.,GLIDE:50.},{WAVE:PULSE,OCTAVE:3.,DECAY:100.,MIX:50.,LEVEL:80.},{WAVE:SAW,OCTAVE:1.,GLIDE:100.},{WAVE:SINE,OCTAVE:2.,GLIDE:30.},{WAVE:TRI,OCTAVE:3.,RESO:80.}]
     def test_registry(self):
         self.check_registry(b'SYNTH',['WAVE','OCTAVE','CUTOFF','RESO','ENV','DECAY','GLIDE','MIX','LEVEL'],'PITCH',workspace=False)
         self.assertEqual(self.c.lib_parameter_count(self.TYPE),9)
@@ -57,10 +57,20 @@ class SynthTests(Probe,unittest.TestCase):
         self.assertLess(pitch(mid,100,240),205)
         y=self.render(x,{WAVE:SAW,GLIDE:0.,**self.OPEN})
         self.assertLess(abs(pitch(y[FS//2+FS//10:FS//2+FS//4],100,240)-220),3)
+    def test_sine_and_triangle_are_pure(self):
+        """SINE has almost nothing above the note; TRI has odd harmonics at about 1/9, 1/25 of it, no even ones."""
+        f=220.;x=note(f,FS//2)
+        y=self.render(x,{WAVE:SINE,**self.OPEN})[FS//8:FS//2]
+        self.assertLess(abs(pitch(y,f*.9,f*1.1)-f),2.)
+        for h in (2,3,4,5):self.assertLess(tone(y,f*h),tone(y,f)/50,h)
+        y=self.render(x,{WAVE:TRI,**self.OPEN})[FS//8:FS//2]
+        self.assertLess(abs(pitch(y,f*.9,f*1.1)-f),2.)
+        r3=tone(y,3*f)/tone(y,f);self.assertTrue(1/14<r3<1/6,r3)
+        self.assertLess(tone(y,2*f),tone(y,f)/30)
     def test_level_near_unity(self):
         """LEVEL 50, MIX 100, filter open: a medium note comes out within about 6 dB of the guitar."""
         x=note(196.,FS//2)
-        for wave in (SQR,SAW,PULSE):
+        for wave in (SQR,SAW,PULSE,SINE,TRI):
             y=self.render(x,{WAVE:wave,**self.OPEN})
             d=20*math.log10(rms(y[FS//10:FS//2])/rms(x[FS//10:FS//2]))
             self.assertLess(abs(d),6.,(wave,d))

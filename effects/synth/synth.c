@@ -11,9 +11,11 @@
 #define SY_MINPER 24u         /* 1.8 kHz: a shorter period is a stray crossing */
 #define SY_MAXPER 1100u       /* 40 Hz: a longer one is a pause, not a note */
 #define SY_ENVGAIN 0.8f       /* voice level against the guitar envelope (host-calibrated, tests/test_synth.py) */
-/* Each wave scaled to the RMS of the saw, so WAVE does not change the level: SQR 1, PULSE (25 %, centred) 0.866. */
+/* Each wave scaled to the RMS of the saw, so WAVE does not change the level: SQR 1, PULSE (25 %, centred) 0.866,
+ * SINE 0.7071, TRI the saw's. */
 #define SY_SQR 0.57735f
 #define SY_PULSE 0.66667f
+#define SY_SINE 0.81650f      /* sine: RMS 0.7071 -> the saw's 0.5774 (TRI's RMS is the saw's already) */
 #define SY_TOUCH 4.0f         /* an envelope of 0.25 opens the filter all the way (ENV) */
 
 static inline __attribute__((always_inline)) float sy_exp2(float x)   /* 2^x, x in [-20, 20], inline (as STEPS) */
@@ -52,7 +54,7 @@ void frost_synth_reset(FrostSynth *s)
 FROST_HOT FROST_NOINLINE FROST_OVL(synth) void frost_synth_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostSynth *s=(FrostSynth *)state;unsigned i;
-    const unsigned wave=p[0]<0.5f?0u:p[0]<1.5f?1u:2u,
+    const unsigned wave=p[0]<0.5f?0u:p[0]<1.5f?1u:p[0]<2.5f?2u:p[0]<3.5f?3u:4u,   /* SQR SAW PULSE SINE TRI */
         oct=p[1]<0.5f?0u:p[1]<1.5f?1u:p[1]<2.5f?2u:3u;          /* -2 -1 0 +1 */
     const float mult=oct==0u?0.25f:oct==1u?0.5f:oct==2u?1.0f:2.0f,
         base=100.0f*sy_exp2(frost_clampf(p[2],0.0f,100.0f)*0.0643856f),          /* 100 Hz .. 8 kHz */
@@ -102,7 +104,10 @@ FROST_HOT FROST_NOINLINE FROST_OVL(synth) void frost_synth_block(void *state,con
          if(wave==0u && oct!=3u)v=SY_SQR*(oct==2u?sq:oct==1u?ff1:ff2);
          else if(wave==1u){v=2.0f*phase-1.0f;v-=sy_blep(phase,dt,r);}
          else if(wave==0u){v=phase<0.5f?1.0f:-1.0f;v+=sy_blep(phase,dt,r);t=phase+0.5f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt,r);v*=SY_SQR;}
-         else {v=phase<0.25f?1.0f:-1.0f;v+=sy_blep(phase,dt,r);t=phase+0.75f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt,r);v=SY_PULSE*(v+0.5f);}}
+         else if(wave==2u){v=phase<0.25f?1.0f:-1.0f;v+=sy_blep(phase,dt,r);t=phase+0.75f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt,r);v=SY_PULSE*(v+0.5f);}
+         else if(wave==3u){   /* sine: a parabola per half cycle, then one correction step (about 0.1 %), no libm */
+             t=1.0f-2.0f*phase;v=4.0f*t*(1.0f-__builtin_fabsf(t));v=SY_SINE*(v+0.225f*(v*__builtin_fabsf(v)-v));}
+         else v=1.0f-4.0f*__builtin_fabsf(phase-0.5f);}   /* triangle: no step, so no PolyBLEP */
         /* envelope, filter */
         env+=(ax>env?a_att:a_rel)*(ax-env);
         if(!(tick&7u)){

@@ -12,14 +12,15 @@
  *
  * Voices: SQR plays the comparator or a flip-flop itself (the note exactly, no lag, as the analog synth
  * pedals do; OCTAVE +1 uses the oscillator). SAW and PULSE (25 %) come from an oscillator with
- * PolyBLEP-smoothed edges. GLIDE slides the oscillator between notes.
+ * PolyBLEP-smoothed edges; SINE (a corrected parabola) and TRI come from the same oscillator and have no
+ * step to smooth. GLIDE slides the oscillator between notes.
  *
  * The voice takes the guitar's envelope (2 ms attack, DECAY release) as its volume, and the same envelope
  * opens the filter: a Chamberlin state-variable low-pass run twice per sample (88.2 kHz), its coefficient
  * refreshed every 8 samples with an inline 2^x. Quiet strings: the envelope closes and the voice goes silent.
  *
  * Parameters:
- *  0 WAVE    SQR / SAW / PULSE (stepped)
+ *  0 WAVE    SQR / SAW / PULSE / SINE / TRI (stepped)
  *  1 OCTAVE  -2 / -1 / 0 / +1 (stepped)
  *  2 CUTOFF  0..100   filter at rest, 100 Hz .. 8 kHz
  *  3 RESO    0..100   Q 0.7 .. 16

@@ -766,6 +766,7 @@ how hard you pick sets its volume and how far the filter opens.
 
 - **WAVE** SQR follows the string itself, with no delay (the sound of the
   classic analog synth pedals). SAW and PULSE are smoother oscillators.
+  SINE and TRI are soft, round tones, like a flute or a whistle.
 - **OCTAVE** plays two or one octave down, the note itself, or an octave up.
 - **CUTOFF** is the filter when you play softly, **RESO** makes it sing, and
   **ENV** is how far a hard pick opens it (up to 5 octaves). **DECAY** is how

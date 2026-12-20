@@ -31,7 +31,7 @@ static const char *const frost_labels_filtramp[]={"WAH","LOWPASS","HIGHPASS"};
 static const char *const frost_labels_steps_len[]={"4","8","16"};
 static const char *const frost_labels_steps[]={"RAMP UP","RAMP DN","TRIANGLE","OCTAVES","PULSE","ARP","STAIRS","TECHNO","FUNK","GALLOP","RANDOM","RND LOOP"};
 static const char *const frost_labels_steps_type[]={"LOWPASS","BANDPASS"};
-static const char *const frost_labels_synth_wave[]={"SQR","SAW","PULSE"};
+static const char *const frost_labels_synth_wave[]={"SQR","SAW","PULSE","SINE","TRI"};
 static const char *const frost_labels_synth_oct[]={"-2","-1","0","+1"};
 static const char *const frost_labels_whammy[]={"OCT DN","5TH DN","4TH UP","5TH UP","OCT UP","2OCT UP","DIVE"};
 static const char *const frost_labels_whammy_mode[]={"WHAMMY","DETUNE"};
@@ -183,7 +183,7 @@ static const char *const frost_labels_fz2[]={"BOOST","I","II"};
 #define FROST_LIB_STEPS(X) FROST_SWITCH(X,"STEPS",2,2,frost_labels_steps_len),FROST_SWITCH(X,"PATTERN",11,7,frost_labels_steps),FROST_RATE(X,"RATE",50,500,200),FROST_KNOB(X,"FREQ",30),FROST_KNOB(X,"DEPTH",60),FROST_KNOB(X,"RESO",60),FROST_KNOB(X,"GLIDE",20),FROST_SWITCH(X,"TYPE",1,0,frost_labels_steps_type),FROST_KNOB(X,"MIX",100)
 /* effects/synth: WAVE SQR/SAW/PULSE, OCTAVE -2/-1/0/+1, CUTOFF (100 Hz .. 8 kHz), RESO, ENV (0..5 octaves), DECAY (20..2000 ms),
  * GLIDE (0..300 ms), MIX, LEVEL (50 = unity). */
-#define FROST_LIB_SYNTH(X) FROST_SWITCH(X,"WAVE",2,1,frost_labels_synth_wave),FROST_SWITCH(X,"OCTAVE",3,2,frost_labels_synth_oct),FROST_KNOB(X,"CUTOFF",30),FROST_KNOB(X,"RESO",50),FROST_KNOB(X,"ENV",60),FROST_KNOB(X,"DECAY",40),FROST_KNOB(X,"GLIDE",0),FROST_KNOB(X,"MIX",100),FROST_KNOB(X,"LEVEL",50)
+#define FROST_LIB_SYNTH(X) FROST_SWITCH(X,"WAVE",4,1,frost_labels_synth_wave),FROST_SWITCH(X,"OCTAVE",3,2,frost_labels_synth_oct),FROST_KNOB(X,"CUTOFF",30),FROST_KNOB(X,"RESO",50),FROST_KNOB(X,"ENV",60),FROST_KNOB(X,"DECAY",40),FROST_KNOB(X,"GLIDE",0),FROST_KNOB(X,"MIX",100),FROST_KNOB(X,"LEVEL",50)
 /* effects/whammy: INTERVAL at the toe, PEDAL heel..toe, EXP (expression pedal sets PEDAL), MODE WHAMMY/DETUNE, MIX, LEVEL (50 = unity). */
 #define FROST_LIB_WHAMMY(X) FROST_SWITCH(X,"INTERVAL",6,4,frost_labels_whammy),FROST_KNOB(X,"PEDAL",100),FROST_SWITCH(X,"EXP",1,1,frost_labels_onoff),FROST_SWITCH(X,"MODE",1,0,frost_labels_whammy_mode),FROST_KNOB(X,"MIX",100),FROST_KNOB(X,"LEVEL",50)
 /* effects/grain: TIME 20..1000 ms (HQ to 480), SIZE 20..200 ms, DENSITY 1/2/3, PITCH 0.5X/1X/2X/RND OCT, REVERSE, SPRAY, FEEDBACK,
