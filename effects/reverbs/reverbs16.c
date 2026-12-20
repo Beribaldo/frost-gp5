@@ -294,7 +294,9 @@ FROST_HOT FROST_LARGE_ONLY FROST_NOFMA FROST_CORE FROST_NOINLINE FROST_COLD void
     for(i=0;i<8u;++i){m->position[i]=pos[i];R16_RV6_KEEP_LOOP();}
     for(i=0;i<22u;++i){m->z[i]=z[i];R16_RV6_KEEP_LOOP();}
 }
-R16_LAYOUT_GAP(r16_rv6_gap_block,172)   /* 220 until SPRING needed 48 of it (2026-12-12): only frost_16_rv6_sample moves */
+/* Cloud prototype: the first build grew .lcode by 32 bytes. Reclaim 32 from
+ * the unused former SHIMMER padding, keeping all pinned-address checks active. */
+R16_LAYOUT_GAP(r16_rv6_gap_block,140)
 FROST_HOT FROST_LARGE_ONLY FROST_NOFMA FROST_CORE float frost_16_rv6_sample(FrostReverbModel16 *s,float x,const float *p)
 {float y;frost_16_rv6_block(s,&x,&y,1u,p);return y;}
 #if defined(__arm__) && defined(GP5_FIRMWARE) && defined(__GNUC__)
