@@ -43,4 +43,18 @@ class FrostStoreTests(unittest.TestCase):
         self.st.preset_rename(59,'Last One');self.assertEqual(c.ge_preset_label(59),b'60 LAST ONE')
         bak=self.st.backup();self.st.preset_delete(0);self.assertEqual(c.ge_store_preset(0),0)
         self.st.restore(bak);self.assertEqual(self.st.presets(),{0:'PRESET 01',59:'Last One'});self.assertEqual(c.ge_store_preset(0),1)
+    def test_backup_is_read_only_and_keeps_legacy_amp_files(self):
+        import flash_wizard as W
+        c=self.lib;self.pedal.add(2,B.pack_record('OLD',model()),say=lambda *_:None);self.settle()
+        writes=[]
+        for name in ('erase','program','changed'):
+            real=getattr(self.pedal,name)
+            setattr(self.pedal,name,lambda *a,_n=name,_r=real:(writes.append(_n),_r(*a))[1])
+        bak,_=W.read_twice(lambda:self.pedal,S.Store,lambda *_:None)
+        with self.assertRaises(W.Stop):W.confirm(lambda _:'no',False,'Will write: app')
+        self.assertEqual(writes,[]);self.assertEqual(self.st.amps(),{})         # still a legacy amp-02 file, untouched
+        self.assertTrue(any(h['name']=='amp-02' for h in self.pedal.files()))
+        self.assertEqual(W.content_hash(self.st.backup()),W.content_hash(bak))
+        self.assertEqual(self.st.migrate(),1);self.st.amp_remove(2);self.assertEqual(self.st.amps(),{})
+        self.st.restore(bak);self.assertEqual(self.st.amps(),{2:'OLD'});self.assertEqual(c.ge_fcm_label(2),b'02 OLD')
 if __name__=='__main__':unittest.main()

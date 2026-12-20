@@ -72,10 +72,11 @@ static int globals_valid(const FrostGlobals *g)
 {return g->eq_db[0]>=-12 && g->eq_db[0]<=12 && g->eq_db[1]>=-12 && g->eq_db[1]<=12 && g->eq_db[2]>=-12 && g->eq_db[2]<=12 && g->in_gain_db>=-20 && g->in_gain_db<=20 && g->out_level<=100 && g->out_mode<=2 && g->usb_rec<=1u && g->cab_override<=1 &&
         g->brightness<=100 && g->brightness%10u==0 && g->home<HOMES && g->foot_hold<=1u && (g->last_preset<FROST_PRESETS || g->last_preset==255) && g->tuner_ref>=425u && g->tuner_ref<=450u && g->tap_note<=2u && g->tempo_light<=1u && g->tap_tempo<=1u && g->tap_target<=1u && g->footswitch_ctl<=FOOT_AB && g->direct_monitor<=1u && g->bluetooth<=1u && g->led_on<FROST_LED_ON_CHOICES && g->led_off<FROST_LED_OFF_CHOICES && g->chain_size<=2u && g->list_mode<LISTS && (g->ab_preset<FROST_PRESETS || g->ab_preset==255) && g->bass_input<=1u;}
 /* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 A/B @29 A/B pair+1 @30 instrument+1 @31 | 0... | crc32 @60 */
+static unsigned globals_instrument_kept;   /* the record holds INSTRUMENT (byte 31): an older one needs a save even when the choice is the same */
 static void globals_load(void)
 {
     char name[8];uint32_t d;FrostGlobals g;
-    globals_defaults(&globals);
+    globals_defaults(&globals);globals_instrument_kept=0;
     store_group_name(name,'g','l','b',0);
     if(!(d=globals_record()))return;
     if(FROST_FILE_AT(d)[0]!=0x46 || FROST_FILE_AT(d)[1]!=0x47 || FROST_FILE_AT(d)[2]!=1u ||
@@ -101,7 +102,7 @@ static void globals_load(void)
     g.ab_preset=FROST_FILE_AT(d)[30]?FROST_FILE_AT(d)[30]-1u:255u;                /* older record = none yet */
     g.bass_input=FROST_FILE_AT(d)[31]?FROST_FILE_AT(d)[31]-1u:0u;                 /* older record = GTR */
     if(g.home==HOME_PRESET || g.home==HOME_SETLIST){g.list_mode=g.home==HOME_SETLIST?LIST_SETLIST:LIST_PRESETS;g.home=HOME_CHAIN;}   /* older homes: the chain with that LIST */
-    if(globals_valid(&g))globals=g;
+    if(globals_valid(&g)){globals=g;globals_instrument_kept=FROST_FILE_AT(d)[31]!=0u;}
 }
 /* 1 = written (or nothing to do). */
 static int globals_save(uint32_t now)
@@ -127,7 +128,8 @@ static int globals_save(uint32_t now)
     store_buf[31]=(uint8_t)(globals.bass_input+1u);
     frost_wire_put32(store_buf+60,store_crc_ram(store_buf,60));
     store_group_name(name,'g','l','b',0);
-    return store_write_group(FROST_GLB_FIRM,name,bytes);
+    if(!store_write_group(FROST_GLB_FIRM,name,bytes))return 0;
+    globals_instrument_kept=1;return 1;
 }
 /* 0 % keeps a faint backlight (1 %) so the screen can still be read in the dark. */
 static void globals_apply_backlight(void){gp5_backlight_duty(globals.brightness?globals.brightness:1u);}
@@ -159,7 +161,7 @@ static void globals_factory_erase(void)
     unsigned s;
     for(s=0;s<FROST_FILES_SECTORS;++s)if(!store_sector_blank(s))(void)frost_flash_erase(FROST_FILES_BASE+s*FROST_FILES_SECTOR);
     gp5_uart0_rx_err_clear();gp5_uart0_rx_int_clear();++files_epoch;
-    globals_defaults(&globals);
+    globals_defaults(&globals);globals_instrument_kept=0;
 }
 
 /* ---- DSP sync (reconcile, like fcm_client.h) ---- */

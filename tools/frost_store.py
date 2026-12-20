@@ -92,21 +92,24 @@ class Store:
         G=self.group(kind);g=i//G['slots'];o=(i%G['slots'])*G['size']
         d=bytearray(self.read_group(kind,g) or bytes(G['slots']*G['size']))
         d[o:o+G['size']]=rec if rec else bytes(G['size']);self.write_group(kind,g,bytes(d),say)
-    def migrate(self,say=lambda *_:None):
-        files=self.p.files();legacy=[h for h in files if h['firm']==F.FIRM and len(h['name'])==6 and h['name'][:4]=='amp-' and h['name'][4:].isdigit()]
-        if not legacy:return 0
-        best={}
+    def _legacy_amps(self,files):
+        """Legacy amp-NN files folded into their packed amp-G groups, in memory only: (groups, legacy, count)."""
+        legacy=[h for h in files if h['firm']==F.FIRM and len(h['name'])==6 and h['name'][:4]=='amp-' and h['name'][4:].isdigit()]
+        best={};groups={}
         for h in legacy:
             if h['name'] not in best or h['seq']>best[h['name']]['seq']:best[h['name']]=h
-        groups={}
         for h in best.values():
             i=int(h['name'][4:]);g=i//10;rec=self.p.read(F.BASE+h['sector']*F.SECTOR+F.HEADER,400)
             if h['length']!=400 or not _ok(rec,400):continue
             if g not in groups:groups[g]=bytearray(self.read_group('amp',g,files) or bytes(4000))
             if not _ok(bytes(groups[g][(i%10)*400:(i%10+1)*400]),400):groups[g][(i%10)*400:(i%10+1)*400]=rec
+        return groups,legacy,len(best)
+    def migrate(self,say=lambda *_:None):
+        files=self.p.files();groups,legacy,n=self._legacy_amps(files)
+        if not legacy:return 0
         for g,d in groups.items():say('moving AMP models into amp-%d'%g);self.write_group('amp',g,bytes(d))
         for h in legacy:self.p.erase(F.BASE+h['sector']*F.SECTOR)
-        self.p.changed();return len(best)
+        self.p.changed();return n
     def amps(self):
         files=self.p.files();out={}
         for g in range(GROUPS['amp']['files']):
@@ -136,10 +139,10 @@ class Store:
         self.put_slot('pst',i,convert_preset(rename_preset(r,name),self.slots,10 if self.layout['storage']>=4 else 8))
     def preset_delete(self,i):self.put_slot('pst',i,None)
     def backup(self):
-        self.migrate();files=self.p.files();out=[]
+        files=self.p.files();out=[];amps,_,_=self._legacy_amps(files)   # read-only: legacy AMP files are folded in memory, never moved
         for kind in GROUPS:
             for g in range(self.group(kind)['files']):
-                d=self.read_group(kind,g,files)
+                d=bytes(amps[g]) if kind=='amp' and g in amps else self.read_group(kind,g,files)
                 if d is not None:out.append(dict(kind=kind,g=g,data=base64.b64encode(d).decode()))
         return json.dumps(dict(format='frost-backup',version=1,storage=self.layout['storage'],created=datetime.datetime.now(datetime.timezone.utc).isoformat(),files=out),indent=1)
     def restore(self,text,say=lambda *_:None):

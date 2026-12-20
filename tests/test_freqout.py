@@ -95,6 +95,19 @@ class FreqoutTests(unittest.TestCase):
         print('first 100-250 ms: ONSET 0 %.4f, ONSET 100 %.4f'%(fast,slow))
         self.assertGreater(fast,5*slow)
         self.assertGreater(wet_rms(100.,2.5,3.),.5*wet_rms(0.,2.5,3.))   # both bloom fully
+    def test_dry_on_transients_stay_in_headroom(self):
+        """DRY on: an in-range transient during the swell (the envelope still lags it) must not push the sum past 0.98."""
+        base=guitar(110.,2.,a=.3,tau=4.);worst=0.
+        for typ in (0,2,6):
+            for at in (.15,.3,.6,1.2):
+                for shape in ('spike','burst'):
+                    x=list(base);i0=int(at*FS)
+                    if shape=='spike':x[i0]=.95;x[i0+40]=-.95
+                    else:
+                        for k in range(88):x[i0+k]=.95*math.sin(2*math.pi*1000.*k/FS)
+                    y=self.run_(x,[100.,0.,float(typ),0.],64);m=max(map(abs,y));worst=max(worst,m)
+                    self.assertLessEqual(m,.98+1e-6,(typ,at,shape))
+        print('DRY on, 0.95 transients: peak %.4f'%worst)
     def test_bounded(self):
         for typ in range(7):
             x=guitar(82.4,2.,a=.9);y=self.run_(x,[100.,0.,float(typ),1.],64)
