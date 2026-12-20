@@ -1578,7 +1578,14 @@ export default {
     "Slides from one note to the next.": "Desliza de uma nota para a próxima.",
     "0 is the dry guitar, 100 the synth alone.": "Em 0 é a guitarra seca; em 100, só o sintetizador.",
     "The output; 50 is unity.": "A saída; 50 é o nível original.",
-    "Play single notes on the neck pickup; chords confuse the tracking.": "Toque notas soltas no captador do braço; acordes confundem o rastreamento."
+    "Play single notes on the neck pickup; chords confuse the tracking.": "Toque notas soltas no captador do braço; acordes confundem o rastreamento.",
+    "A pitch shifter on a pedal: from the heel (no shift) to the toe it bends the guitar up to the interval you choose, from two octaves up to a dive.": "Um transpositor de tom num pedal: do calcanhar (sem mudança) à ponta ele leva a guitarra até o intervalo escolhido, de duas oitavas acima até um mergulho.",
+    "The shift with the pedal at the toe.": "A mudança com o pedal na ponta.",
+    "The pedal position when no expression pedal is used: 0 is no shift, 100 the full interval.": "A posição do pedal quando não há pedal de expressão: 0 é sem mudança, 100 o intervalo completo.",
+    "ON lets an expression pedal move it, as with WAH.": "ON deixa um pedal de expressão movê-lo, como no WAH.",
+    "DETUNE raises the guitar by a few cents instead, for a thick doubled sound with MIX at 50.": "DETUNE sobe a guitarra só alguns cents, para um som dobrado e encorpado com MIX em 50.",
+    "0 is the dry guitar, 100 the shifted sound alone.": "Em 0 é a guitarra seca; em 100, só o som transposto.",
+    "Put an expression pedal on it and pick OCT UP for the classic screaming bends.": "Ligue um pedal de expressão e escolha OCT UP para os clássicos bends gritados."
   },
 
   patterns: {

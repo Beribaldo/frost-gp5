@@ -71,6 +71,7 @@
 #include "../effects/formant/formant.h"
 #include "../effects/steps/steps.h"
 #include "../effects/synth/synth.h"
+#include "../effects/whammy/whammy.h"
 #include "../effects/antdly/antdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
@@ -177,6 +178,7 @@ typedef union {
     FrostAntDelay antdly;     /* effects/antdly (ring first: the delay ring, its tail only) */
     FrostSteps steps;         /* effects/steps */
     FrostSynth synth;         /* effects/synth */
+    FrostWhammy whammy;       /* effects/whammy (ring first: the modulation ring) */
 
 } FrostEffectState;
 #if defined(__arm__)

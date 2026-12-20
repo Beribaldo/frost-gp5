@@ -58,6 +58,7 @@ export const INFO = {
   109: ['A short slapback echo, the quick repeat of a 1950s tape machine; it shares the delay memory with SHIMMER and the reverbs that leave room, so it can follow them.', []],
   110: ['A resonant filter that jumps through a pattern of steps in time with tap tempo, for rhythmic synth-style sweeps.', ['Moog MuRF']],
   111: ['A guitar synth: the note you play drives a square, saw or pulse oscillator through a resonant filter that opens with your picking.', ['Electro-Harmonix Micro Synthesizer', 'Boss SY-1']],
+  112: ['A pitch shifter on a pedal: from the heel (no shift) to the toe it bends the guitar up to the interval you choose, from two octaves up to a dive.', ['DigiTech Whammy']],
   // REVERB
   19: ['A versatile reverb with four modes: ROOM, HALL, PLATE and a modulated MOD.', ['Boss RV-6']],
   20: ['A drippy surf spring reverb from a tube reverb tank; DWELL drives the tank.', ['Fender 6G15 reverb unit']],

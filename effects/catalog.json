@@ -752,6 +752,13 @@
       "folder": "effects/synth",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "whammy",
+      "type_id": 112,
+      "folder": "effects/whammy",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

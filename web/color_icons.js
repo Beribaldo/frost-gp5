@@ -121,5 +121,6 @@ export const ICONS = {
   FORMANT: `<path d="M8 24 Q24 6 40 24 Q24 42 8 24 Z" fill="none"/><path d="M14 24 Q24 16 34 24 Q24 30 14 24" fill="none"/><path d="M6 40 Q12 34 18 40 Q24 32 30 40 Q36 36 42 40" fill="none"/>`,
   ANTDLY: `<ellipse cx="12" cy="26" rx="5" ry="4" fill="none"/><circle cx="21" cy="24" r="3" fill="none"/><ellipse cx="31" cy="24" rx="6" ry="5" fill="none"/><path d="M19 21 L16 12 M23 21 L26 12 M10 30 L6 38 M14 30 L16 38 M21 27 L21 37 M29 29 L27 38 M33 29 L37 38" fill="none"/><path d="M40 16 L44 16 M40 24 L44 24 M40 32 L44 32" fill="none" stroke-dasharray="2 2"/>`,
   STEPS: `<path d="M6 34 L12 34 L12 22 L18 22 L18 28 L24 28 L24 12 L30 12 L30 24 L36 24 L36 16 L42 16" fill="none"/><path d="M6 42 Q30 42 34 38 Q38 34 42 42" fill="none" stroke-dasharray="2 2"/>`,
-  SYNTH: `<path d="M6 34 L14 14 L14 34 L22 14 L22 34 L30 14 L30 34" fill="none"/><path d="M30 24 Q36 18 42 24" fill="none"/><path d="M6 40 L42 40" fill="none" stroke-dasharray="2 2"/>`
+  SYNTH: `<path d="M6 34 L14 14 L14 34 L22 14 L22 34 L30 14 L30 34" fill="none"/><path d="M30 24 Q36 18 42 24" fill="none"/><path d="M6 40 L42 40" fill="none" stroke-dasharray="2 2"/>`,
+  WHAMMY: `<path d="M8 38 L20 38 L40 14" fill="none"/><circle cx="20" cy="38" r="3" fill="none"/><path d="M30 34 Q36 26 30 18" fill="none" stroke-dasharray="2 2"/><path d="M36 36 Q44 26 36 14" fill="none" stroke-dasharray="2 2"/>`
 };

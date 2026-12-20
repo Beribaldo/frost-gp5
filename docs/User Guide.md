@@ -776,6 +776,24 @@ how hard you pick sets its volume and how far the filter opens.
   and heavy distortion confuse the tracking. It needs no delay or modulation
   memory.
 
+### Pedal pitch
+
+**WHAMMY** (PITCH, PEDAL PITCH) bends the pitch with a pedal. With the pedal
+at the heel the guitar is untouched; at the toe it is shifted by **INTERVAL**:
+an octave or a fifth down, a fourth, a fifth, an octave or two octaves up, or
+**DIVE** (two octaves down, for dive bombs).
+
+- With **EXP** ON, an expression pedal on MIDI CC 102 moves it, the same pedal
+  as WAH (see [MIDI commands](MIDI%20Command.md#expression-pedal-and-wah)).
+  Until a pedal moves, and with EXP OFF, the **PEDAL** knob sets the position:
+  PEDAL 100 is a fixed shift.
+- **MODE** DETUNE ignores INTERVAL and raises the guitar by up to 25 cents
+  (PEDAL); with **MIX** around 50 it thickens the sound like a doubler.
+- **MIX** 100 is only the shifted sound; **LEVEL** 50 is unity.
+- Single notes track best; two octaves up and DIVE are grainier than the
+  other intervals. It uses one of the three modulation memories, like DROP and
+  OCTAVE.
+
 ### Bass effects
 
 **BASSAMP** (AMP / CAPTURE) is a bass DI preamp: **BLEND** mixes the clean

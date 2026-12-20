@@ -329,7 +329,12 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * oscillator with PolyBLEP about 20, envelope 6, coefficient refresh 7 (50 every 8 samples), 2x filter 12, output
       * 5, plus loads and stores: about 120 a sample. FORMANT's way: 120 x 64 x 4 = 30,720, rounded up with margin.
       * Measure with tools/block_arm_bench.py and on the pedal (tools/record_slot_load.py) before trusting it. */
-     32000
+     32000,
+     /* 112 WHAMMY: NOT measured. One splicer like DROP (53,700 measured on the pedal), with Hermite reads and
+      * DROP's search; raising adds OCTAVE's anti-alias filter and a search every 1 or 2 samples instead of 4 or 8.
+      * DROP's cost plus about 10 %, rounded up. Measure on the pedal (tools/record_slot_load.py) at OCT UP and
+      * 2OCT UP, the costly settings. */
+     60000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500
