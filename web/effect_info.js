@@ -57,7 +57,7 @@ export const INFO = {
   96: ['An echo whose repeats come back pitch-shifted (up to an octave up or down, or reversed), through a filter in the repeats.', ['Airwindows PitchDelay']],
   109: ['A short slapback echo, the quick repeat of a 1950s tape machine; it shares the delay memory with SHIMMER and the reverbs that leave room, so it can follow them.', []],
   // REVERB
-  19: ['A versatile reverb with four modes: ROOM, HALL, PLATE and a modulated MOD.', ['Boss RV-6']],
+  19: ['A versatile reverb with ROOM, HALL, PLATE, MOD and experimental CLOUD: a long, dark, diffused, modulated wash without octave shifting.', ['Boss RV-6']],
   20: ['A drippy surf spring reverb from a tube reverb tank; DWELL drives the tank.', ['Fender 6G15 reverb unit']],
   68: ['A reverb whose tail climbs an octave each time round and blooms into a high, glassy pad; CLOUD gives a soft, drifting wash instead.', ['Strymon BigSky (Shimmer / Cloud)', 'Valhalla Shimmer']],
   70: ['Freezes a moment of your guitar and holds it as a smooth, endless pad while you keep playing over it.', ['Electro-Harmonix Freeze']],

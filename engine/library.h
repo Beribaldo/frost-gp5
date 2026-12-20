@@ -32,7 +32,7 @@ static const char *const frost_labels_formant[]={"MORPH","ENGAGE","TOUCH"};
 static const char *const frost_labels_slicer[]={"HALF","QUARTER","EIGHTH","16THS","GALLOP","REV GAL","OFFBEAT","TRESILLO","CLAVE","SYNCO","TRANCE","STUTTER"};
 static const char *const frost_labels_clearcoat[]={"96 ROOM","107 CLUB","135 CLUB","143 CLUB","166 CLUB","189 CLUB","225 CLUB","252 CLUB","255 CLUB","323 CLUB","427 THTR","470 THTR","606 THTR","643 THTR","809 HALL","984 HALL","1541 HALL"};   /* ClearCoat's seat counts */
 static const char *const frost_labels_dd3_foot[]={"BYPASS","HOLD"};
-static const char *const frost_labels_rv6[]={"ROOM","HALL","PLATE","MOD"};
+static const char *const frost_labels_rv6[]={"ROOM","HALL","PLATE","MOD","CLOUD"};
 static const char *const frost_labels_p90[]={"SCRIPT","BLOCK"};
 static const char *const frost_labels_vibe[]={"CHORUS","VIBRATO"};
 static const char *const frost_labels_vb2[]={"LATCH","UNLATCH"};
@@ -64,7 +64,7 @@ static const char *const frost_labels_instr[]={"GTR","BASS"};
 #define FROST_LIB_DD3(X) FROST_KNOB(X,"E.LEVEL",50),FROST_KNOB(X,"F.BACK",30),X("TIME","MS",13,800,5,320,1,0u,0), \
     FROST_SWITCH(X,"HOLD",1,0,frost_labels_onoff),FROST_SWITCH(X,"FOOT",1,0,frost_labels_dd3_foot),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
 #define FROST_LIB_DM2(X) X("RATE","MS",20,300,5,150,1,0u,0),FROST_KNOB(X,"ECHO",50),FROST_KNOB(X,"INTENS",40),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
-#define FROST_LIB_RV6(X) FROST_KNOB(X,"MIX",25),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"TIME",30),FROST_SWITCH(X,"MODE",3,1,frost_labels_rv6),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
+#define FROST_LIB_RV6(X) FROST_KNOB(X,"MIX",25),FROST_KNOB(X,"TONE",50),FROST_KNOB(X,"TIME",30),FROST_SWITCH(X,"MODE",4,1,frost_labels_rv6),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
 #define FROST_LIB_SPRING(X) FROST_KNOB(X,"DWELL",40),FROST_KNOB(X,"MIX",20),FROST_KNOB(X,"TONE",60),FROST_SWITCH(X,"TAIL",1,0,frost_labels_onoff)
 #define FROST_LIB_PHASE90(X) FROST_RATE(X,"SPEED",10,1000,50),FROST_SWITCH(X,"VOICE",1,0,frost_labels_p90),FROST_INSTR(X)
 #define FROST_LIB_CE2(X) FROST_RATE(X,"RATE",10,800,80),FROST_KNOB(X,"DEPTH",50),FROST_KNOB(X,"MIX",50)
@@ -260,7 +260,7 @@ enum { FROST_CATEGORY_OVERDRIVE, FROST_CATEGORY_DISTORTION, FROST_CATEGORY_DELAY
     M(FROST_DISTPLUS,"PLUS","PLUS DISTORTION",FROST_LIB_DISTPLUS,FROST_CATEGORY_DISTORTION) \
     M(FROST_DD3,"DIGI","DIGITAL DELAY",FROST_LIB_DD3,FROST_CATEGORY_DELAY) \
     M(FROST_DM2,"BBD","BUCKET BRIGADE DELAY",FROST_LIB_DM2,FROST_CATEGORY_DELAY) \
-    M(FROST_RV6,"SPACE","SPACE REVERB 4 MODES",FROST_LIB_RV6,FROST_CATEGORY_REVERB) \
+    M(FROST_RV6,"SPACE","SPACE REVERB 5 MODES",FROST_LIB_RV6,FROST_CATEGORY_REVERB) \
     M(FROST_SPRING,"SPRING","TUBE SPRING REVERB",FROST_LIB_SPRING,FROST_CATEGORY_REVERB) \
     M(FROST_PHASE90,"PHASE","SCRIPT PHASER",FROST_LIB_PHASE90,FROST_CATEGORY_MODULATION) \
     M(FROST_CE2,"WARM","WARM BBD CHORUS",FROST_LIB_CE2,FROST_CATEGORY_MODULATION) \

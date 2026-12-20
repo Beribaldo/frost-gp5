@@ -425,6 +425,9 @@ static uint32_t frost_load_dualecho_ram[2] FROST_RAM_TAIL;
  * code flash shifted the boot layout. */
 FROST_LARGE_ONLY static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
 {
+    /* Experimental CLOUD: conservative provisional budget, NOT measured. Keep the
+     * four qualified mode tables and RAM cache layout unchanged. */
+    if(type==FROST_RV6 && mode==4u)return FROST_LOAD_HUNDREDS(90000u);
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
     return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:type==FROST_DUALECHO && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type];
 #else

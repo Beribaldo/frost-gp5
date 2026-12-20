@@ -21,7 +21,9 @@ const Rv6Mode16 rv6_modes16[FROST_RV6_MODES]={
     {{293,401,499,587},{113,157,0,0},0.3f,2.737f,0.6f,0.8f,0.0f},
     {{1009,1151,1291,1373},{149,211,0,0},1.0f,3.0f,0.6f,1.0f,0.0f},
     {{659,773,887,1013},{89,127,163,211},0.7f,2.837f,0.7f,1.5f,0.0f},
-    {{1009,1151,1291,1373},{149,211,0,0},1.0f,3.0f,0.6f,1.0f,6.0f}};
+    {{1009,1151,1291,1373},{149,211,0,0},1.0f,3.0f,0.6f,1.0f,6.0f},
+    /* CLOUD: dense excitation, darker tail, slow wider modulation, 2..20 s RT60. */
+    {{911,997,1069,1171},{173,211,257,313},2.0f,3.3219281f,0.70f,0.65f,12.0f}};
 /* Nine slots (2026-12-01): ROOM, HALL, PLATE and MOD run the wet network at 22,050 Hz
  * (frost_16_rv6_block -> r16_rv6_half): the input is low-passed (0.25/0.5/0.25) and
  * halved, every line is about half as long (primes near fdn/2, ap/2: same delay in
@@ -36,7 +38,8 @@ const Rv6Half16 rv6_half16[FROST_RV6_MODES]={
     {{149,199,251,293},{59,79,0,0},1.0f,1.0f},
     {{503,577,647,683},{73,107,0,0},1.0f,1.0f},
     {{331,389,443,509},{43,61,83,107},FROST_RV6_PLATE_HALF_TONE,1.04f},   /* rt: half rate decays lows ~8% faster, mids right; 1.04 splits it */
-    {{503,577,647,683},{73,107,0,0},1.0f,1.0f}};
+    {{503,577,647,683},{73,107,0,0},1.0f,1.0f},
+    {{457,499,541,587},{83,107,131,157},1.0f,1.0f}};
 unsigned frost_16_rv6_mode_samples(unsigned mode)
 {
     unsigned i,n=0;if(mode>=FROST_RV6_MODES)return 0;

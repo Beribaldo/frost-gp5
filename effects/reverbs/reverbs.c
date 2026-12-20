@@ -23,7 +23,9 @@ static const Rv6Mode rv6_modes[FROST_RV6_MODES]={
     {{293,401,499,587},{113,157,0,0},0.3f,2.737f,0.6f,0.8f,0.0f},
     {{1009,1151,1291,1373},{149,211,0,0},1.0f,3.0f,0.6f,1.0f,0.0f},
     {{659,773,887,1013},{89,127,163,211},0.7f,2.837f,0.7f,1.5f,0.0f},
-    {{1009,1151,1291,1373},{149,211,0,0},1.0f,3.0f,0.6f,1.0f,6.0f}};
+    {{1009,1151,1291,1373},{149,211,0,0},1.0f,3.0f,0.6f,1.0f,6.0f},
+    /* CLOUD: dense excitation, darker tail, slow wider modulation, 2..20 s RT60. */
+    {{911,997,1069,1171},{173,211,257,313},2.0f,3.3219281f,0.70f,0.65f,12.0f}};
 unsigned frost_rv6_mode_samples(unsigned mode)
 {
     unsigned i,n=0;if(mode>=FROST_RV6_MODES)return 0;

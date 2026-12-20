@@ -41,11 +41,21 @@ class Reverb16Tests(unittest.TestCase):
     def test_integer_rail_test_matches_original_float_clamp(self):
         self.assertEqual(self.lib.rv16_limit_random(2000000),0)
     def test_all_rv6_modes_block_match_reference_and_wraps(self):
-        for mode in range(4):
+        for mode in range(5):
             with self.subTest(mode=mode):self.assertEqual(self.lib.rv16_block_sample(1,mode,20000),-1)
     def test_poisoned_reset_is_silent_for_every_network(self):
         for kind,mode,p in [(0,0,(.95,.5,1)),(0,1,(.95,.5,1)),*[(1,m,(100,50,100)) for m in range(4)],(2,0,(100,100,50))]:
             with self.subTest(kind=kind,mode=mode):self.assertEqual(self.render(1,kind,mode,[0.]*14000,p),[0.]*14000)
+    def test_cloud_lite_reset_bounds_and_long_tail(self):
+        self.assertEqual(self.render(1,1,4,[0.]*14000,(100,50,100)),[0.]*14000)
+        x=[.5]+[0.]*(44100*5)
+        short=self.render(1,1,4,x,(100,50,0))
+        long=self.render(1,1,4,x,(100,50,100))
+        mod=self.render(1,1,3,x,(100,50,100))
+        self.assertTrue(all(math.isfinite(v) and abs(v)<=8 for v in long))
+        self.assertGreater(sum(v*v for v in long[88200:176400]),sum(v*v for v in short[88200:176400]))
+        self.assertNotEqual(long,mod)
+        self.assertTrue(any(abs(v)>1e-8 for v in long[44100:88200]))
     def test_error_and_tail_energy_against_float_network(self):
         # Full-rate float implementation independently checks storage error.
         x=[.35*math.exp(-i/18000)*sum(math.sin(i*.0157*j)/j for j in range(1,6)) if i<44100 else 0. for i in range(132300)]

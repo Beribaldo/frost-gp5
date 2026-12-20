@@ -314,6 +314,13 @@ class LibraryTests(unittest.TestCase):
         for mode in range(4):
             y=self.render(RV6,loud,{3:float(mode),2:100.,0:100.,1:100.})
             self.assertTrue(all(math.isfinite(v) and abs(v)<=8 for v in y),mode)
+    def test_cloud_lite_and_dual_echo_use_separate_workspaces(self):
+        self.chain([80,RV6],params={1:{3:4.,2:85.,0:50.}})
+        self.assertNotEqual(self.c.lib_workspace_ptr(0,0),self.c.lib_workspace_ptr(0,1))
+        self.run_([0.]*2048)
+        y=self.run_([.5]+[0.]*(44100*2))
+        self.assertTrue(all(math.isfinite(v) and abs(v)<=8 for v in y))
+        self.assertTrue(any(abs(v)>1e-7 for v in y[44100:]))
     def test_reverb_reset_and_mode_change_restart_tail(self):
         self.chain([RV6],params={0:{2:90.,0:100.}});self.run_([0.]*2048);self.run_([.5]+[0.]*4000)
         self.c.lib_reset(0);self.assertEqual(max(map(abs,self.run_([0.]*8192))),0.)
