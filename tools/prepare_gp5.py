@@ -210,7 +210,9 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         if ltext.count(needle)!=1:raise ValueError('Pinned DSP linker .large anchor mismatch')
         # .ovl_gap.<id>: flash-only padding after a module's end (not part of it, not copied into the pool).
         ovl=''.join('  .ovl_%s : ALIGN(8) { __ovl_%s_start = .; KEEP(*(.ovl.%s)) . = ALIGN(4); __ovl_%s_end = .; KEEP(*(.ovl_gap.%s)) } > XFLASH\n'%(i,i,i,i,i) for i in OVERLAYS)
-        link.write_text(ltext.replace(needle,ovl+'  .frost_global_eq : ALIGN(4) { *(.frost_global_eq) *(.frost_xcode) *(.frost_xdata) KEEP(*(.frost_legacy_reverb_code)) *(.frost_xcode_tail) *(.frost_xcode_tail.*) *(.frost_xrodata) } > XFLASH\n'+needle))
+        xcode=('  .frost_global_eq : ALIGN(4) { *(.frost_global_eq) *(.frost_xcode) *(.frost_xdata) KEEP(*(.frost_legacy_reverb_code)) *(.frost_xcode_tail) *(.frost_xcode_tail.*) *(.frost_xrodata) } > XFLASH\n'
+               '  .frost_cab_setup : ALIGN(4) { *(.frost_xcode_after_rodata) } > XFLASH\n')
+        link.write_text(ltext.replace(needle,ovl+xcode+needle))
         # New zeroed DSP state goes after every existing .large object (FROST_RAM_TAIL):
         # no existing LARGE or VARS address moves.
         ltext=link.read_text();n6='*(.large*) . = ALIGN(4); __large_end = .;'
@@ -239,7 +241,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         link.write_text(link.read_text()+checks)
         builder=destination/'platform/dsp/build.py';btext=builder.read_text();n5='"--only-section=.lcode", str(elf), str(xbin)'
         if btext.count(n5)!=1:raise ValueError('Pinned dsp-data objcopy mismatch')
-        builder.write_text(btext.replace(n5,'"--only-section=.lcode", "--only-section=.ovl_*", "--only-section=.frost_global_eq", str(elf), str(xbin)'))
+        builder.write_text(btext.replace(n5,'"--only-section=.lcode", "--only-section=.ovl_*", "--only-section=.frost_global_eq", "--only-section=.frost_cab_setup", str(elf), str(xbin)'))
     (destination/'platform/dsp/audio.h').write_text(audio)
     (destination/'platform/nds32/dsp_link.c').write_text(dsp_link)
     builder=destination/'platform/dsp/build.py';text=builder.read_text();needle='        binf = d / "hello.bin"'

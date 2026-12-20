@@ -6,26 +6,61 @@
  * the boot-adjacent static-function layout intact. */
 #include "firmware/protocol/ir_wire.h"
 static struct { uint32_t state,slot,crc,next,restore,running;float sum,scale; } frost_ir_rx;
+#define FROST_IR_FILE_CHUNK 64u
+/* Custom expansion uses offsets below FROST_IR_MAX. The private built-in
+ * cursor shares the expansion state, which suppresses IR-link asset reads. */
+FROST_XCODE_AFTER_RODATA FROST_COLD FROST_NOINLINE void frost_ir_file_start_builtin(void)
+{
+    if(frost_ir_rx.state!=FROST_IR_EXPANDING || frost_ir_rx.next<FROST_IR_MAX)
+        frost_ir_rx.next=FROST_IR_MAX;
+    frost_ir_rx.state=FROST_IR_EXPANDING;
+}
 void frost_ir_file_init(void)
 {frost_ir_rx.state=FROST_IR_IDLE;frost_ir_rx.slot=FROST_SLOT_COUNT;frost_ir_rx.crc=frost_ir_rx.next=frost_ir_rx.restore=0;}
-FROST_COLD void frost_ir_file_builtin(unsigned slot)
+FROST_COLD FROST_NOINLINE void frost_ir_file_builtin(FrostIR *ir,unsigned first,unsigned taps)
 {
-    unsigned i,taps=FROST_TEST_IR_STORED;FrostIR *ir=frost_chain.slots[slot].state.ir;
-    const FrostIRFFT *f=frost_ir_fft_of(ir);
-#ifndef FROST_IR_LINK
-    if(!(f && f->parts) && taps>128u)taps=128u;
-#else
-    (void)f;
-#endif
-    for(i=0;i<512;++i){
+    unsigned i;
+    for(i=0;i<FROST_IR_FILE_CHUNK;++i){
+        unsigned at=first+i;
 #ifdef FROST_TEST_IR_Q15
-        ir->coefficients[i]=i<taps?(float)frost_test_ir_q15[i]*frost_test_ir_q15_scale:0.0f;
+        ir->coefficients[at]=at<taps?(float)frost_test_ir_q15[at]*frost_test_ir_q15_scale:0.0f;
 #else
-        ir->coefficients[i]=i<taps?frost_test_ir[i]:0.0f;
+        ir->coefficients[at]=at<taps?frost_test_ir[at]:0.0f;
 #endif
     }
-    for(i=0;i<FROST_IR_HISTORY;++i)ir->history[i]=0.0f;
-    ir->taps=taps;ir->position=0;++frost_ir_generation;frost_ir_rx.state=FROST_IR_PREPARING;frost_ir_rx.next=0;
+    if(first<FROST_IR_HISTORY){
+#if defined(__arm__) && defined(GP5_FIRMWARE) && (FROST_IR_HISTORY % FROST_IR_FILE_CHUNK == 0u)
+        /* Preserve the paired aligned stores from the full history clear. */
+        float *history=ir->history+first;
+        unsigned count=FROST_IR_FILE_CHUNK/2u,zero=0;
+        __asm__ volatile("1: stmia %0!, {%2}\n\t"
+                         "stmia %0!, {%2}\n\t"
+                         "subs %1, #1\n\t"
+                         "bne 1b"
+                         : "+&l"(history),"+&l"(count) : "l"(zero) : "cc","memory");
+#else
+        for(i=first;i<first+FROST_IR_FILE_CHUNK && i<FROST_IR_HISTORY;++i)ir->history[i]=0.0f;
+#endif
+    }
+#if defined(__arm__) && defined(GP5_FIRMWARE) && defined(FROST_COMPACT_IR_HISTORY) && defined(FROST_TEST_IR_Q15)
+    /* Keep the standard build's resident CAB routine at its 108-byte footprint. */
+    __asm__ volatile("b 2f\n\t.rept 5\n\tnop\n\t.endr\n2:");
+#endif
+}
+FROST_XCODE_AFTER_RODATA FROST_COLD FROST_NOINLINE void frost_ir_file_builtin_step(FrostIR *ir)
+{
+    unsigned first=frost_ir_rx.next-FROST_IR_MAX,end=first+FROST_IR_FILE_CHUNK;
+    unsigned taps=FROST_TEST_IR_STORED;
+#ifndef FROST_IR_LINK
+    const FrostIRFFT *f=frost_ir_fft_of(ir);
+    if(!(f && f->parts) && taps>128u)taps=128u;
+#endif
+    frost_ir_file_builtin(ir,first,taps);
+    frost_ir_rx.next=end+FROST_IR_MAX;
+    if(end==FROST_IR_MAX){
+        ir->taps=taps;ir->position=0;++frost_ir_generation;
+        frost_ir_rx.state=FROST_IR_PREPARING;frost_ir_rx.next=0;
+    }
 }
 /* Rare (IR uploads): runs from dsp-data flash, keeping DSP main flash free for the library tables. */
 FROST_XCODE FROST_COLD void frost_ir_file_command(const uint8_t *p,unsigned n,uint8_t *reply)
@@ -53,8 +88,9 @@ FROST_XCODE FROST_COLD void frost_ir_file_command(const uint8_t *p,unsigned n,ui
             if(frost_ir_rx.slot!=slot || frost_ir_rx.crc!=crc)status=FROST_SLOT_BAD_SESSION;
             else if(!frost_ir_bypass){(void)frost_chain_request_ir_bypass(&frost_chain,1);status=FROST_SLOT_ACCEPTED;}
             else if(op==FROST_IR_CLEAR){
-                frost_ir_file_builtin(slot);status=FROST_SLOT_APPLIED;
-            }else {frost_ir_rx.state=FROST_IR_RECEIVING;status=FROST_SLOT_APPLIED;}
+                frost_ir_file_start_builtin();status=FROST_SLOT_APPLIED;
+            }else if(frost_ir_rx.next>=FROST_IR_MAX)status=FROST_SLOT_BAD_SESSION;
+            else {frost_ir_rx.state=FROST_IR_RECEIVING;status=FROST_SLOT_APPLIED;}
         }else if(slot!=frost_ir_rx.slot || crc!=frost_ir_rx.crc)status=FROST_SLOT_BAD_SESSION;
         else if(op==FROST_IR_COMMIT && frost_ir_rx.state==FROST_IR_IDLE)status=FROST_SLOT_REPLAYED;
         else if(op==FROST_IR_COMMIT && frost_ir_rx.state==FROST_IR_RESTORING){frost_ir_rx.state=FROST_IR_IDLE;status=FROST_SLOT_APPLIED;}
@@ -77,18 +113,20 @@ FROST_XCODE FROST_COLD void frost_ir_file_command(const uint8_t *p,unsigned n,ui
                 union {uint32_t u;float f;} scale;scale.u=frost_wire_get32(data+16);
                 if(frost_ir_rx.next!=261)status=FROST_SLOT_INCOMPLETE;
                 else if((frost_ir_rx.running^0xffffffffu)!=crc || !(scale.f>0.0f && scale.f<=8.0f/32767.0f)){
-                    frost_ir_file_builtin(slot);status=FROST_SLOT_BAD_CHECKSUM;
+                    frost_ir_file_start_builtin();status=FROST_SLOT_BAD_CHECKSUM;
                 }else {frost_ir_rx.scale=scale.f;frost_ir_rx.sum=0.0f;frost_ir_rx.next=0;frost_ir_rx.state=FROST_IR_VALIDATING;status=FROST_SLOT_APPLIED;}
             }else if(frost_ir_rx.state==FROST_IR_VALIDATING){
-                unsigned end=frost_ir_rx.next+64;
+                unsigned end=frost_ir_rx.next+FROST_IR_FILE_CHUNK;
                 for(i=frost_ir_rx.next;i<end;++i){int v=(int)(int16_t)(data[20+2*i]|data[21+2*i]<<8);frost_ir_rx.sum+=(float)(v<0?-v:v)*frost_ir_rx.scale;}
                 frost_ir_rx.next=end;status=FROST_SLOT_APPLIED;
                 if(end==512){
-                    if(!(frost_ir_rx.sum>0.0f && frost_ir_rx.sum<=8.0001f)){frost_ir_file_builtin(slot);status=FROST_SLOT_BAD_VALUE;}
+                    if(!(frost_ir_rx.sum>0.0f && frost_ir_rx.sum<=8.0001f)){frost_ir_file_start_builtin();status=FROST_SLOT_BAD_VALUE;}
                     else {frost_ir_rx.next=0;frost_ir_rx.state=FROST_IR_EXPANDING;}
                 }
+            }else if(frost_ir_rx.state==FROST_IR_EXPANDING && frost_ir_rx.next>=FROST_IR_MAX){
+                frost_ir_file_builtin_step(ir);status=FROST_SLOT_APPLIED;
             }else if(frost_ir_rx.state==FROST_IR_EXPANDING){
-                unsigned end=frost_ir_rx.next+64;
+                unsigned end=frost_ir_rx.next+FROST_IR_FILE_CHUNK;
                 for(i=frost_ir_rx.next;i<end;++i){int v=(int)(int16_t)(data[20+2*i]|data[21+2*i]<<8);ir->coefficients[i]=(float)v*frost_ir_rx.scale;if(i<FROST_IR_HISTORY)ir->history[i]=0.0f;}
                 frost_ir_rx.next=end;status=FROST_SLOT_APPLIED;
                 if(end==512){ir->taps=512;ir->position=0;++frost_ir_generation;frost_ir_rx.next=0;frost_ir_rx.state=FROST_IR_PREPARING;}
@@ -114,7 +152,7 @@ FROST_XCODE FROST_COLD void frost_ir_file_command(const uint8_t *p,unsigned n,ui
     reply[0]=0x4c;reply[1]=0x7f;reply[2]=32;
     frost_wire_put32(reply+4,1);frost_wire_put32(reply+8,token);frost_wire_put32(reply+12,status);
     frost_wire_put32(reply+16,frost_ir_rx.state);frost_wire_put32(reply+20,frost_ir_rx.slot);
-    frost_wire_put32(reply+24,frost_ir_rx.crc);frost_wire_put32(reply+28,frost_ir_rx.next);
+    frost_wire_put32(reply+24,frost_ir_rx.crc);frost_wire_put32(reply+28,frost_ir_rx.next<FROST_IR_MAX?frost_ir_rx.next:0);
     /* An idle STATUS for a valid IR slot also reports its current tap count
      * in next. Global recovery (slot = FROST_SLOT_COUNT, not a slot) retains the original reply contract. */
     if(op==FROST_IR_STATUS && status==FROST_SLOT_APPLIED && frost_ir_rx.state==FROST_IR_IDLE && slot<FROST_SLOT_COUNT && frost_chain.slots[slot].type==FROST_IR){
