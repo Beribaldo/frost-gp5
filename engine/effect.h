@@ -73,6 +73,7 @@
 #include "../effects/synth/synth.h"
 #include "../effects/whammy/whammy.h"
 #include "../effects/grain/grain.h"
+#include "../effects/pad/pad.h"
 #include "../effects/antdly/antdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
@@ -181,6 +182,7 @@ typedef union {
     FrostSynth synth;         /* effects/synth */
     FrostWhammy whammy;       /* effects/whammy (ring first: the modulation ring) */
     FrostGrain grain;         /* effects/grain (ring first: the delay ring, as TAPE) */
+    FrostPad pad;             /* effects/pad (ring first: the delay ring, as TAPE) */
 
 } FrostEffectState;
 #if defined(__arm__)

@@ -766,6 +766,13 @@
       "folder": "effects/grain",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "pad",
+      "type_id": 114,
+      "folder": "effects/pad",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

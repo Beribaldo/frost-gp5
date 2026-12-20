@@ -1596,7 +1596,15 @@ export default {
     "Records the grains back in, so they pile up into a cloud.": "Grava os grãos de volta, para que se empilhem numa nuvem.",
     "ECO reaches back about 1 s and costs less; HQ is brighter but reaches only 0.5 s.": "ECO alcança cerca de 1 s atrás e custa menos; HQ é mais brilhante mas alcança só 0,5 s.",
     "0 is the dry guitar, 100 the grains alone.": "Em 0 é a guitarra seca; em 100, só os grãos.",
-    "Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.": "Experimente PITCH 2X, REVERSE 50 e FEEDBACK 60 depois de um reverb para uma nuvem cintilante."
+    "Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.": "Experimente PITCH 2X, REVERSE 50 e FEEDBACK 60 depois de um reverb para uma nuvem cintilante.",
+    "A synth pad: like FREEZE it holds what you play as a sustained pad, but it can make a new pad from every note by itself and sweep it with a resonant filter.": "Um pad de sintetizador: como o FREEZE, sustenta o que você toca como um colchão, mas pode criar um pad novo a cada nota sozinho e varrê-lo com um filtro ressonante.",
+    "ON keeps the pad that is sounding; with AUTO off it freezes what you play.": "ON mantém o pad que está soando; com AUTO desligado, congela o que você toca.",
+    "How fast each new pad comes in.": "A rapidez com que cada pad novo entra.",
+    "ON layers each new pad on the one still sounding.": "ON soma cada pad novo ao que ainda está soando.",
+    "ON makes a new pad from every note you pick, so the pad follows your playing.": "ON cria um pad novo a cada nota que você toca, então o pad segue o que você toca.",
+    "How far the resonant filter sweeps the pad; 0 is no filter.": "O quanto o filtro ressonante varre o pad; em 0 não há filtro.",
+    "How fast the filter sweeps, from very slow to fast.": "A rapidez da varredura do filtro, de muito lenta a rápida.",
+    "Leave AUTO on and play slow single notes: each one becomes a new synth pad under the next.": "Deixe AUTO ligado e toque notas soltas lentas: cada uma vira um pad novo debaixo da próxima."
   },
 
   patterns: {

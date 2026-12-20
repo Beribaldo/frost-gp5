@@ -183,7 +183,7 @@ static unsigned picker_type(unsigned category,unsigned index)
  * Every other block keeps the selected-only bypass toggle. */
 static int foot_parameter(unsigned slot,unsigned type,unsigned p)
 {return frost_control_from_dsp(type,p,editor_float(editor.desired[slot][p]));}
-static int hold_foot(unsigned type){return type==FROST_FREEZE || (type>=FROST_STUTTER && type<=FROST_HAVOC) || type==FROST_FORMANT;}
+static int hold_foot(unsigned type){return type==FROST_FREEZE || type==FROST_PAD || (type>=FROST_STUTTER && type<=FROST_HAVOC) || type==FROST_FORMANT;}
 static unsigned hold_index(unsigned type){return (type>=FROST_RICOCHET && type<=FROST_HAVOC) || type==FROST_FORMANT?4u:0u;}
 static int foot_latch(unsigned slot){return hold_foot(editor.types[slot]) && foot_parameter(slot,editor.types[slot],5)==1;}
 static unsigned foot_mode(void)

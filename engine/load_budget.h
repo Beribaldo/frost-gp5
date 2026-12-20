@@ -340,7 +340,12 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * HQ with DENSITY 3 (the worst case): about 90 a sample, x 64 x 4 = 23,040; ECO with DENSITY 2 about half.
       * Rounded up for HQ. Measure with tools/block_arm_bench.py and on the pedal (tools/record_slot_load.py).
       * By QUALITY: DUALECHO's costs (frost_load_mode_cost), so the default is HQ's 23,000. */
-     23000
+     23000,
+     /* 114 PAD: NOT measured. FREEZE's pad (pedal 45,400 at 44,100 Hz) at half rate is about 22,700; the resampler
+      * (about 15 instructions an output sample), SWEEP (about 12 a core sample) and AUTO (about 10) add about 5,000
+      * at FREEZE's cycles per instruction: 27,700, rounded up to 30,000. Measure with tools/block_arm_bench.py
+      * (PAD auto sweep) and on the pedal (tools/record_slot_load.py, AUTO on, SWEEP 100, STEREO). */
+     30000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

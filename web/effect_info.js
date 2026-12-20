@@ -60,6 +60,7 @@ export const INFO = {
   111: ['A guitar synth: the note you play drives a square, saw or pulse oscillator through a resonant filter that opens with your picking.', ['Electro-Harmonix Micro Synthesizer', 'Boss SY-1']],
   112: ['A pitch shifter on a pedal: from the heel (no shift) to the toe it bends the guitar up to the interval you choose, from two octaves up to a dive.', ['DigiTech Whammy']],
   113: ['A granular delay: it plays back small pieces of what you just played, from about TIME ago, at half or double speed or reversed, and can pile them up into a cloud.', ['Red Panda Particle', 'Chase Bliss Mood']],
+  114: ['A synth pad: like FREEZE it holds what you play as a sustained pad, but it can make a new pad from every note by itself and sweep it with a resonant filter.', ['Electro-Harmonix Superego', 'Boss SY-1 pad sounds']],
   // REVERB
   19: ['A versatile reverb with four modes: ROOM, HALL, PLATE and a modulated MOD.', ['Boss RV-6']],
   20: ['A drippy surf spring reverb from a tube reverb tank; DWELL drives the tank.', ['Fender 6G15 reverb unit']],

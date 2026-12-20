@@ -71,6 +71,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_SYNTH,     /* effects/synth: tracking mono synth (SUBOCT detector, PolyBLEP oscillator, 2x state-variable filter) */
        FROST_WHAMMY,    /* effects/whammy: pedal pitch shifter, both directions (DROP's splicer, modulation ring) */
        FROST_GRAIN,     /* effects/grain: granular delay, up to three grains (delay ring, ECO half rate) */
+       FROST_PAD,       /* effects/pad: Synth Pad, FREEZE's pad at half rate with AUTO and SWEEP (delay ring) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.
@@ -117,7 +118,7 @@ FROST_META_INLINE unsigned frost_type_workspace(unsigned type)
 {
     switch(type){
     case FROST_IR:return FROST_WORKSPACE_IR;
-    case FROST_DELAY:case FROST_DD3:case FROST_DM2:case FROST_TAPE:case FROST_PINGPONG:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:case FROST_TAPESTOP:case FROST_PITCHDLY:case FROST_HAVOC:case FROST_GRAIN:return FROST_WORKSPACE_DELAY;
+    case FROST_DELAY:case FROST_DD3:case FROST_DM2:case FROST_TAPE:case FROST_PINGPONG:case FROST_SHIMMER:case FROST_FREEZE:case FROST_REVERSE:case FROST_LOFI:case FROST_VERBITY2:case FROST_DUCKVERB:case FROST_CLEARCOAT:case FROST_DUALECHO:case FROST_TAPESTOP:case FROST_PITCHDLY:case FROST_HAVOC:case FROST_GRAIN:case FROST_PAD:return FROST_WORKSPACE_DELAY;
     case FROST_CHORUS:case FROST_FLANGER:case FROST_CE2:case FROST_MISTRESS:case FROST_M117:case FROST_VB2:case FROST_POG:case FROST_FCM:case FROST_DROP:case FROST_DOUBLER:case FROST_GLITCH:case FROST_RICOCHET:
     case FROST_NASTY:case FROST_ENSEMBLE:case FROST_FLUTTER:case FROST_WHAMMY:
         return FROST_WORKSPACE_MODULATION;

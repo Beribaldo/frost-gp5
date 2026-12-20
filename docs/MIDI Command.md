@@ -561,6 +561,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | SPRING | **0 DWELL** (0–100); **1 MIX** (0–100); **2 TONE** (0–100); **3 TAIL** (OFF / ON) |
 | REVERB | **0 DECAY** (0–100); **1 TONE** (0–100); **2 MIX** (0–100); **3 QUALITY** (STD / HQ) |
 | FREEZE | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON) |
+| PAD | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON); **7 AUTO** (OFF / ON); **8 SWEEP** (0–100); **9 SPEED** (0–100) |
 | REVERSE | **0 TIME** (100–700 ms); **1 SHAPE** (0–100); **2 MIX** (0–100); **3 TONE** (0–100); **4 QUALITY** (STD / HQ) |
 | LOFI | **0 DECAY** (0–100); **1 WEAR** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 SIZE** (0–100); **5 TAIL** (OFF / ON); **6 QUALITY** (STD / HQ) |
 | VERBITY2 | **0 SIZE** (0–100); **1 DECAY** (0–100); **2 TONE** (0–100); **3 MIX** (0–100); **4 TAIL** (OFF / ON); **5 QUALITY** (HQ / STD) |

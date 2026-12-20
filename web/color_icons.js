@@ -123,5 +123,6 @@ export const ICONS = {
   STEPS: `<path d="M6 34 L12 34 L12 22 L18 22 L18 28 L24 28 L24 12 L30 12 L30 24 L36 24 L36 16 L42 16" fill="none"/><path d="M6 42 Q30 42 34 38 Q38 34 42 42" fill="none" stroke-dasharray="2 2"/>`,
   SYNTH: `<path d="M6 34 L14 14 L14 34 L22 14 L22 34 L30 14 L30 34" fill="none"/><path d="M30 24 Q36 18 42 24" fill="none"/><path d="M6 40 L42 40" fill="none" stroke-dasharray="2 2"/>`,
   WHAMMY: `<path d="M8 38 L20 38 L40 14" fill="none"/><circle cx="20" cy="38" r="3" fill="none"/><path d="M30 34 Q36 26 30 18" fill="none" stroke-dasharray="2 2"/><path d="M36 36 Q44 26 36 14" fill="none" stroke-dasharray="2 2"/>`,
-  GRAIN: `<circle cx="10" cy="24" r="3" fill="none"/><circle cx="20" cy="18" r="2" fill="none"/><circle cx="28" cy="28" r="3" fill="none"/><circle cx="36" cy="16" r="2" fill="none"/><circle cx="40" cy="30" r="2" fill="none" stroke-dasharray="2 2"/><path d="M6 40 L42 40" fill="none"/>`
+  GRAIN: `<circle cx="10" cy="24" r="3" fill="none"/><circle cx="20" cy="18" r="2" fill="none"/><circle cx="28" cy="28" r="3" fill="none"/><circle cx="36" cy="16" r="2" fill="none"/><circle cx="40" cy="30" r="2" fill="none" stroke-dasharray="2 2"/><path d="M6 40 L42 40" fill="none"/>`,
+  PAD: `<path d="M6 30 Q12 18 18 30 T30 30 T42 30" fill="none"/><path d="M6 36 L42 36" fill="none" stroke-dasharray="2 2"/><path d="M10 14 L38 14" fill="none"/><path d="M24 10 L24 18" fill="none"/>`
 };

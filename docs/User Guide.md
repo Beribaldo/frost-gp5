@@ -370,6 +370,25 @@ SETTINGS → DISPLAY → FOOTSWITCH = CTL) takes priority on the CHAIN screen.
 FREEZE uses the delay memory, so it cannot share a chain with SHIMMER or
 DELAY; DIGI, TAPE, BBD or PING can share it, with TIME up to about 200 ms.
 
+### Synth pad
+
+**PAD** (REVERB, SYNTH PAD) is FREEZE's pad with two more ideas, for synth
+pad sounds. It has the same HOLD, RISE, FALL, TONE, LEVEL, FOOT and STACK
+controls as FREEZE, and runs at half rate (22 kHz), so it costs less and its
+pad is a little darker.
+
+- **AUTO** ON (the default) makes a new pad from every note you pick: a tenth
+  of a second after the attack the pad changes to the new note, with a
+  crossfade from the last one. Play slow single notes or chords and the pad
+  follows you, with no footswitch. Set **HOLD** to ON to keep the pad that is
+  sounding while you play something else over it.
+- **SWEEP** moves a resonant filter over the pad, from 3 kHz down to five
+  octaves lower at 100, and **SPEED** sets how fast (0.05 to 5 Hz). SWEEP 0 is
+  no filter.
+
+PAD uses the delay memory too, so it cannot share a chain with a delay,
+SHIMMER or FREEZE.
+
 ### Momentary effects: stutter, tape stop and glitch
 
 **STUTTER**, **TAPE STOP** and **GLITCH** (MODULATION) act while **HOLD** is

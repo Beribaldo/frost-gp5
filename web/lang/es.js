@@ -1572,7 +1572,15 @@ export default {
     "Records the grains back in, so they pile up into a cloud.": "Vuelve a grabar los granos, para que se apilen en una nube.",
     "ECO reaches back about 1 s and costs less; HQ is brighter but reaches only 0.5 s.": "ECO llega a 1 s atrás y cuesta menos; HQ es más brillante pero llega solo a 0,5 s.",
     "0 is the dry guitar, 100 the grains alone.": "En 0 es la guitarra seca; en 100, solo los granos.",
-    "Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.": "Prueba PITCH 2X, REVERSE 50 y FEEDBACK 60 después de una reverb para una nube brillante."
+    "Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.": "Prueba PITCH 2X, REVERSE 50 y FEEDBACK 60 después de una reverb para una nube brillante.",
+    "A synth pad: like FREEZE it holds what you play as a sustained pad, but it can make a new pad from every note by itself and sweep it with a resonant filter.": "Un pad de sintetizador: como FREEZE, sostiene lo que tocas como un colchón, pero puede armar un pad nuevo con cada nota por sí solo y barrerlo con un filtro resonante.",
+    "ON keeps the pad that is sounding; with AUTO off it freezes what you play.": "ON mantiene el pad que está sonando; con AUTO apagado congela lo que tocas.",
+    "How fast each new pad comes in.": "Qué tan rápido entra cada pad nuevo.",
+    "ON layers each new pad on the one still sounding.": "ON suma cada pad nuevo al que todavía suena.",
+    "ON makes a new pad from every note you pick, so the pad follows your playing.": "ON arma un pad nuevo con cada nota que tocas, así el pad sigue lo que tocas.",
+    "How far the resonant filter sweeps the pad; 0 is no filter.": "Cuánto barre el filtro resonante el pad; en 0 no hay filtro.",
+    "How fast the filter sweeps, from very slow to fast.": "Qué tan rápido barre el filtro, de muy lento a rápido.",
+    "Leave AUTO on and play slow single notes: each one becomes a new synth pad under the next.": "Deja AUTO encendido y toca notas sueltas lentas: cada una se vuelve un pad nuevo debajo de la siguiente."
   },
 
   patterns: {
