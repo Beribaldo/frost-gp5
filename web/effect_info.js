@@ -57,7 +57,7 @@ export const INFO = {
   96: ['An echo whose repeats come back pitch-shifted (up to an octave up or down, or reversed), through a filter in the repeats.', ['Airwindows PitchDelay']],
   109: ['A short slapback echo, the quick repeat of a 1950s tape machine; it shares the delay memory with SHIMMER and the reverbs that leave room, so it can follow them.', []],
   110: ['A resonant filter that jumps through a pattern of steps in time with tap tempo, for rhythmic synth-style sweeps.', ['Moog MuRF']],
-  111: ['A guitar synth: the note you play drives a square, saw or pulse oscillator through a resonant filter that opens with your picking.', ['Electro-Harmonix Micro Synthesizer', 'Boss SY-1']],
+  111: ['A guitar synth: the note you play drives a square, saw, pulse, sine or triangle oscillator through a resonant filter that opens with your picking.', ['Electro-Harmonix Micro Synthesizer', 'Boss SY-1']],
   112: ['A pitch shifter on a pedal: from the heel (no shift) to the toe it bends the guitar up to the interval you choose, from two octaves up to a dive.', ['DigiTech Whammy']],
   113: ['A granular delay: it plays back small pieces of what you just played, from about TIME ago, at half or double speed or reversed, and can pile them up into a cloud.', ['Red Panda Particle', 'Chase Bliss Mood']],
   114: ['A synth pad: like FREEZE it holds what you play as a sustained pad, but it can make a new pad from every note by itself and sweep it with a resonant filter.', ['Electro-Harmonix Superego', 'Boss SY-1 pad sounds']],

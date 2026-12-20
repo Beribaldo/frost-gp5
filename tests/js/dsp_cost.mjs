@@ -2,7 +2,7 @@
 // and the room left follows the pedal's own admission rules (firmware/protocol/slots.c).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addCost, chainCost, costList, costText, loadedCost, percent, refusal, roomFor } from '../../web/dsp_cost.js';
+import { addCost, chainCost, costList, costText, loadedCost, percent, refusal, ringAdmits, roomFor, RING, tailCap } from '../../web/dsp_cost.js';
 const cat = JSON.parse(readFileSync(new URL('../../web/effects.json', import.meta.url)));
 const { block, base, limit } = cat.dsp, E = 255;
 assert.ok(base > 0 && base < limit && limit < block);
@@ -41,9 +41,30 @@ for (const s of ['REVERSE', 'LOFI', 'DUCKVERB', 'SHIMMER', 'FREEZE', 'PITCHDLY',
   assert.equal(refusal(cat, chain('DIGI'), {}, 1, id(s)), null, s);
   assert.equal(refusal(cat, chain(s), {}, 1, id('TAPE')), null, s);
   assert.deepEqual(refusal(cat, chain(s), {}, 1, id('DELAY')), { kind: 'shared', with: id(s) }, s);
-  assert.deepEqual(refusal(cat, chain(s, 'DIGI'), {}, 2, id('PING')), { kind: 'shared', with: id(s) }, s);
+  // the pedal's MEMORY IN USE popup names the block that cannot share with the new one (editor_client.h editor_holder)
+  assert.deepEqual(refusal(cat, chain(s, 'DIGI'), {}, 2, id('PING')), { kind: 'shared', with: id('DIGI') }, s);
+  assert.deepEqual(refusal(cat, chain(s, 'DIGI'), {}, 2, id('LOFI')), { kind: 'shared', with: s === 'LOFI' ? id('LOFI') : id(s) }, s);
 }
-assert.deepEqual(refusal(cat, chain('SHIMMER', 'ANTDLY'), {}, 2, id('DIGI')), { kind: 'shared', with: id('SHIMMER') }, 'no tail delay beside ANT DELAY');
+assert.deepEqual(refusal(cat, chain('SHIMMER', 'ANTDLY'), {}, 2, id('DIGI')), { kind: 'tail', with: id('ANTDLY') }, 'no tail delay beside ANT DELAY');
+assert.deepEqual(refusal(cat, chain('SHIMMER', 'DIGI'), {}, 2, id('ANTDLY')), { kind: 'tail', with: id('DIGI') }, 'nor ANT DELAY beside a tail delay');
+// GRAIN and PAD use the delay memory but neither as a tail delay nor as an owner: alone only.
+for (const g of ['GRAIN', 'PAD']) for (const s of ['DIGI', 'TAPE', 'SHIMMER', 'FREEZE', 'VERBITY2', 'GRAIN', 'PAD']) {
+  assert.deepEqual(refusal(cat, chain(s), {}, 1, id(g)), { kind: 'shared', with: id(s) }, `${g} beside ${s}`);
+  if (s !== g) assert.deepEqual(refusal(cat, chain(g), {}, 1, id(s)), { kind: 'shared', with: id(g) }, `${s} beside ${g}`);
+}
+for (const g of ['GRAIN', 'PAD']) assert.deepEqual(refusal(cat, chain(g), {}, 1, id('ANTDLY')), { kind: 'tail', with: id(g) }, g);
+assert.equal(refusal(cat, chain('GRAIN'), {}, 0, id('PAD')), null, 'replacing one with the other');
+assert.equal(refusal(cat, chain('GRAIN', 'SPACE', 'CHORUS'), {}, 3, id('WHAMMY')), null, 'GRAIN, a reverb and two modulation-memory blocks');
+// ringAdmits is frost_ring_admits over the catalog's flags: every pair of delay-memory types, as the firmware's tables say.
+const ring = Object.entries(cat.effects).filter(([, e]) => e.room === 2 || e.ringTail).map(([t]) => Number(t));
+const tails = new Set(['DIGI', 'TAPE', 'BBD', 'PING'].map(id)), owners = new Set(['SHIMMER', 'FREEZE', 'REVERSE', 'LOFI', 'DUCKVERB', 'PITCHDLY', 'VERBITY2', 'CLEARCOAT'].map(id));
+for (const a of ring) for (const b of ring) {
+  const ant = [a, b].filter(t => t === id('ANTDLY')).length, other = [a, b].find(t => t !== id('ANTDLY'));
+  const want = ant === 2 ? false : ant === 1 ? !!cat.effects[other].leavesTail : (tails.has(a) && owners.has(b)) || (tails.has(b) && owners.has(a));
+  assert.equal(ringAdmits(cat, [a, b]), want, `${cat.effects[a].short} + ${cat.effects[b].short}`);
+}
+assert.equal(ringAdmits(cat, [id('SHIMMER'), id('DIGI'), id('TAPE')]), false, 'three on the ring');
+assert.equal(ringAdmits(cat, [id('SHIMMER'), id('DIGI'), id('ANTDLY')]), false);
 assert.deepEqual(refusal(cat, chain('SHIMMER'), {}, 1, id('LOFI')), { kind: 'shared', with: id('SHIMMER') }, 'two owners');
 assert.equal(refusal(cat, chain('DIGI'), {}, 0, id('LOFI')), null, 'replacing the delay itself is fine');
 assert.equal(refusal(cat, chain('DIGI'), {}, 1, id('SPACE')), null);
@@ -79,3 +100,38 @@ assert.equal(costText(cat, by('SHIMMER')[1]), '≈15% DSP', 'the same cost at bo
 // A catalog without costs (an older effects.json) shows nothing.
 assert.equal(roomFor({ effects: {} }, none, {}, 0), null); assert.equal(costText({ effects: {} }, rev), '');
 console.log(`${Object.keys(cat.effects).length} effects carry a DSP cost; limit ${percent(cat, limit)}%`);
+// 2026-12-20: a tail delay's TIME beside its owner (slot_editor.h tail_cap_ms, "165MAX" on the pedal). The values are
+// engine/metadata.h's own, from a C build of frost_ring_tail_start/_len/_most (all 50 owner, QUALITY and delay cases agreed).
+{ const cap = (owner, tail, ov = {}, tv = {}) => tailCap(cat, chain(owner, tail), { 0: { type: id(owner), values: ov }, 1: { type: id(tail), values: tv } }, 1);
+  assert.deepEqual(cap('SHIMMER', 'DIGI'), { p: 2, ms: 165, owner: id('SHIMMER') }, 'the pedal shows 165MAX');
+  assert.equal(cap('SHIMMER', 'TAPE').ms, 165);
+  assert.equal(cap('SHIMMER', 'TAPE', {}, { 7: 1 }).ms, 331, 'TAPE STD: half the rate, twice the time');
+  assert.equal(cap('SHIMMER', 'PING').ms, 82);
+  assert.equal(cap('SHIMMER', 'BBD').ms, 92, 'BBD: a power-of-two ring of 2,048 words');
+  assert.equal(cap('DUCKVERB', 'DIGI'), null, 'DUCKVERB leaves 17,992 words: no cap under 800 ms');
+  assert.equal(cap('LOFI', 'DIGI').ms, 630);
+  assert.equal(cap('LOFI', 'BBD'), null, 'BBD reaches its own 300 ms');
+  assert.equal(cap('VERBITY2', 'DIGI', { 5: 0 }).ms, 70, 'VERBITY2 HQ');
+  assert.equal(cap('VERBITY2', 'DIGI', { 5: 1 }).ms, 605, 'VERBITY2 STD leaves more');
+  assert.equal(cap('CLEARCOAT', 'DIGI', { 3: 0 }).ms, 560, 'CLEARCOAT STD');
+  assert.equal(cap('CLEARCOAT', 'DIGI', { 3: 1 }).ms, 120, 'CLEARCOAT HQ');
+  assert.equal(tailCap(cat, chain('DIGI'), {}, 0), null, 'alone: the whole ring');
+  assert.equal(tailCap(cat, chain('SHIMMER', 'DIGI'), {}, 0), null, 'the owner has no cap');
+  assert.equal(tailCap(cat, chain('SHIMMER', 'DIGI'), {}, 1).ms, 165, 'values not read yet: the defaults'); }
+// The tables follow engine/metadata.h (frost_ring_tail_start, frost_ring_owner_q, frost_ring_tail_time_p, FROST_RING_WORDS).
+{ const h = readFileSync(new URL('../../engine/metadata.h', import.meta.url), 'utf8');
+  assert.equal(Number(h.match(/#define FROST_RING_WORDS (\d+)u/)[1]), RING.words);
+  const body = h.slice(h.indexOf('unsigned frost_ring_tail_start('), h.indexOf('unsigned frost_ring_tail_len('));
+  const word = { FROST_SHIMMER: 'SHIMMER', FROST_FREEZE: 'FREEZE', FROST_REVERSE: 'REVERSE', FROST_PITCHDLY: 'PITCHDLY', FROST_LOFI: 'LOFI', FROST_DUCKVERB: 'DUCKVERB' };
+  let seen = 0;
+  for (const m of body.matchAll(/((?:case FROST_\w+:)+)return (\d+)u;/g)) for (const c of m[1].matchAll(/FROST_\w+/g)) { assert.equal(RING.start[id(word[c[0]])], Number(m[2]), c[0]); seen++; }
+  assert.equal(seen, Object.keys(RING.start).length);
+  const vb = Number(h.match(/FROST_RING_VB_STD (\d+)u/)[1]), cc = Number(h.match(/FROST_RING_CC_STD (\d+)u/)[1]);
+  assert.match(body, new RegExp(`FROST_VERBITY2:return q>0\\.5f\\?FROST_RING_VB_STD:${RING.byQuality[id('VERBITY2')][1]}u`));
+  assert.match(body, new RegExp(`FROST_CLEARCOAT:return q>0\\.5f\\?${RING.byQuality[id('CLEARCOAT')][2]}u:FROST_RING_CC_STD`));
+  assert.deepEqual([RING.byQuality[id('VERBITY2')][2], RING.byQuality[id('CLEARCOAT')][1]], [vb, cc]);
+  assert.match(h, /owner==FROST_VERBITY2\?5u:owner==FROST_CLEARCOAT\?3u/);
+  assert.match(h, /frost_ring_tail_time_p\(unsigned tail\)\{return tail==FROST_DD3\?2u:0u;\}/);
+  assert.deepEqual(Object.keys(RING.tails).map(Number).sort((a, b) => a - b), [...tails].sort((a, b) => a - b));
+  for (const t of tails) assert.ok(['TIME', 'RATE'].includes(cat.effects[t].params[RING.tails[t]].name) && cat.effects[t].params[RING.tails[t]].unit === 'MS', cat.effects[t].short);
+  for (const [t, e] of Object.entries(cat.effects)) { assert.equal(!!e.tailDelay, tails.has(Number(t)), e.short); assert.equal(!!e.tailOwner, owners.has(Number(t)), e.short); } }

@@ -200,6 +200,12 @@ When it refuses an effect because the chain would overload the audio processor,
 the page shows the same **DSP LIMIT** popup as the pedal's screen (or **CHAIN
 TOO BIG** when the effects do not fit its effect memory). Remove an effect or
 choose a lighter one. The popup explains why the selected effect cannot be added.
+When another block already holds the delay memory the effect needs, the pedal shows
+**MEMORY IN USE**; the effect list marks such an effect "Shares with" and names the
+same block the pedal names. DIGI, TAPE, BBD and PING can share the delay memory with
+one reverb that leaves room for them (see the User Guide). Beside it their TIME knob
+keeps its value, but past the room the page shows the longest time with MAX, as the
+pedal's screen does (for example "165 ms MAX"); hover it to see why.
 Nine blocks do not guarantee that every heavy chain fits the DSP budget.
 See the [Effects list](Effects%20list.md) for every effect and its controls,
 and the [User Guide](User%20Guide.md) for pedal-side position changes.

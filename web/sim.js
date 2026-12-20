@@ -2,6 +2,7 @@
 // same replies as firmware/controller/live_host.h), to try the page without
 // hardware. Nothing here talks to a real pedal.
 import { buildPresetRecord, readPresetRecord } from './demo_store.js?v=1.18.19';
+import { ringAdmits } from './dsp_cost.js?v=1.18.19';
 
 // A nine-slot pedal: six effects, then three empty blocks. store (optional, a demo_store.js DemoStore): the presets
 // 7E 1C / 1D / 20 recall and save, all in memory. Six-slot records load with blocks 7 to 9 empty.
@@ -14,6 +15,7 @@ export function simulatedPedal(catalog, store = null) {
   // Like the GP-5: right after a block is replaced it reports not-ready and refuses parameter and switch writes for a
   // moment (measured about 100-300 ms); here, for the next two asks.
   let rebuilding = 0, ctl = 0;   // ctl: the preset's CTL group (7E 23)
+  let refusals = 0;   // like the pedal's MEMORY IN USE: a route the delay memory cannot hold is refused (code 0 in 7E 18)
   const apply = rec => {
     const p = readPresetRecord(rec), n = p.types.length, pad = (a, x) => [...a, ...Array(N - n).fill(x)];
     ctl = 0; types.splice(0, N, ...pad(p.types, 255)); enabled.splice(0, N, ...pad(p.enabled, 0)); cabs.splice(0, N, ...pad(p.cabs, 0));
@@ -27,7 +29,7 @@ export function simulatedPedal(catalog, store = null) {
       await new Promise(r => setTimeout(r, 15));
       const [, op, s, a, lo, hi] = q, ok = s < N;
       const busy = rebuilding > 0; if (busy) rebuilding--;
-      if (op === 0x18) return Uint8Array.from([0x7e, 0x18, busy ? 0 : 1, ...types, ...order, ...enabled, revision & 255, (revision >> 8) & 255, 0, 0, 1, 0, 0]);   // no refusals in the demo
+      if (op === 0x18) return Uint8Array.from([0x7e, 0x18, busy ? 0 : 1, ...types, ...order, ...enabled, revision & 255, (revision >> 8) & 255, 0, 0, 1, refusals & 255, 0]);   // no DSP LIMIT or CHAIN TOO BIG in the demo
       if (op === 0x14) {
         const v = values[s] || [], out = [0x7e, 0x14, busy ? 0 : 1, s, types[s], enabled[s], order.indexOf(s), v.length];
         for (let i = 0; i < Math.max(8, v.length); i++) { const x = v[i] ?? 0; out.push(x & 255, (x >> 8) & 255); }
@@ -50,6 +52,7 @@ export function simulatedPedal(catalog, store = null) {
         return Uint8Array.from([0x7e, 0x20, 1]);
       }
       if (op === 0x20) return q.length === 2 ? Uint8Array.from([0x7e, 0x20, 1, 0, 0, 255, 0, 0]) : Uint8Array.from([0x7e, 0x20, 0]);   // the demo cannot save
+      if (op === 0x17 && ok && !ringAdmits(catalog, types.map((t, i) => i === s ? a : t))) { refusals++; return Uint8Array.from([0x7e, 0x17, 0]); }   // refused at once, as live_host.h / editor_queue_route
       if (op === 0x17 && ok) { types[s] = a; ctl &= ~(1 << s); values[s] = (catalog.effects[a]?.params || []).map(p => p.initial); enabled[s] = 0; revision++; rebuilding = 2; return Uint8Array.from([0x7e, 0x17, 1]); }
       return null;
     },
