@@ -434,9 +434,17 @@ static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={32100,51000};
  * of one (the RAM tail ends at the pinned frost_ovl_pool2), moved pinned addresses. NOT measured: the static
  * estimate is ECO about 15,000, HQ about 24,000 (DENSITY 3); ECO is overstated until the pedal measures it. */
 #define FROST_LOAD_MODE_UNKNOWN 255u
+/* The two lookups below run on the command path only. In the GP-5 firmware they sit in the cold tail after .text
+ * (.frost_quick_cold), out of line: in LARGE (.lcode) a twelfth QUALITY effect (GRAIN) made GCC 14.2 outline
+ * frost_load_mode_param there and moved the pinned LARGE addresses; the cold tail keeps .text's boot order. */
+#if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+#define FROST_LOAD_LOOKUP __attribute__((section(".frost_quick_cold"),noinline))
+#else
+#define FROST_LOAD_LOOKUP FROST_LARGE_ONLY
+#endif
 /* The parameter whose value changes a block's cost: SPACE MODE (3), NAM
  * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7), GRAIN QUALITY (7). */
-FROST_LARGE_ONLY static inline unsigned frost_load_mode_param(unsigned type)
+FROST_LOAD_LOOKUP static inline unsigned frost_load_mode_param(unsigned type)
 { return type==FROST_RV6||type==FROST_REVERB?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO || type==FROST_GRAIN?7u:FROST_LOAD_MODE_UNKNOWN; }
 /* The estimate adds in hundreds of cycles, each cost rounded up (2026-12-14), so a cost fits in 16 bits. */
 #define FROST_LOAD_HUNDREDS(cycles) (((cycles)+99u)/100u)
@@ -456,9 +464,8 @@ static uint32_t frost_load_clearcoat_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_dualecho_ram[2] FROST_RAM_TAIL;
 #endif
 /* Cost, in hundreds of cycles, of type at mode (FROST_LOAD_MODE_UNKNOWN or out of range = the table's default). In
- * the estimator's section (LARGE, with the route-write path): outlining in DSP
- * code flash shifted the boot layout. */
-FROST_LARGE_ONLY static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
+ * the cold tail with frost_load_mode_param (FROST_LOAD_LOOKUP): outlining it in DSP .text shifted the boot layout. */
+FROST_LOAD_LOOKUP static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
 {
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
     return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:(type==FROST_DUALECHO || type==FROST_GRAIN) && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type];
