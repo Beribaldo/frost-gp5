@@ -183,6 +183,7 @@ class OverlayAdmissionTest(unittest.TestCase):
         uc.hook_add(target.unicorn.UC_HOOK_MEM_READ, read_hook)
         scratch = 0x20009000
         bass_refused = []
+        ring_refused = []   # routes the delay ring's pairing rule (2026-12-20) refuses that ANT DELAY's rule took
         amps_refused, grown_refused, gained = [], [], []
         base_size = {k: (e - s + 7) & ~7 for k, s, e, _ in Layout(baseline).rows} if baseline else {}
 
@@ -205,6 +206,8 @@ class OverlayAdmissionTest(unittest.TestCase):
                     # since 2026-12-17, a clean and a lead amp (two modules, 1,600 + 3,472 bytes, were one of 4,440)
                     mixed = {k for k in route if 45 <= k <= 48} and {k for k in route if 49 <= k <= 51}
                     (amps_refused if mixed else grown_refused).append(route)
+                elif result["r0"] < old["r0"] and antdly_ok(route) and not ring_ok(route):
+                    ring_refused.append(route)
                 elif BASS in route and result["r0"] < old["r0"]:   # a baseline from 2026-12-14..16, where BASS's module held the bass family (648 -> ~4.2 KB)
                     bass_refused.append(route)
                 else:
