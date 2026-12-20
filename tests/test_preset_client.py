@@ -117,7 +117,11 @@ class PresetClientTests(unittest.TestCase):
         self.assertEqual(c.ge_type_change(4,68),1);self.settle()                         # SHIMMER in DELAY's place
         self.assertEqual(c.ge_type_change(6,109),1);self.settle()                        # ANT DELAY beside SHIMMER
         self.assertEqual(c.ge_type_change(7,109),0);self.assertEqual(c.ge_clash(),109)   # a second ANT DELAY
-        self.assertEqual(c.ge_type_change(7,17),0);self.assertEqual(c.ge_clash(),68)     # DIGI beside SHIMMER
+        self.assertEqual(c.ge_type_change(7,17),0);self.assertEqual(c.ge_clash(),109)    # DIGI beside SHIMMER, but ANT DELAY has the free end
+        self.assertEqual(c.ge_type_change(6,0),1);self.settle()                          # ANT DELAY out
+        self.assertEqual(c.ge_type_change(7,17),1);self.settle();self.assertEqual(c.ge_error(),0)   # 2026-12-20: DIGI in SHIMMER's free end
+        self.assertEqual(c.ge_tail_cap(7),165);self.assertEqual(c.ge_tail_cap(4),0)       # its TIME stops at 165 ms there
+        self.assertEqual(c.ge_type_change(6,42),0);self.assertEqual(c.ge_clash(),17)     # a second delay (TAPE) beside the pair
     def test_load_table_matches_pedal_and_factory_bank(self):
         """Estimates from the pedal-measured table: the regular patch and every
         factory preset fit the default budget; NAM+POG+OCD+DELUXE (120% on the

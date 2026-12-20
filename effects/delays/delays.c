@@ -2,6 +2,8 @@
 #include "../common/frost_dsp.h"
 #include "../../engine/hot_code.h"
 #include "../../engine/overlay_far_on.h"
+FROST_RING_VIEW_FN(dd3,FROST_DD3)   /* the tail delay's ring view (delay.h) */
+FROST_RING_VIEW_FN(dm2,FROST_DM2)   /* the tail delay's ring view (delay.h) */
 void frost_dd3_reset(FrostDD3 *s)
 {
     s->distance=s->hold_length=s->hold_position=0.0f;s->lp[0]=s->lp[1]=0.0f;s->holding=0;
@@ -15,10 +17,13 @@ FROST_HOT FROST_NOINLINE static float dd3_tap(const FrostDelay *m,float distance
     a=frost_unpcm16(m->line.pcm[i]);return a+f*(frost_unpcm16(m->line.pcm[j])-a);
 }
 #ifdef FROST_OVERLAYS
+/* 2026-12-20: layout placeholders. The per-sample entry is now a one-sample block (the ring view of a tail delay
+ * lives in the block), so nothing calls this LARGE copy; its bytes stay so that no later LARGE function moves. */
 FROST_LARGE_ONLY float frost_ovl_dd3_tap(const FrostDelay *m,float d);
 FROST_LARGE_ONLY float frost_ovl_dd3_tap(const FrostDelay *m,float d){return dd3_tap(m,d);}
-static float (*volatile frost_far_dd3_tap)(const FrostDelay *,float)=frost_ovl_dd3_tap;
-#define dd3_tap(m,d) (frost_far_dd3_tap((m),(d)))
+__attribute__((used)) static float (*volatile frost_far_dd3_tap)(const FrostDelay *,float)=frost_ovl_dd3_tap;
+#else
+__attribute__((used)) static float (*volatile frost_far_dd3_tap)(const FrostDelay *,float)=dd3_tap;   /* host: keeps dd3_tap referenced */
 #endif
 /* DD-3-style digital delay: 13..800 ms (manual: 12.5..800 ms, S/M/L ranges
  * folded into one ms control), F.BACK up to 0.97, ~7 kHz delay-path
@@ -42,18 +47,16 @@ static inline __attribute__((always_inline)) float dd3_glide_h(float distance,fl
     if(step<0.25f && step>-0.25f)step=d>0.25f?0.25f:d< -0.25f?-0.25f:d;   /* slew ratio: unchanged */
     return distance+step;
 }
-/* The ring read, inlined into the block entry (the per-sample entry reaches its
- * LARGE copy through the far pointer to keep the overlay module small). */
-static inline __attribute__((always_inline)) float dd3_tap_local(const FrostDelay *m,float distance)
+/* The ring read, inlined into the block entry. */
+static inline __attribute__((always_inline)) float dd3_tap_local(const FrostRingRun *m,float distance)
 {
     unsigned d=(unsigned)distance,i,j;float f=distance-(float)d,a;
-    if(d+1u>m->valid || d+1u>=FROST_DELAY_PCM)return 0.0f;
-    i=m->position>=d?m->position-d:m->position+FROST_DELAY_PCM-d;j=i?i-1u:FROST_DELAY_PCM-1u;
-    a=frost_unpcm16(m->line.pcm[i]);return a+f*(frost_unpcm16(m->line.pcm[j])-a);
+    if(d+1u>m->valid || d+1u>=m->len)return 0.0f;
+    i=m->pos>=d?m->pos-d:m->pos+m->len-d;j=i?i-1u:m->len-1u;
+    a=frost_unpcm16(m->pcm[i]);return a+f*(frost_unpcm16(m->pcm[j])-a);
 }
-#define DD3_TAP(local,m,d) ((local)?dd3_tap_local((m),(d)):dd3_tap((m),(d)))
 /* desired: TIME in half-rate samples (clamped); fb: (0.97 F.BACK) / 100; hold: HOLD on. */
-static inline __attribute__((always_inline)) float dd3_echo_h(FrostDD3 *s,FrostDelay *m,float u,float desired,float fb,unsigned hold,int local)
+static inline __attribute__((always_inline)) float dd3_echo_h(FrostDD3 *s,FrostRingRun *m,float u,float desired,float fb,unsigned hold)
 {
     float echo,a=FROST_DR_POLE(frost_onepole(7000.0f));
     s->distance=dd3_glide_h(s->distance,desired);
@@ -62,40 +65,44 @@ static inline __attribute__((always_inline)) float dd3_echo_h(FrostDD3 *s,FrostD
         if(!s->holding){s->holding=1;s->hold_length=s->distance<1102.0f?1102.0f:s->distance;s->hold_position=0.0f;
             if(s->hold_length>(float)m->valid-2.0f)s->hold_length=(float)m->valid-2.0f;}
         if(s->hold_length<2.0f)return 0.0f;
-        echo=DD3_TAP(local,m,s->hold_length-s->hold_position+1.0f);
+        echo=dd3_tap_local(m,s->hold_length-s->hold_position+1.0f);
         g=frost_clampf(s->hold_position*(1.0f/DD3_SEAM_H),0.0f,1.0f);
         if(s->hold_length-s->hold_position<DD3_SEAM_H)g*= (s->hold_length-s->hold_position)*(1.0f/DD3_SEAM_H);
         if(++s->hold_position>=s->hold_length)s->hold_position=0.0f;
         return frost_lp(&s->lp[1],frost_lp(&s->lp[0],echo*g,a),a);
     }
     s->holding=0;
-    echo=frost_lp(&s->lp[1],frost_lp(&s->lp[0],DD3_TAP(local,m,s->distance),a),a);
-    m->line.pcm[m->position]=frost_pcm16(u+fb*echo);
-    if(++m->position==FROST_DELAY_PCM)m->position=0;
-    if(m->valid<FROST_DELAY_PCM)++m->valid;
+    echo=frost_lp(&s->lp[1],frost_lp(&s->lp[0],dd3_tap_local(m,s->distance),a),a);
+    m->pcm[m->pos]=frost_pcm16(u+fb*echo);
+    if(++m->pos==m->len)m->pos=0;
+    if(m->valid<m->len)++m->valid;
     return echo;
 }
-static inline __attribute__((always_inline)) float dd3_desired(const float *p)
-{float desired=p[2]*22.05f;if(desired>17640.0f)desired=17640.0f;if(desired<1.0f)desired=1.0f;return desired;}
-FROST_HOT FROST_NOINLINE FROST_OVL(dd3) float frost_dd3_sample(FrostDD3 *s,float x,const float *p)
-{
-    FrostDelay *m=s->ring;float u=0.0f,echo=0.0f;unsigned odd=frost_dr_in(&m->rate,x,&u);
-    if(odd)echo=dd3_echo_h(s,m,u,dd3_desired(p),0.97f*p[1]*0.01f,p[3]>0.5f,0);
-    return frost_rail(x+1.2f*p[0]*0.01f*frost_dr_out(m->rate.a,echo,odd),8.0f);
-}
-/* 9-slot work: a settled block in one call, knob values once, the ring read
- * inlined. Bit-identical to n calls of frost_dd3_sample. */
+static inline __attribute__((always_inline)) float dd3_desired(const float *p,float most)
+{float desired=p[2]*22.05f;if(desired>most)desired=most;if(desired<1.0f)desired=1.0f;return desired;}
+/* 9-slot work: a settled block in one call, knob values once, the ring read inlined. The per-sample entry is a
+ * one-sample block (bit-identical). 2026-12-20: beside a ring owner (frost_ring_owner) the echo path runs in the
+ * ring's free end, TIME capped by the room; with no ring and no owner it passes dry. */
 FrostBlockFn frost_dd3_block_kernel;   /* VARS layout placeholder (see frost_ts_block_kernel) */
 FROST_HOT FROST_NOINLINE FROST_OVL(dd3) void frost_dd3_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
-    FrostDD3 *s=(FrostDD3 *)state;FrostDelay *m=s->ring;unsigned i,hold=p[3]>0.5f;
-    const float desired=dd3_desired(p),fb=0.97f*p[1]*0.01f,el=1.2f*p[0]*0.01f;(void)p_start;
-    for(i=0;i<n;++i){
-        float u=0.0f,echo=0.0f;unsigned odd=frost_dr_in(&m->rate,x[i],&u);
-        if(odd)echo=dd3_echo_h(s,m,u,desired,fb,hold,1);
-        y[i]=frost_rail(x[i]+el*frost_dr_out(m->rate.a,echo,odd),8.0f);
-    }
+    FrostDD3 *s=(FrostDD3 *)state;FrostDelay *m=s->ring;unsigned i,hold=p[3]>0.5f,tail=0;FrostDelayRate *rate;FrostRingRun r;float most=17640.0f;
+    const float fb=0.97f*p[1]*0.01f,el=1.2f*p[0]*0.01f;(void)p_start;
+    if(m){r.pcm=m->line.pcm;r.pos=m->position;r.valid=m->valid;r.len=FROST_DELAY_PCM;rate=&m->rate;}
+    else if(frost_ring_owner){   /* the tail delay beside a ring owner (delay.h) */
+        r.pcm=frost_ring_view_dd3(&s->v,s->distance==0.0f,&r.len);r.pos=s->v.pos;r.valid=s->v.valid;rate=&s->v.rate;tail=1;
+        most=(float)frost_ring_tail_most(FROST_DD3,r.len);
+    }else{for(i=0;i<n;++i)y[i]=x[i];return;}
+    {const float desired=dd3_desired(p,most);
+     for(i=0;i<n;++i){
+        float u=0.0f,echo=0.0f;unsigned odd=frost_dr_in(rate,x[i],&u);
+        if(odd)echo=dd3_echo_h(s,&r,u,desired,fb,hold);
+        y[i]=frost_rail(x[i]+el*frost_dr_out(rate->a,echo,odd),8.0f);
+     }}
+    if(tail){s->v.pos=r.pos;s->v.valid=r.valid;}else{m->position=r.pos;m->valid=r.valid;}
 }
+FROST_HOT FROST_NOINLINE FROST_OVL(dd3) float frost_dd3_sample(FrostDD3 *s,float x,const float *p)
+{float y;frost_dd3_block(s,&x,&y,1u,p,0);return y;}
 void frost_dm2_reset(FrostDM2 *s)
 {
     s->distance=s->hp=s->phase=0.0f;s->lp[0]=s->lp[1]=0.0f;
@@ -131,14 +138,21 @@ __attribute__((used)) static float (*volatile frost_far_dm2_tap)(const FrostDela
 #define DM2_MAKEUP 1.0057f   /* passband loss of the mapped 80 Hz high-pass; without it INTENS 100 no longer self-oscillates */
 FROST_HOT FROST_NOINLINE FROST_OVL(dm2) void frost_dm2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
-    FrostDM2 *s=(FrostDM2 *)state;FrostDelay *m=s->ring;uint16_t *line=m->line.half;unsigned i;
-    const float desired=p[0]*22.05f,regen=1.05f*p[2]*0.01f,level=1.1f*p[1]*0.01f,hpa=FROST_DR_POLE(frost_onepole(80.0f));
-    float distance=s->distance,l0=s->lp[0],l1=s->lp[1],hp=s->hp,pole=s->pole,wob=s->wob,dwob=s->dwob;
-    unsigned pos=m->position,valid=m->valid;FrostDelayRate r;
+    FrostDM2 *s=(FrostDM2 *)state;FrostDelay *m=s->ring;uint16_t *line;unsigned i,mask=DM2_RING-1u;
+    const float regen=1.05f*p[2]*0.01f,level=1.1f*p[1]*0.01f,hpa=FROST_DR_POLE(frost_onepole(80.0f));
+    float desired=p[0]*22.05f,distance=s->distance,l0=s->lp[0],l1=s->lp[1],hp=s->hp,pole=s->pole,wob=s->wob,dwob=s->dwob;
+    unsigned pos,valid;FrostDelayRate r,*rate;
     (void)p_start;
+    if(m){line=m->line.half;pos=m->position;valid=m->valid;rate=&m->rate;}
+    else if(frost_ring_owner){   /* 2026-12-20: a tail delay beside a ring owner (delay.h) */
+        unsigned len;line=(uint16_t *)(void *)frost_ring_view_dm2(&s->v,distance==0.0f,&len);
+        mask=len-1u;pos=s->v.pos;valid=s->v.valid;rate=&s->v.rate;
+        {const float most=(float)frost_ring_tail_most(FROST_DM2,len);if(desired>most)desired=most;}
+        if(!len){for(i=0;i<n;++i)y[i]=x[i];return;}
+    }else{for(i=0;i<n;++i)y[i]=x[i];return;}
     /* First call after a reset: the resampler state is not frost_dm2_reset's (resident code, kept as it is). */
-    if(distance==0.0f){distance=desired;frost_dr_reset(&m->rate);}
-    r=m->rate;
+    if(distance==0.0f){distance=desired;frost_dr_reset(rate);}
+    r=*rate;
     for(i=0;i<n;++i){
         const float xi=x[i];float u=0.0f,echo=0.0f;const unsigned odd=frost_dr_in(&r,xi,&u);
         if(odd){
@@ -152,19 +166,20 @@ FROST_HOT FROST_NOINLINE FROST_OVL(dm2) void frost_dm2_block(void *state,const f
             }
             read=distance+distance*wob;wob+=dwob;
             d=(unsigned)read;f=read-(float)d;
-            a=d>valid?0.0f:frost_half_load_inl(line[(pos-d)&(DM2_RING-1u)]);
-            b=d>=valid?0.0f:frost_half_load_inl(line[(pos-d-1u)&(DM2_RING-1u)]);
+            a=d>valid?0.0f:frost_half_load_inl(line[(pos-d)&mask]);
+            b=d>=valid?0.0f:frost_half_load_inl(line[(pos-d-1u)&mask]);
             l0+=pole*(a+f*(b-a)-l0);l1+=pole*(l0-l1);
             hp+=hpa*(l1-hp);echo=DM2_MAKEUP*(l1-hp);
             a=echo;   /* frost_soft_clip */
             if(a>3.0f)a=1.0f;else if(a< -3.0f)a=-1.0f;else{b=a*a;a=a*(27.0f+b)/(27.0f+9.0f*b);}
             line[pos]=frost_half_store_inl(frost_rail(u+regen*a,4.0f));
-            pos=(pos+1u)&(DM2_RING-1u);if(valid<DM2_RING-1u)++valid;
+            pos=(pos+1u)&mask;if(valid<mask)++valid;
         }
         y[i]=frost_rail(xi+level*frost_dr_out(r.a,echo,odd),8.0f);
     }
     s->distance=distance;s->lp[0]=l0;s->lp[1]=l1;s->hp=hp;s->pole=pole;s->wob=wob;s->dwob=dwob;
-    m->position=pos;m->valid=valid;m->rate=r;
+    if(m){m->position=pos;m->valid=valid;}else{s->v.pos=pos;s->v.valid=valid;}
+    *rate=r;
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(dm2) float frost_dm2_sample(FrostDM2 *s,float x,const float *p)
 {float y;frost_dm2_block(s,&x,&y,1u,p,0);return y;}

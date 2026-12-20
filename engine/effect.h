@@ -203,6 +203,10 @@ typedef struct {
     FrostEffectState state;
     unsigned bypass_policy, suspended;
 } FrostInstance;
+#include <stddef.h>
+/* 2026-12-20: tail delays read their owner's type, QUALITY and ring through this layout (effects/delay/delay.h). */
+typedef char FrostRingOwnerLayout[(offsetof(FrostInstance,target)==4u*FROST_RING_OWNER_TARGET &&
+                                   offsetof(FrostInstance,state)==4u*FROST_RING_OWNER_STATE && FROST_PARAMETERS==10u)?1:-1];
 extern FrostSplit frost_split;
 extern const FrostEffect frost_effects[FROST_EFFECTS];
 #ifdef FROST_OVERLAYS

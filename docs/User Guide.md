@@ -277,6 +277,34 @@ empty.
 TAIL is saved with the preset. The generic DELAY and REVERB behave as TAIL OFF.
 On a preset change, tails are cut and the output fades through a silent gap.
 
+### A delay beside a reverb that uses the delay memory
+
+SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT and PITCHDLY use the
+delay memory, which holds one effect. One **DIGI, TAPE, BBD or PING** can still share
+the chain with one of them: the delay plays in the part of the memory the other
+effect leaves free, so its longest TIME depends on that effect:
+
+| Beside | Longest TIME (DIGI, TAPE) |
+|---|---|
+| DUCKVERB | 800 ms (all of it) |
+| LOFI | about 630 ms |
+| VERBITY2 / CLEARCOAT in QUALITY STD | about 605 / 560 ms |
+| REVERSE, PITCHDLY | about 258 ms |
+| FREEZE | about 200 ms |
+| SHIMMER | about 165 ms |
+| CLEARCOAT / VERBITY2 in QUALITY HQ | about 120 / 70 ms |
+
+PING's longest TIME is half of these (its memory holds two hops, at most 400 ms), BBD
+keeps its full 300 ms beside DUCKVERB, LOFI and the STD reverbs, and TAPE in QUALITY
+STD reaches twice the time. TIME keeps its full range and its stored value: when it
+is set past the room, the screen shows the longest time with MAX (for example
+165MAX) and the delay plays that; with the other effect removed it plays the stored
+time again. A tap tempo that does not fit is halved (a quarter becomes an eighth) so
+the echoes stay on the beat. Switching VERBITY2 or CLEARCOAT between STD and HQ
+changes the room and restarts the delay empty. ANT DELAY cannot join such a pair,
+and two delays still do not share the memory. A block the pedal refuses for this
+shows **MEMORY IN USE** with the block in the way (SHARES WITH SHIMMER).
+
 ### Shimmer
 
 **SHIMMER** (REVERB) is a shimmer reverb: a smooth, slowly moving plate whose
@@ -287,9 +315,10 @@ soft, glassy pad over the reverb.
 feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
-soft), **SIZE** the size of the room. It uses the delay memory, so it cannot
-share a chain with DIGI, BBD, DELAY, TAPE or PING (ANT DELAY, a short slapback,
-fits beside it); it costs about 1.5 times
+soft), **SIZE** the size of the room. It uses the delay memory: DELAY cannot
+share a chain with it, and DIGI, TAPE, BBD or PING can, with TIME up to about 165 ms
+(see A delay beside a reverb that uses the delay memory; ANT DELAY, a short
+slapback, fits beside it too); it costs about 1.5 times
 TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave
 runs at twice the tank's rate, so the shimmer reaches up to 9 kHz (TONE sets how high).
 With OUTPUT MODE on STEREO the two halves of the tank and the octave's two grains are
@@ -338,8 +367,8 @@ the CHAIN or STOMP screen:
 With LATCH or MOMENT, freezing a FREEZE that is switched off also switches it
 on, and the footswitch light is on while the pad is held. CTL mode (GLOBAL
 SETTINGS → DISPLAY → FOOTSWITCH = CTL) takes priority on the CHAIN screen.
-FREEZE uses the delay memory, so it cannot share a chain with a delay or
-SHIMMER.
+FREEZE uses the delay memory, so it cannot share a chain with SHIMMER or
+DELAY; DIGI, TAPE, BBD or PING can share it, with TIME up to about 200 ms.
 
 ### Momentary effects: stutter, tape stop and glitch
 
@@ -1217,6 +1246,7 @@ not a firmware image.
 | Sound drops out briefly, then fades back in | The audio processor caught an invalid signal, reset the effects and resumed after about 50 ms. If it happens three times within two seconds, the output stays silent until you restart the pedal. Report the chain and steps |
 | CHAIN TOO BIG | The chosen effects do not fit together; replace one of the larger effects (see section 3) |
 | DSP LIMIT | The chain would overload the audio processor; replace a heavy effect (see section 3) |
+| MEMORY IN USE | The new block needs a memory another block holds (SHARES WITH names it): two delays, two reverbs of the REVERB/SPACE/SPRING kind, or a pair the delay memory cannot hold (see A delay beside a reverb that uses the delay memory) |
 | The computer sees no GP-5 audio device | The release includes USB audio. Check the installed version, USB data cable and computer audio-device settings |
 | A phone cannot find the GP-5 over Bluetooth | Set SYSTEM → BLUETOOTH to ON and connect through a BLE MIDI client to Frost; ordinary Bluetooth audio pairing is not supported |
 | The phone or computer lists the pedal as **OpenGP5** | Earlier images gave that name after connecting and the device kept it. Remove (forget) the pedal in its Bluetooth settings or MIDI app and connect again: it shows as **Frost** |

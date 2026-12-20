@@ -54,10 +54,14 @@ typedef char CcClearCovers[(CC_CLEAR*CC_CLEAR_STEP*2u>=FROST_CLEARCOAT_WORDS)?1:
  * halves, D = (delay + 1) >> 1 with a minimum of 2 core steps, and one pointer t over a 16,384-word window
  * (as VERBITY2 STD): written at (base - t), read D steps later at (base + D - t). Bases are cumulative
  * (largest D over all SELECTs + 1): 168,830,555,312,347,564,507,882,133,1321,705,585,6,1552,58,1183. */
-#define CC_SM 0x3FFFu
+/* 2026-12-20: the STD window is the 9,728 words the lines need (was a masked 16,384), so a tail delay fits after it
+ * (engine/metadata.h FROST_RING_CC_STD). The pointer wraps by compare instead of a mask; the audio is the same. */
+#define CC_W FROST_RING_CC_STD
 static const unsigned short cc_bstd[FROST_CLEARCOAT_LINES+1u] FROST_XDATA={
     0,169,1000,1556,1869,2217,2782,3290,4173,4307,5629,6335,6921,6928,8481,8540,9724};
-typedef char CcStdFits[(9724u<=CC_SM+1u && CC_SM+1u<=FROST_CLEARCOAT_WORDS)?1:-1];   /* cc_bstd[16]: every D + 1 inside the window and the ring */
+typedef char CcStdFits[(9724u<=CC_W && CC_W%2u==0u && CC_W<=FROST_CLEARCOAT_WORDS)?1:-1];   /* cc_bstd[16]: every D + 1 inside the window and the ring */
+/* Ring index base - t (base < CC_W, t < CC_W) on the wrapping window. */
+static inline __attribute__((always_inline)) unsigned cc_at(unsigned base,unsigned t){unsigned k=base+CC_W-t;return k>=CC_W?k-CC_W:k;}
 
 void frost_clearcoat_reset(FrostClearcoat *s)
 {FrostDelay *r=s->ring;memset(s,0,sizeof(*s));s->ring=r;s->sel=0xFFu;if(r){r->position=r->valid=0;frost_dr_reset(&r->rate);}}
@@ -79,7 +83,7 @@ static inline __attribute__((always_inline)) float cc_line(int16_t *b,CcLine *l,
 {unsigned q=l->at;const unsigned end=l->end;cc_wr(b,q,in);if(++q>=end)q=l->start;l->at=(unsigned short)q;return (float)b[q];}
 #define CC_LN(j,in) cc_line(b,ln+(j),(in))
 /* STD line step: one pointer t, written at (base - t), read at (base + D - t). */
-#define CC_LS(j,in) (cc_wr(b,(cc_bstd[j]-t)&CC_SM,(in)),(float)b[(rs[j]-t)&CC_SM])
+#define CC_LS(j,in) (cc_wr(b,cc_at(cc_bstd[j],t),(in)),(float)b[cc_at(rs[j],t)])
 /* Orthogonal 4x4 Householder: y_i = x_i - 0.5 * sum (the original's 2 x_i - sum, halved). */
 #define CC_H4 do{float h_=0.5f*(a0+a1+a2+a3);c0=a0-h_;c1=a1-h_;c2=a2-h_;c3=a3-h_;}while(0)
 /* One network step in ring units (input in, line access LN): leaves wet and side, updates fb0..3 and pm. */
@@ -110,7 +114,8 @@ FROST_HOT FROST_NOINLINE FROST_OVL(clearcoat) void frost_clearcoat_block(void *s
                 for(j=0;j<4u;++j){s->fb[j]=0.0f;s->st[j]=0.0f;}for(j=0;j<16u;++j)s->pos[j]=0;}
             s->sel=(unsigned char)want;s->hq=(unsigned char)hq;
             if(k>CC_CLEAR-s->clear)k=CC_CLEAR-s->clear;
-            from=s->clear*CC_CLEAR_STEP;to=(s->clear+k)*CC_CLEAR_STEP;if(to>CC_N/2u)to=CC_N/2u;
+            from=s->clear*CC_CLEAR_STEP;to=(s->clear+k)*CC_CLEAR_STEP;
+            {const unsigned most=(s->hq?CC_N:CC_W)/2u;if(to>most)to=most;}   /* STD: its window only (a tail delay may follow) */
             for(j=from;j<to;++j)w[j]=0u;
             s->clear+=k;
             for(j=0;j<k;++j,++i){y[i]=x[i]-mix*x[i];if(st)frost_side_write(0.0f);}
@@ -130,7 +135,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(clearcoat) void frost_clearcoat_block(void *s
             if(run_hq){
                 CC_TANK(CC_LN,xi*CC_SCALE);
             }else{float u=0.0f;float hs[3];unsigned odd=frost_dr_in(&rt,xi,&u);
-                if(odd){float in=u*CC_SCALE;CC_TANK(CC_LS,in);++t;}
+                if(odd){float in=u*CC_SCALE;CC_TANK(CC_LS,in);if(++t==CC_W)t=0;}
                 hs[0]=sh0;hs[1]=sh1;hs[2]=sh2;
                 wet=frost_dr_out(rt.a,wet,odd);
                 if(st){side=frost_dr_out(hs,side,odd);sh0=hs[0];sh1=hs[1];sh2=hs[2];}

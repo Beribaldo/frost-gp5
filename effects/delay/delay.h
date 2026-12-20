@@ -29,6 +29,22 @@ typedef struct {
     float distance;
     FrostDelayRate rate;
 } FrostDelay;
+/* 2026-12-20: tail delays (engine/metadata.h frost_ring_tail_ok). DIGI, TAPE, BBD and PING beside a ring owner run in
+ * the ring's free end: the chain's binder (frost_ring_bind, engine/chain.h) clears their ring pointer (so their
+ * resident resets never touch the owner's header) and points frost_ring_owner at the owner's FrostInstance; their
+ * kernels then work in the owner's ring words [start .. start + frost_ring_tail_len) with this view in their own slot
+ * state. start follows the owner's QUALITY every block (VERBITY2/CLEARCOAT STD leave more room); a new start, or a reset
+ * (distance 0) after an echo was recorded, starts an empty view. One 4-byte pointer: LARGE had 4 bytes left. */
+typedef struct { unsigned start,pos,valid; FrostDelayRate rate; } FrostRingView;
+extern const unsigned *frost_ring_owner;   /* the owner's FrostInstance (its type first), or 0: no tail delay */
+#define FROST_RING_OWNER_TARGET 1u         /* FrostInstance.target, in words (engine/effect.h checks) */
+#define FROST_RING_OWNER_STATE 24u         /* FrostInstance.state (the owner's ring pointer first), in words */
+/* The ring an int16 echo path works in for one block: the shared ring's start and header (one delay-class block) or
+ * the free end beside an owner (a tail delay). Copied in and out once a block. */
+typedef struct { int16_t *pcm; unsigned pos,valid,len; } FrostRingRun;
+#include "../../engine/metadata.h"
+typedef char FrostRingWords[(FROST_RING_WORDS==FROST_DELAY_WORDS)?1:-1];
+
 /* One full-rate sample in: on odd phases returns 1 with the decimated input
  * u = 0.25 x[n-2] + 0.5 x[n-1] + 0.25 x[n] (one half-rate step to run). */
 static inline __attribute__((always_inline)) unsigned frost_dr_in(FrostDelayRate *r,float x,float *u)
@@ -41,6 +57,27 @@ static inline __attribute__((always_inline)) unsigned frost_dr_in(FrostDelayRate
 static inline __attribute__((always_inline)) float frost_dr_out(float *h,float h0,unsigned odd)
 {float y;if(!odd)return h[1];y=0.0625f*(9.0f*(h[1]+h[0])-(h[2]+h0));h[2]=h[1];h[1]=h[0];h[0]=h0;return y;}
 static inline __attribute__((always_inline)) void frost_dr_reset(FrostDelayRate *r){unsigned i;r->phase=0;r->x1=r->x2=0.0f;for(i=0;i<3;++i)r->a[i]=r->b[i]=0.0f;}
+/* The tail delay's words and length for this block: refreshes the view when the owner's room moved or after a reset. */
+static inline __attribute__((always_inline)) int16_t *frost_ring_view(FrostRingView *v,unsigned tail,unsigned fresh,unsigned *len)
+{
+    const unsigned *o=frost_ring_owner;const unsigned type=o[0],k=frost_ring_owner_q(type);
+    const float q=k<FROST_PARAMETERS?((const float *)(const void *)(o+FROST_RING_OWNER_TARGET))[k]:0.0f;
+    FrostDelay *ring=*(FrostDelay *const *)(const void *)(o+FROST_RING_OWNER_STATE);
+    const unsigned start=frost_ring_tail_start(type,q);
+    if((fresh && v->valid) || v->start!=start){v->start=start;v->pos=v->valid=0;frost_dr_reset(&v->rate);}   /* fresh: a reset (distance 0) since the last echo was recorded */
+    *len=frost_ring_tail_len(tail,start);
+    return ring->line.pcm+start;
+}
+/* One copy per kernel module, out of line and size-optimized (it runs once a block; inlined, GCC copied its tail into
+ * every case): FROST_RING_VIEW_FN(dd3,FROST_DD3) defines frost_ring_view_dd3 in DIGI's overlay module. */
+#if defined(__arm__) && defined(GP5_FIRMWARE) && defined(__GNUC__)
+#define FROST_RING_COLD __attribute__((optimize("Os","no-tree-loop-distribute-patterns")))   /* one attribute: a second undoes the first */
+#else
+#define FROST_RING_COLD
+#endif
+#define FROST_RING_VIEW_FN(mod,tail) \
+    FROST_HOT FROST_NOINLINE FROST_RING_COLD FROST_OVL(mod) static int16_t *frost_ring_view_##mod(FrostRingView *v,unsigned fresh,unsigned *len) \
+    {return frost_ring_view(v,(tail),fresh,len);}
 /* One-pole coefficient a at 44,100 Hz -> the same filter at 22,050 Hz (two steps). */
 #define FROST_DR_POLE(a) (1.0f-(1.0f-(a))*(1.0f-(a)))
 /* Float -> binary16, integer-only so host and pedal agree bit for bit.

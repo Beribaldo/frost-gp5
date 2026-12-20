@@ -34,8 +34,17 @@ assert.equal(roomFor(cat, full, {}, 0).fits(ot, oct), true);
 assert.equal(roomFor(cat, full, {}, 1).fits(ot, oct), false);
 assert.equal(addCost(nt, nam), Math.min(...nam.loadBy.costs));
 // One delay-memory effect at a time (DIGI, SHIMMER, REVERSE, LOFI ...), whatever the DSP left; REVERB has its own room.
+// 2026-12-20: except a tail delay (DIGI, TAPE, BBD, PING) beside an owner that leaves room (SHIMMER, LOFI ...).
 const id = s => Number(by(s)[0]), chain = (...s) => [...s.map(id), ...Array(9 - s.length).fill(E)];
-for (const s of ['REVERSE', 'LOFI', 'DUCKVERB', 'SHIMMER', 'TAPE']) assert.deepEqual(refusal(cat, chain('DIGI'), {}, 1, id(s)), { kind: 'shared', with: id('DIGI') }, s);
+for (const s of ['TAPE', 'BBD', 'PING', 'DELAY', 'DUALECHO', 'TAPESTOP']) assert.deepEqual(refusal(cat, chain('DIGI'), {}, 1, id(s)), { kind: 'shared', with: id('DIGI') }, s);
+for (const s of ['REVERSE', 'LOFI', 'DUCKVERB', 'SHIMMER', 'FREEZE', 'PITCHDLY', 'VERBITY2', 'CLEARCOAT']) {
+  assert.equal(refusal(cat, chain('DIGI'), {}, 1, id(s)), null, s);
+  assert.equal(refusal(cat, chain(s), {}, 1, id('TAPE')), null, s);
+  assert.deepEqual(refusal(cat, chain(s), {}, 1, id('DELAY')), { kind: 'shared', with: id(s) }, s);
+  assert.deepEqual(refusal(cat, chain(s, 'DIGI'), {}, 2, id('PING')), { kind: 'shared', with: id(s) }, s);
+}
+assert.deepEqual(refusal(cat, chain('SHIMMER', 'ANTDLY'), {}, 2, id('DIGI')), { kind: 'shared', with: id('SHIMMER') }, 'no tail delay beside ANT DELAY');
+assert.deepEqual(refusal(cat, chain('SHIMMER'), {}, 1, id('LOFI')), { kind: 'shared', with: id('SHIMMER') }, 'two owners');
 assert.equal(refusal(cat, chain('DIGI'), {}, 0, id('LOFI')), null, 'replacing the delay itself is fine');
 assert.equal(refusal(cat, chain('DIGI'), {}, 1, id('SPACE')), null);
 // ANT DELAY (109) takes the delay memory's free end: beside SHIMMER and the reverbs that leave it, never beside one that fills it, one at a time.

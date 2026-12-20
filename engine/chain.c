@@ -82,6 +82,9 @@ int frost_chain_configure(FrostChain *s,const unsigned *types,unsigned count)
     }
     s->pre_count=count;
     frost_side_route(s,0);
+#ifndef FROST_ANTDLY_IN_ADMISSION
+    frost_ring_bind(s);   /* the release DSP binds in frost_ovl_plan_load */
+#endif
     return 1;
 }
 /* effects/split: WIDTH needs the two paths to meet at the output, or at a RAINSEL with only mono-safe blocks after
@@ -238,6 +241,9 @@ FROST_RECALL_COMMIT_RAM FROST_COLD static void frost_chain_commit_route(FrostCha
     }
     if(frost_ir_bypass_pending<2u){frost_ir_bypass=frost_ir_bypass_pending;frost_ir_bypass_pending=2u;}
     frost_side_route(s,amp);   /* beta.14 stereo fold rule */
+#ifndef FROST_ANTDLY_IN_ADMISSION
+    frost_ring_bind(s);   /* 2026-12-20: tail delays (engine/chain.h); the release DSP binds in frost_ovl_plan_load */
+#endif
 #ifdef FROST_IR_LINK
     if(frost_ir_remote_pending<2u){frost_ir_remote=frost_ir_remote_pending;frost_ir_remote_pending=2u;}
 #endif

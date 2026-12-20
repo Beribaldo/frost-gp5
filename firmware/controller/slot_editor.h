@@ -307,6 +307,21 @@ static int tap_param(unsigned type)
     }
     return -1;
 }
+/* 2026-12-20: a tail delay beside a ring owner (engine/metadata.h frost_ring_tail_ok): the longest TIME it plays, in
+ * ms, from the chain and the owner's QUALITY as the editor holds them; 0 when it is not capped. TIME keeps its full
+ * range and the stored value; the screen shows the cap with MAX, and a tap halves to fit. */
+static unsigned tail_cap_ms(unsigned slot)
+{
+    unsigned i,t=editor.types[slot],o=FROST_SLOT_COUNT,delays=0,q,most,ms;float qv=0.0f;const FrostControlEffect *e;
+    if(slot>=FROST_SLOT_COUNT || !frost_ring_tail_ok(t))return 0;
+    for(i=0;i<FROST_SLOT_COUNT;++i)if(frost_type_is_delay(editor.types[i])){++delays;if(i!=slot)o=i;}
+    if(delays!=2u || o==FROST_SLOT_COUNT || !frost_ring_owner_ok(editor.types[o]))return 0;
+    q=frost_ring_owner_q(editor.types[o]);if(q<FROST_PARAMETERS)qv=(float)editor_integer(&editor,o,q);
+    most=frost_ring_tail_most(t,frost_ring_tail_len(t,frost_ring_tail_start(editor.types[o],qv)));
+    ms=t==FROST_TAPE && editor_integer(&editor,slot,7u)==1?most*40u/441u:most*20u/441u;   /* TAPE STD: 11,025 Hz core, else 22,050 */
+    e=frost_control_find(t);i=frost_ring_tail_time_p(t);
+    return e && i<e->count && (int)ms<e->p[i].maximum?ms:0u;
+}
 /* Delay time / modulation period for a beat: 1/4, dotted 1/8 (3/4) or 1/8 (1/2). */
 static unsigned tap_period(unsigned beat){unsigned n=tap_note_now();return n==1u?beat*3u/4u:n==2u?beat/2u:beat;}
 static void tap_apply(unsigned slot,unsigned beat,uint32_t now)
@@ -316,6 +331,8 @@ static void tap_apply(unsigned slot,unsigned beat,uint32_t now)
     p=&frost_control_find(editor.types[slot])->p[j];
     /* REVERSE: a note value that fits TIME (a slow beat's half, a fast beat's double) rather than a clamp off the beat */
     if(editor.types[slot]==FROST_REVERSE){while(period>(unsigned)p->maximum)period/=2u;while(period<(unsigned)p->minimum)period*=2u;}
+    /* a tail delay beside a reverb: the note value that fits its room (a quarter becomes an eighth), on the beat */
+    {unsigned cap=(unsigned)j==frost_ring_tail_time_p(editor.types[slot])?tail_cap_ms(slot):0u;while(cap && period>cap && period>=2u*(unsigned)p->minimum)period/=2u;}
     v=p->unit[0]=='M'?(int)period:(int)((1000u*(unsigned)p->scale+period/2u)/period);
     if(v<p->minimum)v=p->minimum;if(v>p->maximum)v=p->maximum;
     if(editor_queue_parameter(&editor,slot,(unsigned)j,v)){changed=1;tap_beat[slot]=beat;tap_value[slot]=v;tap_phase[slot]=now;}
@@ -927,7 +944,10 @@ static void render(void)
             }else if(editor.types[selected]==FROST_FCM && ip==0u){   /* the amp model: its word, not a knob */
                 draw_dy=-8;icon_nam(cx,color);draw_dy=0;(void)pick_name(0u,(unsigned)(v<0?0:v),shown);menu_word(cx,66,shown,sel?color:INK,46);continue;
             }else {draw_dy=-6;knob_draw(cx,50,(unsigned)((long)(v-p->minimum)*1000L/(long)(p->maximum>p->minimum?p->maximum-p->minimum:1)),color,BG,22);draw_dy=0;}
-            formatted(shown,p,v);menu_word(cx,66,shown,wc,46);   /* its value (blue while it is being turned) */
+            formatted(shown,p,v);
+            {unsigned cap=ip==frost_ring_tail_time_p(editor.types[selected])?tail_cap_ms(selected):0u;   /* a tail delay past its room: "165MAX" */
+             if(cap && v>(int)cap){char *q=number(shown,cap);*q++='M';*q++='A';*q++='X';*q=0;}}
+            menu_word(cx,66,shown,wc,46);   /* its value (blue while it is being turned) */
             }
         }
         if(message){rect(0,0,160,12,BG);text(5,3,message,LIST_ALERT);}   /* an error: over the tops of the frames */

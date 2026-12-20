@@ -84,7 +84,10 @@ typedef char FrostEffectCapacity[(FROST_EFFECTS<=FROST_EFFECT_CAPACITY && FROST_
 #ifndef FROST_SLOT_COUNT   /* a test harness may build another count, e.g. -DFROST_SLOT_COUNT=9u */
 #define FROST_SLOT_COUNT 9u
 #endif
-#define FROST_DELAY_WORKSPACES 1u
+/* One delay ring (FrostDelay), but since 2026-12-20 up to two delay-class blocks may share it: a tail delay
+ * (frost_ring_tail_ok) in the free end beside an owner that leaves one (frost_ring_owner_ok); frost_ring_step
+ * below says which pairs. The route code counts up to this many; the pairing rule does the rest. */
+#define FROST_DELAY_WORKSPACES 2u
 #ifndef FROST_MOD_WORKSPACES
 #ifdef FROST_IR_LINK
 /* Stage 5 (31y16): the DSP RAM freed by moving the IR to the controller holds
@@ -131,6 +134,72 @@ FROST_META_INLINE unsigned frost_type_is_reverb(unsigned type)
 #define FROST_ANTDLY_OFF 18432u
 FROST_META_INLINE unsigned frost_antdly_partner_ok(unsigned type)
 {return type==FROST_SHIMMER || type==FROST_FREEZE || type==FROST_REVERSE || type==FROST_LOFI || type==FROST_DUCKVERB || type==FROST_PITCHDLY;}
+/* 2026-12-20: tail delays. DIGI, TAPE, BBD and PING can run in the delay ring's free end beside one delay-class
+ * owner that leaves room (the reverbs on the ring, FREEZE and PITCH DELAY). The owner keeps the ring's start and its
+ * header (position, valid, rate); the tail delay keeps its position, fill count and resampler in its own slot state
+ * (FrostRingView, effects/delay/delay.h) and its TIME is capped by the room left (frost_ring_tail_len). Words each
+ * owner uses from the start (each owner's file checks them against its own constants); VERBITY2 and CLEARCOAT use
+ * less in QUALITY STD. */
+#define FROST_RING_WORDS 22088u   /* FROST_DELAY_WORDS (effects/delay/delay.h checks it) */
+#define FROST_RING_VB_STD 8736u   /* VERBITY2 STD window (effects/verbity2) */
+#define FROST_RING_CC_STD 9728u   /* CLEARCOAT STD window (effects/clearcoat) */
+FROST_META_INLINE unsigned frost_ring_tail_ok(unsigned type)
+{return type==FROST_DD3 || type==FROST_TAPE || type==FROST_DM2 || type==FROST_PINGPONG;}
+FROST_META_INLINE unsigned frost_ring_owner_ok(unsigned type)
+{return frost_antdly_partner_ok(type) || type==FROST_VERBITY2 || type==FROST_CLEARCOAT;}
+/* The owner's QUALITY parameter that changes the words it uses, or FROST_PARAMETERS (none). */
+FROST_META_INLINE unsigned frost_ring_owner_q(unsigned owner)
+{return owner==FROST_VERBITY2?5u:owner==FROST_CLEARCOAT?3u:FROST_PARAMETERS;}
+/* First ring word the tail delay may use beside owner (q: the owner's QUALITY value). */
+FROST_META_INLINE unsigned frost_ring_tail_start(unsigned owner,float q)
+{
+    switch(owner){
+    case FROST_SHIMMER:return 18432u;
+    case FROST_FREEZE:return 17634u;
+    case FROST_REVERSE:case FROST_PITCHDLY:return 16384u;
+    case FROST_LOFI:return 8192u;
+    case FROST_DUCKVERB:return 4096u;
+    case FROST_VERBITY2:return q>0.5f?FROST_RING_VB_STD:20520u;   /* QUALITY 1 STD, 0 HQ */
+    case FROST_CLEARCOAT:return q>0.5f?19424u:FROST_RING_CC_STD;  /* QUALITY 0 STD, 1 HQ */
+    default:return FROST_RING_WORDS;
+    }
+}
+/* Ring words the tail delay works in from start: BBD's ring is masked (a power of two, at most its 8,192). */
+FROST_META_INLINE unsigned frost_ring_tail_len(unsigned tail,unsigned start)
+{unsigned room=start<FROST_RING_WORDS?FROST_RING_WORDS-start:0u,m=8192u;if(tail!=FROST_DM2)return room;while(m>room)m>>=1;return m;}
+/* The longest delay a tail delay reaches in its ring, in its core samples (DIGI, TAPE HQ, BBD, PING: 22,050 Hz; TAPE
+ * STD: 11,025 Hz; PING: one hop, the ring holds two). Each kernel clamps TIME to it. */
+FROST_META_INLINE unsigned frost_ring_tail_most(unsigned tail,unsigned len)
+{
+    unsigned most=len>3u?len-3u:0u,full=tail==FROST_PINGPONG?8820u:tail==FROST_DM2?6615u:17640u;   /* PING 400, BBD 300, else 800 ms */
+    if(tail==FROST_PINGPONG)most>>=1;
+    if(tail==FROST_DM2)most=most-most/512u;   /* the clock wobble reads up to 0.15 % further */
+    return most<full?most:full;
+}
+/* The TIME parameter of a tail delay (DIGI: TIME is its third control). */
+FROST_META_INLINE unsigned frost_ring_tail_time_p(unsigned tail){return tail==FROST_DD3?2u:0u;}
+/* Pairing rule on the ring, one type at a time inside the existing slot loops (start at 0). Bits 0..1: ANT DELAYs
+ * (a second sets bit 1), bits 2..3: delay-class blocks (up to 3), bit 4: a tail delay, bit 5: an owner that leaves
+ * room, bit 6: a delay-class block that fills ANT DELAY's tail. */
+FROST_META_INLINE unsigned frost_ring_step(unsigned st,unsigned type)
+{
+    if(type==FROST_ANTDLY)return (st&3u)?st|2u:st|1u;
+    if(frost_type_is_delay(type)){
+        unsigned d=(st>>2)&3u;if(d<3u)st=(st&~12u)|((d+1u)<<2);
+        if(frost_ring_tail_ok(type))st|=16u;
+        if(frost_ring_owner_ok(type))st|=32u;
+        if(!frost_antdly_partner_ok(type))st|=64u;
+    }
+    return st;
+}
+/* One ANT DELAY at most, beside no tail-filling block; or a tail delay and an owner, without ANT DELAY. */
+FROST_META_INLINE unsigned frost_ring_admits(unsigned st)
+{
+    unsigned a=st&3u,d=(st>>2)&3u;
+    if(a>1u)return 0u;
+    if(d<=1u)return !(a && (st&64u));
+    return d==2u && !a && (st&48u)==48u;
+}
 /* Route admission, one type at a time inside the existing slot loops: start at 0, step every type, and
  * frost_antdly_admits says whether the route may hold it: at most one ANT DELAY (a second adds 4), and the
  * ring's owner, if any, a partner (bit 1 marks one that fills the tail; bit 0 is ANT DELAY). */
@@ -152,8 +221,8 @@ FROST_META_INLINE unsigned frost_antdly_step(unsigned st,unsigned type)
 #else
 #define FROST_ANTDLY_RING_HERE(type) (frost_type_is_delay(type) || (type)==FROST_ANTDLY)
 #define FROST_ANTDLY_DECL unsigned ants=0;
-#define FROST_ANTDLY_STEP(st,type) ((st)=frost_antdly_step((st),(type)))
-#define FROST_ANTDLY_REFUSES(st) (!frost_antdly_admits(st))
+#define FROST_ANTDLY_STEP(st,type) ((st)=frost_ring_step((st),(type)))   /* 2026-12-20: ANT DELAY's rule and the tail delays' */
+#define FROST_ANTDLY_REFUSES(st) (!frost_ring_admits(st))
 #endif
 /* Defaults are a preset contract, not the number of registered effect types. */
 static inline unsigned frost_default_type(unsigned slot)

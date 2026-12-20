@@ -66,6 +66,12 @@ export function refusal(catalog, types, vals, s, type) {
   if (!eff || types[s] === Number(type)) return null;
   const same = eff.room ? others.filter(t => catalog.effects[t]?.room === eff.room) : [];
   if (eff.room && catalog.rooms && same.length >= catalog.rooms[eff.room]) return { kind: 'shared', with: same[0] };
+  // 2026-12-20: two delay-memory effects (room 2) share it only as a tail delay (DIGI, TAPE, BBD, PING) beside an owner
+  // that leaves room (engine/metadata.h frost_ring_step), and without ANT DELAY.
+  if (eff.room === 2 && same.length) {
+    const o = catalog.effects[same[0]], pair = (eff.tailDelay && o?.tailOwner) || (eff.tailOwner && o?.tailDelay);
+    if (!pair || others.some(t => catalog.effects[t]?.ringTail)) return { kind: 'shared', with: same[0] };
+  }
   // ANT DELAY takes the delay memory's tail (engine/metadata.h frost_antdly_step): one of it, beside no delay-room
   // effect (room 2) but those that leave the tail free. { kind: 'tail', with } names the one in the way.
   const ant = others.find(t => catalog.effects[t]?.ringTail), fills = t => catalog.effects[t]?.room === 2 && !catalog.effects[t]?.leavesTail;

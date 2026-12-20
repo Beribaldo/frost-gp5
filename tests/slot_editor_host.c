@@ -161,6 +161,7 @@ API unsigned ge_actual_revision(void){return slot_protocol.revision;}
 API unsigned ge_error(void){return editor.error;}
 API unsigned ge_clash(void){return editor.clash;}   /* error 6: the block that holds the memory */
 API unsigned ge_refusals(void){return editor.refusals;}
+API unsigned ge_tail_cap(unsigned slot){return tail_cap_ms(slot);}   /* 2026-12-20: a tail delay's TIME cap in ms (0: none) */
 API unsigned ge_route_state(void){return editor.route_state;}
 API unsigned ge_calls(void){return wire_calls;}
 API unsigned ge_mutations(void){return mutations;}

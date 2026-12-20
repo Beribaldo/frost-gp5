@@ -108,10 +108,14 @@ static inline __attribute__((always_inline)) float vb_abs(float x)
 #ifndef VB_STD_IMG
 #define VB_STD_IMG 1        /* the linear interpolation's image pole (0: none; saves 76, +5 dB of images over 6 kHz) */
 #endif
-#define VB_SM 0x3FFFu
+/* 2026-12-20: the STD window is the 8,736 words its 15 lines need (was a masked 16,384), so a tail delay fits after
+ * it (engine/metadata.h FROST_RING_VB_STD). The pointer wraps by compare instead of a mask; the audio is the same. */
+#define VB_W FROST_RING_VB_STD
 static const unsigned short vb_bstd[25]={  /* cumulative (vb_len/2 + 1) */
     0,762,1518,2268,2998,3722,4383,5013,5610,6145,6652,7159,7586,8006,8370,8730,9057,9331,9593,9773,9893,9999,10098,10164,10218};
-typedef char VbStdFits[((unsigned)10218u+41u+1u<=VB_SM+1u && VB_SM+1u<=FROST_VERBITY2_WORDS)?1:-1];
+typedef char VbStdFits[((unsigned)8730u<=VB_W && VB_STD_G==3u && VB_W%2u==0u && VB_W<=FROST_VERBITY2_WORDS)?1:-1];   /* vb_bstd[15]: lines 0..14 */
+/* Ring index base - t (base < VB_W, t < VB_W) on the wrapping window. */
+static inline __attribute__((always_inline)) unsigned vb_at(unsigned base,unsigned t){unsigned k=base+VB_W-t;return k>=VB_W?k-VB_W:k;}
 
 /* After a reset or a QUALITY change: clear the ring in pieces (dry only meanwhile).
  * Runs from the pool copy: the zero loops must not become a (relative) memset call. */
@@ -130,7 +134,7 @@ FROST_HOT FROST_NOINLINE VB_COLD FROST_OVL(verbity2) static void vb_wipe(FrostVe
         for(i=0;i<25u;++i)s->pos[i]=0;
     }
     if(c>VB_CLEAR)c=VB_CLEAR;
-    to=c*VB_CLEAR_STEP;if(to>FROST_VERBITY2_WORDS/2u)to=FROST_VERBITY2_WORDS/2u;
+    to=c*VB_CLEAR_STEP;{const unsigned most=(s->hq?FROST_VERBITY2_WORDS:VB_W)/2u;if(to>most)to=most;}   /* STD: its window only (a tail delay may follow) */
     for(i=s->clear*VB_CLEAR_STEP;i<to;++i)w[i]=0u;
     s->clear=c;
 }
@@ -155,6 +159,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) void frost_verbity2_block(void *sta
     if(hq!=s->hq){s->hq=hq;s->clear=0;}   /* QUALITY changed: clear again (23 ms without wet) */
     if(s->clear<VB_CLEAR){vb_wipe(s,b,n);for(i=0;i<n;++i){y[i]=x[i]-mix*x[i];if(st)frost_side_write(0.0f);}return;}
     {float hp=s->hp,lp=s->lp,sl=s->sl,fb[5],pv[5];VbLine ln[25];unsigned j,t=s->pos[0];
+     if(!hq && t>=VB_W)t=0;   /* an HQ line position left over: the window restarts (the ring was cleared) */
      const float ain=FROST_DR_POLE(frost_onepole(3800.0f)),img=FROST_DR_POLE(frost_onepole(5000.0f));   /* STD */
      unsigned ph=s->ph;float za0=s->za[0],za1=s->za[1],uh=s->uh,ol=s->ol,zi=s->zi;
      FrostDelayRate rt=m->rate;
@@ -204,12 +209,12 @@ FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) void frost_verbity2_block(void *sta
                     if(st){side=VB_OUT_HQ*(r0-r1+r2-r3+r4);sl+=out_lp*(side-sl);side=sl;}
                 }else{
                     do{
-#define VB_STD_LINE(j) {r##j=vb_rd(b,(l[j].end-t)&VB_SM);vb_wr(b,(l[j].start-t)&VB_SM,c##j);}
+#define VB_STD_LINE(j) {r##j=vb_rd(b,vb_at(l[j].end,t));vb_wr(b,vb_at(l[j].start,t),c##j);}
                         VB_STD_LINE(0) VB_STD_LINE(1) VB_STD_LINE(2) VB_STD_LINE(3) VB_STD_LINE(4)
                         sum=r0+r1+r2+r3+r4;VB_H5(c,r,sum)
                         l+=5;
                     }while(l!=ln+VB_STD_G*5u);
-                    ++t;
+                    if(++t==VB_W)t=0;
                     {float w2=VB_OUT_STD*sum;wet=0.5f*(ol+w2);ol=w2;}
                     if(st){float s2=VB_OUT_STD*(r0-r1+r2-r3+r4),ps=sl;sl+=side_lp_q*(s2-sl);side=0.5f*(ps+sl);}
                 }
@@ -229,7 +234,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) void frost_verbity2_block(void *sta
      s->ph=ph;s->za[0]=za0;s->za[1]=za1;s->uh=uh;s->ol=ol;s->zi=zi;
      for(j=0;j<5u;++j){s->fb[j]=fb[j];s->pv[j]=pv[j];}
      if(lines){if(hq)for(j=0;j<25u;++j)s->pos[j]=(unsigned short)(ln[j].at-ln[j].start);
-     else s->pos[0]=(unsigned short)(t&VB_SM);}}
+     else s->pos[0]=(unsigned short)t;}}
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) float frost_verbity2_sample(FrostVerbity2 *s,float x,const float *p)
 {float y;frost_verbity2_block(s,&x,&y,1u,p,0);return y;}

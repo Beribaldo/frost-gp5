@@ -626,6 +626,8 @@ FROST_XCODE float frost_x_clipper_sample(FrostEffectState *s,float x,const float
 #endif
 /* effects/linesel: what the OFF (or fading) selectors took out of the chain in this block. No
  * history to reset (a route commit may come before the output stage has collected the block). */
+/* 2026-12-20: the ring owner beside a tail delay, set by frost_ring_bind (engine/chain.h); zero: none. */
+const unsigned *frost_ring_owner FROST_RAM_TAIL_APPEND;
 float frost_line_tap[FROST_SIDE_BLOCK] FROST_RAM_TAIL_APPEND;
 unsigned frost_line_used FROST_RAM_TAIL_APPEND;
 const float *frost_chain_dry FROST_RAM_TAIL_APPEND;

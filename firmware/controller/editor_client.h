@@ -131,17 +131,17 @@ static int editor_queue_enable(FrostEditor *e,unsigned slot,unsigned value)
  * slot whose type differs from the live chain. */
 static unsigned editor_holder(const FrostEditor *e,const uint8_t *types)
 {
-    unsigned i,n,t,c,u,cu,alt=FROST_EMPTY;
+    unsigned i,n,t,c,u,ring,alt=FROST_EMPTY;
     for(n=0;n<FROST_SLOT_COUNT && (types[n]==e->types[n] || types[n]==FROST_EMPTY);++n){}
     if(n==FROST_SLOT_COUNT)return FROST_EMPTY;
-    t=types[n];c=frost_type_workspace(t);
+    t=types[n];c=frost_type_workspace(t);ring=c==FROST_WORKSPACE_DELAY || t==FROST_ANTDLY;
     if(c==FROST_WORKSPACE_IR || c==FROST_WORKSPACE_MODULATION)return FROST_EMPTY;
     for(i=0;i<FROST_SLOT_COUNT;++i){
-        u=types[i];if(i==n || u==FROST_EMPTY)continue;cu=frost_type_workspace(u);
-        if(c!=FROST_WORKSPACE_NONE && cu==c)return u;   /* ANT DELAY has no class (c NONE) */
-        if(t==FROST_ANTDLY && u==FROST_ANTDLY)return u;
-        if(alt==FROST_EMPTY && (t==FROST_ANTDLY?cu==FROST_WORKSPACE_DELAY && !frost_antdly_partner_ok(u):
-                                (c==FROST_WORKSPACE_DELAY && u==FROST_ANTDLY && !frost_antdly_partner_ok(t))))alt=u;
+        u=types[i];if(i==n || u==FROST_EMPTY)continue;
+        if(!ring){if(c!=FROST_WORKSPACE_NONE && frost_type_workspace(u)==c)return u;continue;}
+        if(!frost_type_is_delay(u) && u!=FROST_ANTDLY)continue;
+        if(!frost_ring_admits(frost_ring_step(frost_ring_step(0u,t),u)))return u;   /* the two cannot share the ring */
+        if(alt==FROST_EMPTY)alt=u;   /* only all three together refuse: name the first */
     }
     return alt;
 }
@@ -158,9 +158,9 @@ static int editor_queue_route(FrostEditor *e,const uint8_t *types,const uint8_t 
         if(frost_type_is_delay(types[i]) && ++delays>FROST_DELAY_WORKSPACES)return editor_refuse_route(e,types);
         if(frost_type_is_modulation(types[i]) && ++mods>FROST_MOD_WORKSPACES)return editor_refuse_route(e,types);
         if(frost_type_is_reverb(types[i]) && ++reverbs>FROST_REVERB_WORKSPACES)return editor_refuse_route(e,types);
-        ants=frost_antdly_step(ants,types[i]);
+        ants=frost_ring_step(ants,types[i]);   /* ANT DELAY's and the tail delays' pairing (engine/metadata.h) */
     }
-    if(!frost_antdly_admits(ants))return editor_refuse_route(e,types);
+    if(!frost_ring_admits(ants))return editor_refuse_route(e,types);
     for(i=0;i<FROST_SLOT_COUNT;++i){
         e->route_types[i]=types[i];e->route_order[i]=order[i];
         e->basis_types[i]=e->types[i];e->basis_order[i]=e->order[i];

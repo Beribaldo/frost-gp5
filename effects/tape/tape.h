@@ -10,6 +10,7 @@ typedef struct {
     float distance,phase,flutter,lp[2],hp;
     unsigned q,ph;         /* QUALITY the tape was started for; STD: which half of the pair */
     float za[2],uh,ol,zi;  /* STD: input anti-alias, first half of the pair, last echo, image pole */
+    FrostRingView v;       /* the ring view as a tail delay beside a ring owner (delay.h, 2026-12-20) */
 } FrostTape;
 void frost_tape_reset(FrostTape *s);
 float frost_tape_sample(FrostTape *s,float x,const float *p);

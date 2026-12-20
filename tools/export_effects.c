@@ -6,7 +6,8 @@
  * added, "loadBy" the cost for each position of its QUALITY / MODE.
  * "rooms" says how many effects of each workspace class fit at once (metadata.h: none, IR, delay,
  * modulation, reverb) and an effect's "room" is its class. "ringTail" marks ANT DELAY, which takes the delay
- * ring's tail, and "leavesTail" the delay-class effects that leave it free (it may join one of them). Built and run by
+ * ring's tail, and "leavesTail" the delay-class effects that leave it free (it may join one of them). "tailDelay" marks the
+ * delays that can run in the ring's free end beside one "tailOwner" (2026-12-20, metadata.h frost_ring_step). Built and run by
  * tools/export_effects.py. */
 #define FROST_MOD_WORKSPACES 3u   /* as the release build (--ir-link) */
 #include <stdint.h>
@@ -42,6 +43,8 @@ API int export_effects(const char *path)
         if(frost_type_workspace(t))fprintf(f,", \"room\": %u",frost_type_workspace(t));
         if(t==FROST_ANTDLY)fprintf(f,", \"ringTail\": true");   /* ANT DELAY: the delay ring's tail (metadata.h frost_antdly_step) */
         else if(frost_antdly_partner_ok(t))fprintf(f,", \"leavesTail\": true");
+        if(frost_ring_tail_ok(t))fprintf(f,", \"tailDelay\": true");        /* 2026-12-20: runs in the ring's free end beside an owner */
+        else if(frost_ring_owner_ok(t))fprintf(f,", \"tailOwner\": true");  /* leaves room for a tail delay (metadata.h frost_ring_step) */
         p=frost_load_mode_param(t);
         if(p<e->count && e->p[p].labels){
             fprintf(f,", \"loadBy\": {\"param\": %u, \"costs\": [",p);
