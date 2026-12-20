@@ -56,6 +56,30 @@ def antdly_ok(route):
     return state < 3
 
 
+TAILS = {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_ring_tail_ok\(unsigned type\)\s*\{([^}]*)\}", _METADATA).group(1))}
+OWNERS = PARTNERS | {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_ring_owner_ok\(unsigned type\)\s*\{([^}]*)\}", _METADATA).group(1))}
+
+
+def ring_ok(route):
+    """The delay ring's rule since 2026-12-20 (engine/metadata.h frost_ring_step / frost_ring_admits): one ANT DELAY
+    beside no tail-filling block, or a tail delay (DIGI, TAPE, BBD, PING) beside one owner; never three delay-class."""
+    ants = delays = 0
+    tail = owner = whole = False
+    for kind in route:
+        if kind == ANTDLY:
+            ants += 1
+        elif kind in DELAYS:
+            delays += 1
+            tail |= kind in TAILS
+            owner |= kind in OWNERS
+            whole |= kind not in PARTNERS
+    if ants > 1:
+        return False
+    if delays <= 1:
+        return not (ants and whole)
+    return delays == 2 and not ants and tail and owner
+
+
 def fits(sizes):
     """Whether the modules can be shared out between the two pools (a module never crosses)."""
     first = {0}
@@ -169,7 +193,7 @@ class OverlayAdmissionTest(unittest.TestCase):
             uc.mem_write(scratch, struct.pack("<9I", *route))
             result = target.call("frost_ovl_fits", scratch)
             self.assertTrue(result["returned"], result)
-            self.assertEqual(result["r0"], int(fits(need(route)) and antdly_ok(route)), route)
+            self.assertEqual(result["r0"], int(fits(need(route)) and ring_ok(route)), route)
             if baseline and max([k for k in route if k != 255], default=0) < baseline_types:   # types the baseline knows
                 baseline.uc.mem_write(scratch, struct.pack("<9I", *route))
                 old = baseline.call("frost_ovl_fits", scratch)
@@ -208,7 +232,7 @@ class OverlayAdmissionTest(unittest.TestCase):
             by_mode[emulator] = {}
             for kind, name in {19: "rv6_mode", 33: "fcm_quality", 68: "shimmer_quality", 8: "reverb_quality", 71: "reverse_quality",
                                42: "tape_quality", 73: "verbity2_quality", 72: "lofi_quality", 75: "clearcoat_quality",
-                               80: "dualecho_quality"}.items():
+                               80: "dualecho_quality", 113: "dualecho_quality"}.items():   # GRAIN: DUALECHO's (2026-12-20)
                 s = emulator.symbols.get("frost_load_" + name)
                 if s:
                     by_mode[emulator][kind] = struct.unpack("<%dI" % (s["size"] // 4), bytes(emulator.uc.mem_read(s["address"], s["size"])))
