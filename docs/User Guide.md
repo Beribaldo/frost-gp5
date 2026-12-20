@@ -794,6 +794,24 @@ an octave or a fifth down, a fourth, a fifth, an octave or two octaves up, or
   other intervals. It uses one of the three modulation memories, like DROP and
   OCTAVE.
 
+### Granular delay
+
+**GRAIN** (DELAY, GRANULAR DELAY) plays back small pieces, grains, of what
+you played about **TIME** ago (20 ms to 1 s; tap tempo sets it).
+
+- **SIZE** is the length of a grain (20 to 200 ms) and **DENSITY** how many
+  play at once (1 to 3).
+- **PITCH** plays each grain at half speed (an octave down), as played, at
+  double speed (an octave up), or picks one at random for each grain
+  (RND OCT). **REVERSE** is how many of them play backwards.
+- **SPRAY** scatters where the grains start; **FEEDBACK** records them back
+  in so they pile up into a cloud.
+- **QUALITY** ECO reaches about 1 s and costs about half; HQ is brighter but
+  reaches 0.5 s (TIME stops at 480 ms). Changing it starts the grains again.
+- It needs the delay memory, so it cannot share a chain with DELAY, TAPE,
+  FREEZE or the other delay-memory blocks. The first grains come TIME after
+  you start playing.
+
 ### Bass effects
 
 **BASSAMP** (AMP / CAPTURE) is a bass DI preamp: **BLEND** mixes the clean

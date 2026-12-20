@@ -759,6 +759,13 @@
       "folder": "effects/whammy",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "grain",
+      "type_id": 113,
+      "folder": "effects/grain",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

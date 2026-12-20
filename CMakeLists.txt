@@ -72,6 +72,7 @@ add_library(frost_dsp STATIC
   effects/steps/steps.c
   effects/synth/synth.c
   effects/whammy/whammy.c
+  effects/grain/grain.c
   effects/lofi/lofi.c
   effects/verbity2/verbity2.c
   effects/duckverb/duckverb.c

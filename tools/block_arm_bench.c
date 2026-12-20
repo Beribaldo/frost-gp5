@@ -70,6 +70,10 @@
 #include "effects/whammy/whammy.c"
 #define BENCH_WHAMMY 1
 #endif
+#if __has_include("effects/grain/grain.c")
+#include "effects/grain/grain.c"
+#define BENCH_GRAIN 1
+#endif
 #if __has_include("effects/flutter/flutter.c")
 #include "effects/nasty/nasty.c"
 #include "effects/ensemble/ensemble.c"
@@ -122,6 +126,9 @@ void bench_reset(unsigned k)
 #endif
 #ifdef BENCH_WHAMMY
     else if(k==34){FrostWhammy *s=(FrostWhammy *)&st;s->ring=&bench_mod;frost_whammy_reset(s);}
+#endif
+#ifdef BENCH_GRAIN
+    else if(k==35){FrostGrain *s=(FrostGrain *)&st;s->ring=&bench_ring;frost_grain_reset(s);}
 #endif
 #ifdef BENCH_ROUND3
     else if(k==29){FrostNasty *s=(FrostNasty *)&st;s->buf=bench_mod.line.pcm;frost_nasty_reset(s);}
@@ -216,6 +223,10 @@ void bench_block(unsigned k)
     }else if(k>=29 && k<=31){
 #ifdef BENCH_ROUND3
         by_block(k==29?frost_nasty_block:k==30?frost_ensemble_block:frost_flutter_block,1.0f);
+#endif
+    }else if(k==35){
+#ifdef BENCH_GRAIN
+        by_block(frost_grain_block,1.0f);
 #endif
     }else if(k==34){
 #ifdef BENCH_WHAMMY

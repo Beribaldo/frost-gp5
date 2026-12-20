@@ -551,6 +551,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | DUALECHO | **0 TIME A** (20–1000 ms); **1 TIME B** (20–1000 ms); **2 FBACK A** (0–100); **3 FBACK B** (0–100); **4 TONE** (0–100); **5 MIX** (0–100); **6 TAIL** (OFF / ON); **7 QUALITY** (STD / HQ) |
 | PITCHDLY | **0 TIME** (0–100); **1 REGEN** (0–100); **2 FREQ** (0–100); **3 RESO** (0–100); **4 PITCH** (0–100); **5 MIX** (0–100) |
 | ANTDLY | **0 TIME** (40–165 ms); **1 LEVEL** (0–100); **2 REPEAT** (0–100); **3 TONE** (0–100) |
+| GRAIN | **0 TIME** (20–1000 ms); **1 SIZE** (20–200 ms); **2 DENSITY** (1 / 2 / 3); **3 PITCH** (0.5X / 1X / 2X / RND OCT); **4 REVERSE** (0–100); **5 SPRAY** (0–100); **6 FEEDBACK** (0–100); **7 QUALITY** (ECO / HQ); **8 MIX** (0–100) |
 
 ### Reverb
 

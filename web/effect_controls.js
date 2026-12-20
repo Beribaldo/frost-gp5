@@ -129,6 +129,7 @@ export const CONTROLS = {
   110: { STEPS: 'How many sixteenth notes go by before the pattern repeats.', PATTERN: 'The shape of the steps; RANDOM and RND LOOP make new ones.', RATE: 'The tempo in beats a second; tap tempo and MIDI clock set it.', FREQ: 'The cutoff of the lowest step.', DEPTH: 'How far the highest step opens, up to 5 octaves.', RESO: 'How much the filter sings at each step.', GLIDE: 'Slides from step to step instead of jumping.', TYPE: 'LOWPASS for synth sweeps, BANDPASS for a thinner, vocal sound.', MIX: '0 is the dry guitar, 100 the filter alone.' },
   111: { WAVE: 'SQR follows the string exactly; SAW and PULSE are smoother oscillators.', OCTAVE: 'Two or one octave down, the note itself, or an octave up.', CUTOFF: 'Where the filter sits when you play softly.', RESO: 'How much the filter sings.', ENV: 'How far picking harder opens the filter.', DECAY: 'How long a note keeps ringing after you pick it.', GLIDE: 'Slides from one note to the next.', MIX: '0 is the dry guitar, 100 the synth alone.', LEVEL: 'The output; 50 is unity.' },
   112: { INTERVAL: 'The shift with the pedal at the toe.', PEDAL: 'The pedal position when no expression pedal is used: 0 is no shift, 100 the full interval.', EXP: 'ON lets an expression pedal move it, as with WAH.', MODE: 'DETUNE raises the guitar by a few cents instead, for a thick doubled sound with MIX at 50.', MIX: '0 is the dry guitar, 100 the shifted sound alone.', LEVEL: 'The output; 50 is unity.' },
+  113: { TIME: 'How far back the grains come from; tap tempo sets it.', SIZE: 'The length of each grain.', DENSITY: 'How many grains play at once.', PITCH: 'The speed of each grain: an octave down, as played, an octave up, or a random mix.', REVERSE: 'How many of the grains play backwards.', SPRAY: 'Scatters the start points for a looser, more random texture.', FEEDBACK: 'Records the grains back in, so they pile up into a cloud.', QUALITY: 'ECO reaches back about 1 s and costs less; HQ is brighter but reaches only 0.5 s.', MIX: '0 is the dry guitar, 100 the grains alone.' },
 };
 
 export const TIPS = {
@@ -245,6 +246,7 @@ export const TIPS = {
   110: 'Put it after a drive, then tap in the tempo of the song.',
   111: 'Play single notes on the neck pickup; chords confuse the tracking.',
   112: 'Put an expression pedal on it and pick OCT UP for the classic screaming bends.',
+  113: 'Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.',
 };
 
 /** The explanation of one control: the effect's own, else the shared one, else null. */

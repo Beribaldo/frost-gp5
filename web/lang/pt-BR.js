@@ -1585,7 +1585,18 @@ export default {
     "ON lets an expression pedal move it, as with WAH.": "ON deixa um pedal de expressão movê-lo, como no WAH.",
     "DETUNE raises the guitar by a few cents instead, for a thick doubled sound with MIX at 50.": "DETUNE sobe a guitarra só alguns cents, para um som dobrado e encorpado com MIX em 50.",
     "0 is the dry guitar, 100 the shifted sound alone.": "Em 0 é a guitarra seca; em 100, só o som transposto.",
-    "Put an expression pedal on it and pick OCT UP for the classic screaming bends.": "Ligue um pedal de expressão e escolha OCT UP para os clássicos bends gritados."
+    "Put an expression pedal on it and pick OCT UP for the classic screaming bends.": "Ligue um pedal de expressão e escolha OCT UP para os clássicos bends gritados.",
+    "A granular delay: it plays back small pieces of what you just played, from about TIME ago, at half or double speed or reversed, and can pile them up into a cloud.": "Um delay granular: toca pedacinhos do que você acabou de tocar, de cerca de TIME atrás, na metade ou no dobro da velocidade ou ao contrário, e pode empilhá-los numa nuvem.",
+    "How far back the grains come from; tap tempo sets it.": "De quanto tempo atrás vêm os grãos; o tap tempo o define.",
+    "The length of each grain.": "A duração de cada grão.",
+    "How many grains play at once.": "Quantos grãos tocam ao mesmo tempo.",
+    "The speed of each grain: an octave down, as played, an octave up, or a random mix.": "A velocidade de cada grão: uma oitava abaixo, como foi tocado, uma oitava acima ou uma mistura aleatória.",
+    "How many of the grains play backwards.": "Quantos dos grãos tocam ao contrário.",
+    "Scatters the start points for a looser, more random texture.": "Espalha os pontos de início para uma textura mais solta e aleatória.",
+    "Records the grains back in, so they pile up into a cloud.": "Grava os grãos de volta, para que se empilhem numa nuvem.",
+    "ECO reaches back about 1 s and costs less; HQ is brighter but reaches only 0.5 s.": "ECO alcança cerca de 1 s atrás e custa menos; HQ é mais brilhante mas alcança só 0,5 s.",
+    "0 is the dry guitar, 100 the grains alone.": "Em 0 é a guitarra seca; em 100, só os grãos.",
+    "Try PITCH 2X, REVERSE 50 and FEEDBACK 60 after a reverb for a shimmering cloud.": "Experimente PITCH 2X, REVERSE 50 e FEEDBACK 60 depois de um reverb para uma nuvem cintilante."
   },
 
   patterns: {
