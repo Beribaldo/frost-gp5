@@ -4,14 +4,15 @@
  * filter; the playing's envelope sets the volume and sweeps the filter. Written for the Frost GP-5; it
  * copies no code from any product.
  *
- * Tracking (SUBOCT's front end, set for guitar): a 25 Hz high-pass, then a 4-pole 400 Hz Butterworth
- * low-pass keeps the fundamental; a comparator squares it, with hysteresis that follows the detector's
- * level (15 % of it), and two flip-flops divide it by 2 and 4. The time between rising crossings is the
- * period, to a fraction of a sample (linear between the two samples around the crossing); the median of the last three (so one stray crossing does not jump an octave) sets the
- * oscillator's rate. The divide happens once a period, at the crossing, never per sample.
+ * Tracking (effects/common/note_track.h, SUBOCT's front end set for guitar): a 25 Hz high-pass, then two
+ * comparator detectors, a 4-pole 180 Hz Butterworth for the low strings and a 700 Hz one for the high notes;
+ * each measures the time between rising crossings to a fraction of a sample and takes the median of the
+ * last three periods (so one stray crossing does not jump an octave). The low one sets the oscillator's
+ * rate unless it is much weaker than the high one while that one hears a note above 330 Hz. Two flip-flops divide the low
+ * comparator by 2 and 4. The divide happens once a period, at the crossing, never per sample.
  *
- * Voices: SQR plays the comparator or a flip-flop itself (the note exactly, no lag, as the analog synth
- * pedals do; OCTAVE +1 uses the oscillator). SAW and PULSE (25 %) come from an oscillator with
+ * Voices: SQR plays the low comparator or a flip-flop itself (the note exactly, no lag, as the analog synth
+ * pedals do; OCTAVE +1, and high notes the high detector names, use the oscillator). SAW and PULSE (25 %) come from an oscillator with
  * PolyBLEP-smoothed edges; SINE (a corrected parabola) and TRI come from the same oscillator and have no
  * step to smooth. GLIDE slides the oscillator between notes.
  *
@@ -31,16 +32,12 @@
  *  8 LEVEL   0..100   50 = unity
  * Single notes; chords confuse the tracking. No buffer, no workspace. Mono. */
 #include <stdint.h>
+#include "../common/note_track.h"
 typedef struct {
-    float hp,z[4];          /* detector high-pass and low-pass biquads */
-    float fe;               /* detector level (sets the hysteresis) */
-    float sq,ff1,ff2;       /* comparator and the two flip-flops (+1 / -1) */
-    float dl;               /* the detector's previous sample (where between two samples it crossed) */
-    uint32_t count;         /* whole samples since the last rising crossing */
-    float frac;             /* how far past that crossing its sample was, 0..1 */
-    float per[3];           /* the last three periods, samples (fractional) */
-    float target;           /* oscillator step the median period asks for (cycles a sample, at OCTAVE 0) */
-    float inc,inv;          /* glided oscillator step at OCTAVE 0, and 1 / target */
+    FrostNoteTrack lo,hi;   /* the 180 Hz and 700 Hz detectors (lo also drives SQR's comparator) */
+    float hp;               /* detector high-pass */
+    float ff1,ff2;          /* the two flip-flops on lo's comparator (+1 / -1) */
+    float inc;              /* glided oscillator step at OCTAVE 0 */
     float phase;            /* oscillator, 0..1 */
     float env;              /* guitar envelope */
     float low,band,f;       /* the state-variable filter and its coefficient */

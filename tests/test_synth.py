@@ -30,6 +30,25 @@ class SynthTests(Probe,unittest.TestCase):
             y=self.render(note(f,FS//2),{WAVE:SAW,**self.OPEN})[FS//8:FS//2]
             self.assertLess(abs(pitch(y,f*.9,f*1.1)-f),max(1.5,f*.005),f)
             self.assertGreater(tone(y,f),3*tone(y,f*1.5),f)   # the note, not a fifth or an octave error
+    def test_bright_low_strings_and_quiet_high_notes(self):
+        """The two detectors (effects/common/note_track.h): low strings picked near the bridge (2nd and 3rd
+        harmonics strong, random phases) play their own note and not an octave and a fifth up, which a 400 Hz
+        detector did for most of the note; a quiet note at the 22nd fret is still tracked."""
+        import random
+        def bright(f,n,a,seed,pos=.12):
+            R=random.Random(seed);out=[0.]*n
+            for k in range(1,60):
+                fk=k*f*math.sqrt(1+1e-4*k*k)
+                if fk>8000:break
+                g=abs(math.sin(math.pi*k*pos))/k;w=2*math.pi*fk/FS;ph=R.uniform(0,2*math.pi)
+                for i in range(n):out[i]+=g*math.exp(-i*k/FS)*math.sin(w*i+ph)
+            m=max(abs(v) for v in out);return [a*v/m for v in out]
+        for seed in (1,2,3):
+            for f,start in ((82.41,FS//5),(110.,FS//40),(146.83,FS//40)):
+                y=self.render(bright(f,FS//2,.4,seed),{WAVE:SAW,**self.OPEN})[start:FS//2]
+                self.assertGreater(tone(y,f),2*tone(y,3*f),(seed,f))
+        f=1174.66;y=self.render(note(f,FS//2,.03),{WAVE:SINE,**self.OPEN,LEVEL:100.})[FS//8:FS//2]
+        self.assertLess(abs(pitch(y,f*.95,f*1.05)-f),6.)
     def test_octaves(self):
         f=220.
         for oct,mult in ((0.,.25),(1.,.5),(2.,1.),(3.,2.)):
