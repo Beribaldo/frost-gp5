@@ -159,6 +159,8 @@ API float ge_actual_value(unsigned slot,unsigned p){return frost_chain.slots[slo
 API unsigned ge_revision(void){return editor.revision;}
 API unsigned ge_actual_revision(void){return slot_protocol.revision;}
 API unsigned ge_error(void){return editor.error;}
+API unsigned ge_clash(void){return editor.clash;}   /* error 6: the block that holds the memory */
+API unsigned ge_refusals(void){return editor.refusals;}
 API unsigned ge_route_state(void){return editor.route_state;}
 API unsigned ge_calls(void){return wire_calls;}
 API unsigned ge_mutations(void){return mutations;}

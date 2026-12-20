@@ -247,11 +247,14 @@ static const char *editor_message(void)
     if(editor.error==3)return "EDIT REJECTED";
     if(editor.error==4)return "CHAIN TOO BIG";
     if(editor.error==5)return "DSP LIMIT";
+    if(editor.error==6)return "MEMORY IN USE";
     if(editor.revision==UINT32_MAX)return "DSP READ ONLY";
     return 0;
 }
 /* 32i: a refused chain (effect memory or DSP load) also shows a popup over
- * the screen for FROST_POPUP_MS. 1 = CHAIN TOO BIG, 2 = DSP LIMIT. */
+ * the screen for FROST_POPUP_MS. 1 = CHAIN TOO BIG, 2 = DSP LIMIT, 3 = MEMORY IN USE (2026-12-20: the new block
+ * needs a memory another block holds, e.g. a delay beside SHIMMER; the popup names that block). The website
+ * reads refusal_code (live_host.h), which keeps 1 and 2 only. */
 #ifndef FROST_POPUP_MS
 #define FROST_POPUP_MS 2500u
 #endif
@@ -262,6 +265,7 @@ static unsigned refusal_code(void)
 static void popup_tick(uint32_t now)
 {
     unsigned code=refusal_code();
+    if(!code && editor.error==6)code=3u;
     if(editor.refusals!=popup_seen && code){popup_kind=code;popup_until=now+FROST_POPUP_MS;++generation;}
     popup_seen=editor.refusals;
     if(popup_kind && (int32_t)(now-popup_until)>=0){popup_kind=0;++generation;}
@@ -745,7 +749,12 @@ static void render_loop(void)
 static void render_popup(void)
 {
     if(loop_shown()){render_loop();return;}
-    const char *title=popup_kind==1?"CHAIN TOO BIG":"DSP LIMIT",*hint="REMOVE AN EFFECT";
+    const char *title=popup_kind==1?"CHAIN TOO BIG":popup_kind==3?"MEMORY IN USE":"DSP LIMIT",*hint="REMOVE AN EFFECT";
+    char shares[24];
+    if(popup_kind==3){   /* "SHARES WITH SHIMMER": the block that holds the memory (short name, at most 9 letters) */
+        const FrostControlEffect *d=frost_control_find(editor.clash);const char *t="SHARES WITH ",*nm=d?d->short_name:"";
+        char *q=shares;unsigned k=0;while(*t)*q++=*t++;while(nm[k] && k<9u)*q++=nm[k++];*q=0;hint=shares;
+    }
     if(tap_mode){   /* 2026-12-06: full screen like STOMP: yellow, the BPM big, the ms at the top right */
         char big[12],ms[12],*q=big;const uint16_t y=COLOR(240,212,82);
         unsigned beat=tap_count?tap_beat_now:tap_flash_beat(tap_slot);
