@@ -1,6 +1,6 @@
 // DI riff player (Looper page): drop a dry guitar recording (.wav or any file the browser can decode), mark the part to
-// repeat, and loop it into an output (the GP-5's USB output, through the pedal, where the browser can choose one), so a
-// tone can be dialled in hands-free. Plays only what was dropped; nothing is recorded or uploaded.
+// repeat, and loop it into an output (the GP-5's USB output where the browser can choose one). The GP-5 mixes USB
+// playback after the effects chain, so the loop is heard unprocessed. Plays only what was dropped; nothing is recorded or uploaded.
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 /** Shortest loop the player keeps (s): shorter regions are widened from the start. */
 export const MIN_LOOP = 0.05;
@@ -65,7 +65,7 @@ export class DiPlayer {
 /** The player's panel. hooks: { toast(text, kind) }. */
 export function mountDiPlayer(root, hooks = {}, player = new DiPlayer()) {
   root.replaceChildren();
-  const head = el('div', 'panelhead flat'); head.append(el('div')); head.firstChild.append(el('h2', null, 'DI riff player'), el('div', 'micro', 'Loop a dry recording into the pedal to dial in a tone hands-free.'));
+  const head = el('div', 'panelhead flat'); head.append(el('div')); head.firstChild.append(el('h2', null, 'DI riff player'), el('div', 'micro', 'Loop a dry recording from this computer to play along with.'));
   const drop = el('label', 'drop small'); const input = el('input'); input.type = 'file'; input.accept = 'audio/*,.wav'; input.hidden = true;
   const name = el('b', null, 'Drop a dry guitar or bass recording (.wav)'); drop.append(input, el('span', 'symbol', '♪'), name, el('small', null, 'Mono or stereo, any sample rate · or click to choose'));
   drop.firstChild.nextSibling.setAttribute('aria-hidden', 'true');
@@ -81,7 +81,7 @@ export function mountDiPlayer(root, hooks = {}, player = new DiPlayer()) {
   const acts = el('div', 'actions'); acts.append(playBtn, stopBtn, pos);
   const ctrls = el('div', 'blendgrid');
   ctrls.append(row('Loop start (s)', start), row('Loop end (s)', end, len), row('Volume', vol), outRow);
-  root.append(head, drop, ctrls, acts, el('p', 'hint', 'Plays only on this computer. Choose the GP-5 as the output so the loop goes through your preset; the pedal\'s own input is not used.'));
+  root.append(head, drop, ctrls, acts, el('p', 'hint', 'The file stays on this computer. With the GP-5 as the output, the loop comes out of the pedal in its USB playback mix, after the effects chain: the preset does not change it.'));
   const enable = on => { for (const e of [start, end, playBtn, stopBtn]) e.disabled = !on; };
   enable(false);
   const show = () => { const r = player.region; len.textContent = `${(r.end - r.start).toFixed(2)} s loop`; playBtn.textContent = player.playing ? 'Pause' : 'Play'; };

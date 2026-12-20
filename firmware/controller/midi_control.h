@@ -303,7 +303,7 @@ static void fsw_midi(unsigned cc,unsigned value,uint32_t now)
         else return;
         led_dirty=1;led_changed_ms=now;++generation;return;
     }
-    if(cc==45u){unsigned bass=value>=64u;if(bass!=globals.bass_input){globals.bass_input=bass;led_dirty=1;led_changed_ms=now;++generation;}return;}
+    if(cc==45u){unsigned bass=value>=64u;if(bass!=globals.bass_input || !globals_instrument_kept){   /* an older record: save it so it says GTR */globals.bass_input=bass;led_dirty=1;led_changed_ms=now;++generation;}return;}
     if(cc==42u){unsigned v=value<=6u?value:0u;if(v!=loop_state)++generation;loop_state=v;loop_state_ms=now;return;}   /* the website's looper */
     if(cc==43u){if(value>127u)value=127u;if(144u*value/127u!=144u*loop_pos/127u)++generation;loop_pos=value;return;}  /* its position: redraw when the bar moves */
     if(cc==44u){if(value!=loop_info)++generation;loop_info=value;return;}                                            /* its track and section */
