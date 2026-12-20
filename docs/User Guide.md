@@ -736,6 +736,28 @@ sixteenth notes of the bar sound and RATE is the tempo in beats a second:
 - The tempo follows the clock, but the bar starts when the effect loads: it does
   not lock to the first beat of a song.
 
+### Step filter
+
+**STEPS** (MODULATION, STEP FILTER) moves a resonant filter in steps, in time
+with the music. PATTERN picks the shape of the steps and RATE is the tempo in
+beats a second (2 HZ is 120 BPM), so
+[tap tempo](#tap-tempo-with-the-footswitch) and MIDI clock set it like SLICER.
+Each step is a sixteenth note.
+
+- **FREQ** is the cutoff of the lowest step (100 Hz to 4 kHz) and **DEPTH**
+  how far the highest step reaches above it (up to 5 octaves). **RESO** makes
+  the steps sing; **GLIDE** slides from one step to the next instead of jumping.
+- **STEPS** is the length of the pattern: 16, 8 or 4 sixteenths. A rhythm
+  pattern plays its first 8 or 4 steps; a contour (RAMP UP, RAMP DN, TRIANGLE,
+  STAIRS) keeps its whole shape in the shorter cycle.
+- **RANDOM** picks a new step at every sixteenth (sample and hold). **RND LOOP**
+  draws a random pattern once and repeats it; choose another pattern and come
+  back to draw a new one.
+- **TYPE** LOWPASS is the classic synth sweep; BANDPASS is thinner and vocal,
+  with about 4 dB of make-up so it stays as loud.
+- It needs no delay or modulation memory. As with SLICER, the bar starts when
+  the effect loads, not on the first beat of a song.
+
 ### Bass effects
 
 **BASSAMP** (AMP / CAPTURE) is a bass DI preamp: **BLEND** mixes the clean

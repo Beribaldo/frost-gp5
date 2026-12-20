@@ -1532,7 +1532,18 @@ export default {
     "How loud the slap is; the guitar always passes at full level.": "Qué tan fuerte suena el slap; la guitarra siempre pasa a nivel completo.",
     "0 is one slap; turn it up for a few fading repeats.": "En 0 es un solo golpe; súbelo para unas pocas repeticiones que se apagan.",
     "Dark, tape-like repeats at 0, bright at 100.": "Repeticiones oscuras, como de cinta, en 0; brillantes en 100.",
-    "Put it after SHIMMER at about 110 ms for a slap in front of the shimmer.": "Ponlo después de SHIMMER, a unos 110 ms, para un slap delante del shimmer."
+    "Put it after SHIMMER at about 110 ms for a slap in front of the shimmer.": "Ponlo después de SHIMMER, a unos 110 ms, para un slap delante del shimmer.",
+    "A resonant filter that jumps through a pattern of steps in time with tap tempo, for rhythmic synth-style sweeps.": "Un filtro resonante que salta por un patrón de pasos al ritmo del tap tempo, para barridos rítmicos de sintetizador.",
+    "How many sixteenth notes go by before the pattern repeats.": "Cuántas semicorcheas pasan antes de que el patrón se repita.",
+    "The shape of the steps; RANDOM and RND LOOP make new ones.": "La forma de los pasos; RANDOM y RND LOOP crean patrones nuevos.",
+    "The tempo in beats a second; tap tempo and MIDI clock set it.": "El tempo en pulsos por segundo; lo fijan el tap tempo y el reloj MIDI.",
+    "The cutoff of the lowest step.": "El corte del paso más bajo.",
+    "How far the highest step opens, up to 5 octaves.": "Cuánto se abre el paso más alto, hasta 5 octavas.",
+    "How much the filter sings at each step.": "Cuánto canta el filtro en cada paso.",
+    "Slides from step to step instead of jumping.": "Desliza de un paso al otro en lugar de saltar.",
+    "LOWPASS for synth sweeps, BANDPASS for a thinner, vocal sound.": "LOWPASS para barridos de sintetizador, BANDPASS para un sonido más fino y vocal.",
+    "0 is the dry guitar, 100 the filter alone.": "En 0 es la guitarra seca; en 100, solo el filtro.",
+    "Put it after a drive, then tap in the tempo of the song.": "Ponlo después de una distorsión y marca el tempo de la canción con el tap."
   },
 
   patterns: {

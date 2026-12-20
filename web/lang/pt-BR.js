@@ -1556,7 +1556,18 @@ export default {
     "How loud the slap is; the guitar always passes at full level.": "O volume do slap; a guitarra sempre passa no nível total.",
     "0 is one slap; turn it up for a few fading repeats.": "Em 0 é um só slap; aumente para algumas repetições que somem.",
     "Dark, tape-like repeats at 0, bright at 100.": "Repetições escuras, como de fita, em 0; brilhantes em 100.",
-    "Put it after SHIMMER at about 110 ms for a slap in front of the shimmer.": "Coloque depois do SHIMMER, em uns 110 ms, para um slap na frente do shimmer."
+    "Put it after SHIMMER at about 110 ms for a slap in front of the shimmer.": "Coloque depois do SHIMMER, em uns 110 ms, para um slap na frente do shimmer.",
+    "A resonant filter that jumps through a pattern of steps in time with tap tempo, for rhythmic synth-style sweeps.": "Um filtro ressonante que salta por um padrão de passos no tempo do tap tempo, para varreduras rítmicas de sintetizador.",
+    "How many sixteenth notes go by before the pattern repeats.": "Quantas semicolcheias passam antes de o padrão se repetir.",
+    "The shape of the steps; RANDOM and RND LOOP make new ones.": "A forma dos passos; RANDOM e RND LOOP criam padrões novos.",
+    "The tempo in beats a second; tap tempo and MIDI clock set it.": "O andamento em batidas por segundo; o tap tempo e o clock MIDI o definem.",
+    "The cutoff of the lowest step.": "O corte do passo mais baixo.",
+    "How far the highest step opens, up to 5 octaves.": "Quanto o passo mais alto abre, até 5 oitavas.",
+    "How much the filter sings at each step.": "Quanto o filtro canta em cada passo.",
+    "Slides from step to step instead of jumping.": "Desliza de um passo ao outro em vez de saltar.",
+    "LOWPASS for synth sweeps, BANDPASS for a thinner, vocal sound.": "LOWPASS para varreduras de sintetizador, BANDPASS para um som mais fino e vocal.",
+    "0 is the dry guitar, 100 the filter alone.": "Em 0 é a guitarra seca; em 100, só o filtro.",
+    "Put it after a drive, then tap in the tempo of the song.": "Coloque depois de um drive e marque o andamento da música no tap."
   },
 
   patterns: {

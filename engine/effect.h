@@ -69,6 +69,7 @@
 #include "../effects/ensemble/ensemble.h"
 #include "../effects/flutter/flutter.h"
 #include "../effects/formant/formant.h"
+#include "../effects/steps/steps.h"
 #include "../effects/antdly/antdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
@@ -173,6 +174,7 @@ typedef union {
     FrostFlutter flutter;    /* effects/flutter (buf first: the modulation ring) */
     FrostFormant formant;     /* effects/formant */
     FrostAntDelay antdly;     /* effects/antdly (ring first: the delay ring, its tail only) */
+    FrostSteps steps;         /* effects/steps */
 
 } FrostEffectState;
 #if defined(__arm__)

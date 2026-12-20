@@ -56,6 +56,7 @@ export const INFO = {
   80: ['Two independent delays side by side, each with its own time and feedback; in stereo A plays left and B right.', ['Valeton GP-200 Dual Echo']],
   96: ['An echo whose repeats come back pitch-shifted (up to an octave up or down, or reversed), through a filter in the repeats.', ['Airwindows PitchDelay']],
   109: ['A short slapback echo, the quick repeat of a 1950s tape machine; it shares the delay memory with SHIMMER and the reverbs that leave room, so it can follow them.', []],
+  110: ['A resonant filter that jumps through a pattern of steps in time with tap tempo, for rhythmic synth-style sweeps.', ['Moog MuRF']],
   // REVERB
   19: ['A versatile reverb with four modes: ROOM, HALL, PLATE and a modulated MOD.', ['Boss RV-6']],
   20: ['A drippy surf spring reverb from a tube reverb tank; DWELL drives the tank.', ['Fender 6G15 reverb unit']],

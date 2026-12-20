@@ -738,6 +738,13 @@
       "folder": "effects/antdly",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "steps",
+      "type_id": 110,
+      "folder": "effects/steps",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

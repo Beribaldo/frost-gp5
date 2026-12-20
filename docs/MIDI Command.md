@@ -596,6 +596,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | RICOCHET | **0 PITCH** (-2 OCT / -1 OCT / -5TH / +1 OCT / +2 OCT); **1 RISE** (20–1500 ms); **2 FALL** (20–1500 ms); **3 MIX** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | FILTRAMP | **0 SWEEP** (0–100); **1 RES** (0–100); **2 SPEED** (25–1200 ms); **3 MODE** (WAH / LOWPASS / HIGHPASS); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 INSTR** (GTR / BASS) |
 | FORMANT | **0 VOWEL** (0–100: A 0, E 25, I 50, O 75, U 100); **1 TARGET** (0–100); **2 GLIDE** (10–2000 ms); **3 RES** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 SHIFT** (-12–12 semitones); **7 MODE** (MORPH / ENGAGE / TOUCH); **8 MIX** (0–100); **9 LEVEL** (0–100) |
+| STEPS | **0 STEPS** (4 / 8 / 16); **1 PATTERN** (RAMP UP / RAMP DN / TRIANGLE / OCTAVES / PULSE / ARP / STAIRS / TECHNO / FUNK / GALLOP / RANDOM / RND LOOP); **2 RATE** (0.50–5.00 Hz, beats a second); **3 FREQ** (0–100); **4 DEPTH** (0–100); **5 RESO** (0–100); **6 GLIDE** (0–100); **7 TYPE** (LOWPASS / BANDPASS); **8 MIX** (0–100) |
 | HAVOC | **0 TIME** (20–90 ms); **1 CHAOS** (0–100); **2 TONE** (0–100); **3 TAIL** (0–100); **4 HOLD** (OFF / ON); **5 FOOT** (BYPASS / LATCH / MOMENT) |
 | ENSEMBLE | **0 SPEED** (0–100); **1 DEPTH** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |
 | FLUTTER | **0 FLUTTER** (0–100); **1 SPEED** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |

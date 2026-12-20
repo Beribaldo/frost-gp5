@@ -318,7 +318,12 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* 109 ANTDLY (ANT DELAY): NOT pedal-measured. ARM emulator (tools/antdly_arm_bench.py, 2026-12-19, Ubuntu's
       * arm-none-eabi-gcc 13.2, not the pinned toolchain): block maximum 4,394 instructions against TAPE's 8,250 in the
       * same run = 15,019 cycles at TAPE's 28,200; +0.5 %, rounded up. Measure on the pedal (slot-load meter). */
-     15100
+     15100,
+     /* 110 STEPS: NOT measured (no emulator or pedal here). Static count of the Cortex-M4 loop (arm-none-eabi-gcc 13.2,
+      * the staged release flags): 49 instructions a sample, plus the coefficient refresh every 8 samples (56, so 7 a
+      * sample) and the 64-sample flush; about 56 a sample. FORMANT's way: 56 x 64 x 4 cycles = 14,336, rounded up with
+      * margin. Measure with tools/block_arm_bench.py and on the pedal (tools/record_slot_load.py) before trusting it. */
+     17000
 };
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
 /* SPACE (RV-6) by MODE 0..3 (the fifth number is the removed SHIMMER mode), measured while playing (2026-11-24): 61,400 63,500

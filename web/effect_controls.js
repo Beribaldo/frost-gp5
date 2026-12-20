@@ -126,6 +126,7 @@ export const CONTROLS = {
   107: { FLUTTER: 'How deep the wobble is.', SPEED: 'The fastest rate; each cycle picks a new random rate under it.' },
   108: { VOWEL: 'The starting vowel: A, E, I, O, U along the knob.', TARGET: 'The vowel it glides to while held.', GLIDE: 'How long the glide takes.', RES: 'How sharp the vowels are.', SHIFT: 'Moves the vowels up or down, like a smaller or larger mouth.', MODE: 'MORPH is always on, ENGAGE only while held, TOUCH follows your picking.' },
   109: { TIME: 'The slap time, 40 to 165 ms.', LEVEL: 'How loud the slap is; the guitar always passes at full level.', REPEAT: '0 is one slap; turn it up for a few fading repeats.', TONE: 'Dark, tape-like repeats at 0, bright at 100.' },
+  110: { STEPS: 'How many sixteenth notes go by before the pattern repeats.', PATTERN: 'The shape of the steps; RANDOM and RND LOOP make new ones.', RATE: 'The tempo in beats a second; tap tempo and MIDI clock set it.', FREQ: 'The cutoff of the lowest step.', DEPTH: 'How far the highest step opens, up to 5 octaves.', RESO: 'How much the filter sings at each step.', GLIDE: 'Slides from step to step instead of jumping.', TYPE: 'LOWPASS for synth sweeps, BANDPASS for a thinner, vocal sound.', MIX: '0 is the dry guitar, 100 the filter alone.' },
 };
 
 export const TIPS = {
@@ -239,6 +240,7 @@ export const TIPS = {
   107: 'Add a little to clean chords for a worn tape feel.',
   108: 'Try MODE TOUCH to make the guitar talk as you pick.',
   109: 'Put it after SHIMMER at about 110 ms for a slap in front of the shimmer.',
+  110: 'Put it after a drive, then tap in the tempo of the song.',
 };
 
 /** The explanation of one control: the effect's own, else the shared one, else null. */

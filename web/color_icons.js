@@ -119,5 +119,6 @@ export const ICONS = {
   ENSEMBLE: `<path d="M6 16 Q15 8 24 16 T42 16" fill="none"/><path d="M6 24 Q15 16 24 24 T42 24" fill="none"/><path d="M6 32 Q15 24 24 32 T42 32" fill="none"/><path d="M6 40 Q15 32 24 40 T42 40" fill="none" stroke-dasharray="2 2"/>`,
   FLUTTER: `<circle cx="14" cy="20" r="8" fill="none"/><circle cx="34" cy="20" r="8" fill="none"/><path d="M6 36 Q11 32 16 36 T26 36 T34 34 T42 37" fill="none"/>`,
   FORMANT: `<path d="M8 24 Q24 6 40 24 Q24 42 8 24 Z" fill="none"/><path d="M14 24 Q24 16 34 24 Q24 30 14 24" fill="none"/><path d="M6 40 Q12 34 18 40 Q24 32 30 40 Q36 36 42 40" fill="none"/>`,
-  ANTDLY: `<ellipse cx="12" cy="26" rx="5" ry="4" fill="none"/><circle cx="21" cy="24" r="3" fill="none"/><ellipse cx="31" cy="24" rx="6" ry="5" fill="none"/><path d="M19 21 L16 12 M23 21 L26 12 M10 30 L6 38 M14 30 L16 38 M21 27 L21 37 M29 29 L27 38 M33 29 L37 38" fill="none"/><path d="M40 16 L44 16 M40 24 L44 24 M40 32 L44 32" fill="none" stroke-dasharray="2 2"/>`
+  ANTDLY: `<ellipse cx="12" cy="26" rx="5" ry="4" fill="none"/><circle cx="21" cy="24" r="3" fill="none"/><ellipse cx="31" cy="24" rx="6" ry="5" fill="none"/><path d="M19 21 L16 12 M23 21 L26 12 M10 30 L6 38 M14 30 L16 38 M21 27 L21 37 M29 29 L27 38 M33 29 L37 38" fill="none"/><path d="M40 16 L44 16 M40 24 L44 24 M40 32 L44 32" fill="none" stroke-dasharray="2 2"/>`,
+  STEPS: `<path d="M6 34 L12 34 L12 22 L18 22 L18 28 L24 28 L24 12 L30 12 L30 24 L36 24 L36 16 L42 16" fill="none"/><path d="M6 42 Q30 42 34 38 Q38 34 42 42" fill="none" stroke-dasharray="2 2"/>`
 };

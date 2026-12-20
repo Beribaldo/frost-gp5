@@ -67,6 +67,7 @@ enum { FROST_GAIN, FROST_GATE, FROST_EQ, FROST_IR, FROST_OVERDRIVE, FROST_DELAY,
        FROST_FLUTTER,   /* effects/flutter: tape wow and flutter (Airwindows Flutter2, modulation ring) */
        FROST_FORMANT,   /* effects/formant: vowel formant filter, momentary glide (its own overlay module since 2026-12-16) */
        FROST_ANTDLY,    /* effects/antdly: ANT DELAY, a slapback in the delay ring's tail, beside SHIMMER (no workspace class of its own) */
+       FROST_STEPS,     /* effects/steps: tempo-synced step filter (SLICER clock, 2x state-variable filter) */
        FROST_EFFECTS,
        FROST_EMPTY = 255, FROST_PARAMETERS = 10 };
 /* Room reserved in the DSP's RAM tables (2026-12-14): an effect or an overlay module more moves no address there.
