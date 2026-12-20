@@ -42,7 +42,8 @@ assert.deepEqual(storedValuesToHuman(11, [28, 50, 50]), [28, 50, 50]);
 assert.deepEqual(storedValuesToHuman(59, [0, f(2.5), 0, 0, f(2.5), 0]), [0, 25, 0, 0, 25, 0]);
 assert.deepEqual(storedValuesToHuman(6, [f(0.8), f(0.5), f(0.3)]), [80, 50, 30]);   // chorus RATE 0.8 Hz = 80
 assert.equal(storedToHuman(1, 0, f(0.001)), 50);                            // gate threshold 0.001 = knob 50
-assert.equal(storedToHuman(19, 3, 4), 1);                                  // SPACE's removed SHIMMER mode: HALL
+assert.equal(storedToHuman(19, 3, 4), 4);                                  // SPACE CLOUD
+assert.equal(storedToHuman(19, 3, 5), 1);                                  // invalid mode: HALL
 assert.equal(storedToHuman(19, 3, 3), 3);
 assert.equal(storedToHuman(8, 1, f(0.25)), 75);                             // reverb tone is inverted
 assert.equal(storedToHuman(255, 0, 7.4), 7);

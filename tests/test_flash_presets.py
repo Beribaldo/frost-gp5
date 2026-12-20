@@ -66,14 +66,14 @@ class FlashPresetTests(unittest.TestCase):
         self.assertNotEqual(self.record(8),old);self.assertEqual(c.ge_preset_label(8),b'09 MY LEAD')   # name kept
         self.assertEqual([c.ge_store_preset(i) for i in (7,9)],[0,0])
         c.ge_queue_raw(1,0,2250);self.settle();self.assertEqual(c.ge_flash_load(8),1);self.settle();self.assertEqual(self.chain(),edited)
-    def test_presets_saved_with_the_removed_space_shimmer_mode_load_as_hall(self):
-        """SPACE's MODE 4 (SHIMMER, removed 2026-12-12) is out of range now: HALL, not the nearest limit (MOD costs more DSP)."""
+    def test_space_cloud_mode_survives_recall_and_invalid_modes_load_as_hall(self):
+        """SPACE mode 4 is CLOUD; invalid modes fall back to HALL rather than a more expensive mode."""
         c=self.lib;self.assertEqual(c.ge_type_change(0,19),1);self.settle()
         self.assertEqual(c.ge_queue(0,3,3),1);self.settle();self.assertEqual(c.ge_flash_save(8),1);self.settle();rec=self.record(8)
         size=c.ge_files_size();image=(ct.c_uint8*size)();c.ge_files_get(image);raw=bytearray(image)
         n=len(rec.rstrip(b'\0'));at=raw.index(rec[:n]);length=L.RECORD_BYTES
         self.assertEqual(struct.unpack_from('<f',raw,at+32+4+12)[0],3.)
-        for stored,want in ((4.,1),(3.,3)):
+        for stored,want in ((4.,4),(3.,3),(5.,1)):
             struct.pack_into('<f',raw,at+32+4+12,stored);struct.pack_into('<I',raw,at+length-4,zlib.crc32(raw[at:at+length-4]))
             c.ge_init();self.settle();c.ge_files_set((ct.c_uint8*size)(*raw));self.assertEqual(c.ge_flash_load(8),1);self.settle()
             self.assertEqual((c.ge_actual_type(0),c.ge_actual_value(0,3)),(19,want))

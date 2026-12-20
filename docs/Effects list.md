@@ -82,11 +82,12 @@ The reverbs cut the lowest bass from the reverb sound only (your dry guitar is
 untouched), so the tail stays clear. SPRING has a short tank (about 1.8 s);
 DWELL drives the tank rather than lengthening it.
 
-SPACE has four MODEs: ROOM, HALL, PLATE and MOD. They cost different amounts of
-DSP (ROOM and HALL least, MOD most), so a heavy chain may refuse a costlier mode
-with DSP LIMIT. Its old SHIMMER mode is gone: the SHIMMER pedal does that sound.
-A preset saved with it loads as HALL. MIX sets how much reverb is added; your dry
-guitar stays at full level, as with SPRING.
+SPACE has five MODEs: ROOM, HALL, PLATE, MOD and experimental CLOUD. They cost different amounts of
+DSP (ROOM and HALL least, CLOUD provisionally most), so a heavy chain may refuse a costlier mode
+with DSP LIMIT. CLOUD is a long, dark, diffused, modulated reverb without octave shifting;
+it uses SPACE's own memory and can share a chain with DUALECHO when the DSP budget allows.
+Legacy SPACE SHIMMER mode 4 is interpreted as CLOUD in this fork. Invalid modes load as HALL.
+MIX sets how much reverb is added; your dry guitar stays at full level, as with SPRING.
 
 A MODE change or chain reconfiguration restarts SPACE's reverb history,
 including with TAIL ON.
@@ -94,7 +95,7 @@ including with TAIL ON.
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
 | REVERB | Mono Reverb | DECAY, TONE, MIX, QUALITY (STD: lighter DSP, slightly darker tail / HQ: full rate) | — |
-| SPACE | Space Reverb 4 Modes | MIX, TONE, TIME, MODE, TAIL | Boss RV-6 |
+| SPACE | Space Reverb 5 Modes | MIX, TONE, TIME, MODE, TAIL | Boss RV-6 |
 | SPRING | Tube Spring Reverb | DWELL, MIX, TONE, TAIL | Fender 6G15 reverb unit |
 | SHIMMER | Shimmer Cloud Reverb: a dense reverb whose tail climbs an octave each time round and blooms into a high pad (SHIMMER sets how much octave, 0 = a plain reverb); CLOUD ON turns the octave off for a soft, slowly drifting wash (SHIMMER then sets how far it drifts); uses the delay memory, so it cannot share a chain with a delay; about 1.5 TAPEs of DSP (QUALITY HQ: a steadier, cleaner octave, about the same DSP; CLOUD: no more DSP than the octave, not measured on the pedal yet) | DECAY, SHIMMER, MIX, TONE, SIZE, TAIL, QUALITY (STD / HQ), CLOUD (OFF / ON) | — |
 | FREEZE | Freeze Pad: HOLD ON freezes 186 ms of the guitar and plays it as a smooth, sustained pad (random grains, a diffused and gently moving cloud, TONE low-pass, wider in stereo) while you keep playing over it at full level; RISE and FALL fade the pad in and out; STACK layers each new freeze on the one still sounding; uses the delay memory, so it cannot share a chain with a delay or SHIMMER | HOLD (OFF / ON), RISE, FALL, TONE, LEVEL, FOOT (BYPASS / LATCH / MOMENT), STACK (OFF / ON) | — |

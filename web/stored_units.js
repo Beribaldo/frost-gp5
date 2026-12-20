@@ -31,7 +31,7 @@ const PARAMS = [
   /* 16 */ [[0,100,1],[0,100,1],[0,1,1]],
   /* 17 */ [[0,100,1],[0,100,1],[13,800,1],[0,1,1],[0,1,1],[0,1,1]],
   /* 18 */ [[20,300,1],[0,100,1],[0,100,1],[0,1,1]],
-  /* 19 */ [[0,100,1],[0,100,1],[0,100,1],[0,3,1],[0,1,1]],
+  /* 19 */ [[0,100,1],[0,100,1],[0,100,1],[0,4,1],[0,1,1]],
   /* 20 */ [[0,100,1],[0,100,1],[0,100,1],[0,1,1]],
   /* 21 */ [[10,1000,100],[0,1,1],[0,1,1]],
   /* 22 */ [[10,800,100],[0,100,1],[0,100,1]],
@@ -170,7 +170,7 @@ export function storedToHuman(type, paramIndex, value) {
   if (type === GATE_TYPE) return gateKnob(value);
   // HIGH CUT stored as 0 (older presets) or below 1 kHz is off: show the maximum.
   if (type === IR && paramIndex === 2 && !(value >= 1000)) return max;
-  // SPACE's old SHIMMER mode (4, removed) loads as HALL, as on the pedal (preset_store.h).
+  // SPACE's CLOUD is mode 4; invalid higher modes load as HALL, as on the pedal (preset_store.h).
   if (type === 19 && paramIndex === 3 && value > max) return 1;
   let x;
   if (type >= LEGACY_EFFECTS || (type === IR && paramIndex)) x = f(value * scale);

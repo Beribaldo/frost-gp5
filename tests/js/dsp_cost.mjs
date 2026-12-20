@@ -17,8 +17,9 @@ const by = s => Object.entries(cat.effects).find(([, e]) => e.short === s);
 // STD before HQ whatever the switch's order; a costlier HQ.
 assert.match(costText(cat, by('REVERB')[1]), /^STD ≈29% · HQ ≈42%$/);   // pedal-measured 2026-12-17
 assert.match(costText(cat, by('NAM')[1]), /^STD ≈15% · HQ ≈28%$/);
-assert.match(costText(cat, by('SPACE')[1]), /^≈15–25% DSP$/);
-assert.match(costList(cat, by('SPACE')[1]), /^ROOM ≈15% DSP, HALL/);
+assert.match(costText(cat, by('SPACE')[1]), /^≈15–32% DSP$/);
+assert.match(costList(cat, by('SPACE')[1]), /^ROOM ≈15% DSP, HALL.*CLOUD ≈32% DSP$/);
+assert.equal(loadedCost(by('SPACE')[1], [25, 50, 30, 4, 0]), 90000);
 // The chain: the empty board's cost, then each block at its present quality.
 const none = Array(9).fill(E), [rt, rev] = by('REVERB'), types = [Number(rt), ...none.slice(1)];
 assert.equal(chainCost(cat, none), base);
