@@ -49,7 +49,11 @@ export function roomFor(catalog, types, vals, s) {
  * With a second pool (codePool2) the code may be shared out between the two, and no effect crosses from one to the other.
  */
 function codeFits(catalog, types) {
-  const sizes = [...new Map(types.map(t => catalog.effects[t]?.code).filter(Boolean)).values()], total = sizes.reduce((a, b) => a + b, 0);
+  // 2026-12-20: a tail delay beside an owner (two delay-memory effects) runs a bigger copy of its code, ringCode
+  // (firmware.h FROST_OVL_RING_MODULES); every other chain counts each effect's own code, as before tail delays.
+  const pair = types.filter(t => catalog.effects[t]?.room === 2).length === 2;
+  const code = t => (pair && catalog.effects[t]?.ringCode) || catalog.effects[t]?.code;
+  const sizes = [...new Map(types.map(code).filter(Boolean)).values()], total = sizes.reduce((a, b) => a + b, 0);
   let first = new Set([0]);   // every amount the first pool can be filled to
   for (const n of sizes) first = new Set([...first, ...[...first].map(u => u + n).filter(u => u <= catalog.codePool)]);
   return total - Math.max(...first) <= (catalog.codePool2 || 0);

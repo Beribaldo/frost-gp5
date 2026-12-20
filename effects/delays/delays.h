@@ -17,4 +17,6 @@ extern FrostBlockFn frost_dd3_block_kernel;   /* layout placeholder */
 void frost_dm2_reset(FrostDM2 *s);
 void frost_dm2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);   /* settled block entry */
 float frost_dm2_sample(FrostDM2 *s,float x,const float *p);
+float frost_dm2_ring_sample(FrostDM2 *s,float x,const float *p);   /* the pedal's kernel with the tail path (delay.h FROST_RING_PARTS) */
+void frost_dm2_ring_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
 #endif

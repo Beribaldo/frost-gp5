@@ -122,3 +122,21 @@ class RingTailTests(unittest.TestCase):
                 rnd=random.Random(1);self.play([0.5*(rnd.random()-0.5) for _ in range(SR*2)])
                 self.assertEqual(c.chain_ring_count(0x1234,w,22088),22088-w)
                 self.assertGreater(22088-c.chain_ring_count(0,0,w)-0,100)   # the window itself is in use
+
+    def test_clearcoat_starts_empty_beside_a_tail_delay(self):
+        """2026-12-20 (ring parts): on the pedal CLEARCOAT runs another kernel beside a tail delay, which lays out the ring
+        differently, so it starts empty when a tail delay joins or leaves it (engine/chain.h frost_ring_bind,
+        engine/metadata.h frost_ring_owner_parts, the owners with a ring part in firmware/dsp/firmware.h)."""
+        import random,re
+        c=self.c;order=(ct.c_uint*9)(*range(9));rnd=random.Random(3)
+        self.configure(CLEARCOAT);self.param(0,CLEARCOAT,b'MIX',100);self.param(0,CLEARCOAT,b'QUALITY',0)
+        self.play([0.4*(rnd.random()-0.5) for _ in range(SR)])
+        self.assertLess(c.chain_ring_count(0,0,9728),100)              # the reverb fills its window
+        types=(ct.c_uint*9)(CLEARCOAT,DIGI,*[EMPTY]*7);self.assertEqual(c.chain_route(types,order,9),1);self.play([0.0]*4096)
+        self.assertEqual(c.chain_tail_slot(),1)
+        self.assertEqual(c.chain_ring_count(0,0,9728),9728)            # empty, then silence
+        self.assertEqual(c.chain_faults(),0)
+        meta=(ROOT/'engine/metadata.h').read_text(encoding='utf-8');fw=(ROOT/'firmware/dsp/firmware.h').read_text(encoding='utf-8')
+        owners=set(re.findall(r'type==FROST_(\w+)',re.search(r'frost_ring_owner_parts\(unsigned type\)\{return ([^;]*);',meta).group(1)))
+        parts=set(re.findall(r'M\(\w+_ring,FROST_(\w+),',re.search(r'#define FROST_OVL_RING_MODULES\(M\)[^\n]*',fw).group(0)))
+        self.assertEqual(owners,parts-{'DD3','DM2','TAPE','PINGPONG'})   # ring parts beyond the tail delays reset when they switch

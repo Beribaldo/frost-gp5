@@ -301,9 +301,15 @@ is set past the room, the screen shows the longest time with MAX (for example
 165MAX) and the delay plays that; with the other effect removed it plays the stored
 time again. A tap tempo that does not fit is halved (a quarter becomes an eighth) so
 the echoes stay on the beat. Switching VERBITY2 or CLEARCOAT between STD and HQ
-changes the room and restarts the delay empty. ANT DELAY cannot join such a pair,
+changes the room and restarts the delay empty, and VERBITY2 or CLEARCOAT itself starts empty when a
+delay joins or leaves it. ANT DELAY cannot join such a pair,
 and two delays still do not share the memory. A block the pedal refuses for this
 shows **MEMORY IN USE** with the block in the way (SHARES WITH SHIMMER).
+
+Only a delay and a reverb that share the memory load the larger code that lets
+them share it (BBD, TAPE, PING, CLEARCOAT and VERBITY2 have two sizes). Any other chain
+loads the smaller code these effects had before, so every chain that fitted the
+pedal's effect memory before still fits it.
 
 ### Shimmer
 

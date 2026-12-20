@@ -10,6 +10,13 @@
 #include "../../engine/hot_code.h"
 #include "../../engine/stereo.h"
 #include "../../engine/overlay_far_on.h"
+#if FROST_RING_PARTS   /* the pedal: from here to the small module, this is module verbity2_ring (see below) */
+#define VERBITY2_OVL FROST_OVL(verbity2_ring)
+#define frost_verbity2_block frost_verbity2_ring_block
+#define frost_verbity2_sample frost_verbity2_ring_sample
+#else
+#define VERBITY2_OVL FROST_OVL(verbity2)
+#endif
 
 /* Line maxima (SIZE=100, HQ rate), descending: the original 44.1 kHz primes
  * halved and scaled by 0.61 to primes (sum 20,495). Partition order follows
@@ -124,7 +131,7 @@ static inline __attribute__((always_inline)) unsigned vb_at(unsigned base,unsign
 #else
 #define VB_COLD
 #endif
-FROST_HOT FROST_NOINLINE VB_COLD FROST_OVL(verbity2) static void vb_wipe(FrostVerbity2 *s,int16_t *b,unsigned n)
+FROST_HOT FROST_NOINLINE VB_COLD VERBITY2_OVL static void vb_wipe(FrostVerbity2 *s,int16_t *b,unsigned n)
 {
     uint32_t *w=(uint32_t *)(void *)b;unsigned i,c=s->clear+n,to;
     if(!s->clear){ /* first clear block: fresh filter/feedback state */
@@ -138,7 +145,7 @@ FROST_HOT FROST_NOINLINE VB_COLD FROST_OVL(verbity2) static void vb_wipe(FrostVe
     for(i=s->clear*VB_CLEAR_STEP;i<to;++i)w[i]=0u;
     s->clear=c;
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) void frost_verbity2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE VERBITY2_OVL void frost_verbity2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostVerbity2 *s=(FrostVerbity2 *)state;FrostDelay *m=s->ring;int16_t *b=m->line.pcm;unsigned i;
     const unsigned st=frost_side_on();   /* stereo output: also write the side (engine/stereo.h) */
@@ -236,7 +243,133 @@ FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) void frost_verbity2_block(void *sta
      if(lines){if(hq)for(j=0;j<25u;++j)s->pos[j]=(unsigned short)(ln[j].at-ln[j].start);
      else s->pos[0]=(unsigned short)t;}}
 }
+FROST_HOT FROST_NOINLINE VERBITY2_OVL float frost_verbity2_sample(FrostVerbity2 *s,float x,const float *p)
+{float y;frost_verbity2_block(s,&x,&y,1u,p,0);return y;}
+
+#undef VERBITY2_OVL
+#undef frost_verbity2_block
+#undef frost_verbity2_sample
+#undef VB_STD_LINE
+
+/* 2026-12-20 (ring parts, effects/delay/delay.h FROST_RING_PARTS): on the pedal the code above is the ring part
+ * (module verbity2_ring), loaded only while a tail delay shares the ring with an owner; the small module verbity2 below is
+ * main's code before tail delays, text unchanged but for the names in brackets [vb_wipe_small], so its size stays
+ * main's whatever the compiler. Host builds have only the code above (tests/test_ring_parts.py compares the two). */
+#if FROST_RING_PARTS
+#define VB_SM 0x3FFFu   /* main's masked STD window */
+FROST_HOT FROST_NOINLINE VB_COLD FROST_OVL(verbity2) static void vb_wipe_small(FrostVerbity2 *s,int16_t *b,unsigned n)
+{
+    uint32_t *w=(uint32_t *)(void *)b;unsigned i,c=s->clear+n,to;
+    if(!s->clear){ /* first clear block: fresh filter/feedback state */
+        frost_dr_reset(&s->ring->rate);
+        s->hp=s->lp=s->sl=0.0f;s->uh=s->ol=s->zi=0.0f;s->ph=0;s->za[0]=s->za[1]=0.0f;
+        for(i=0;i<5u;++i)s->fb[i]=s->pv[i]=0.0f;
+        for(i=0;i<25u;++i)s->pos[i]=0;
+    }
+    if(c>VB_CLEAR)c=VB_CLEAR;
+    to=c*VB_CLEAR_STEP;if(to>FROST_VERBITY2_WORDS/2u)to=FROST_VERBITY2_WORDS/2u;
+    for(i=s->clear*VB_CLEAR_STEP;i<to;++i)w[i]=0u;
+    s->clear=c;
+}
+FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) void frost_verbity2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+{
+    FrostVerbity2 *s=(FrostVerbity2 *)state;FrostDelay *m=s->ring;int16_t *b=m->line.pcm;unsigned i;
+    const unsigned st=frost_side_on();   /* stereo output: also write the side (engine/stereo.h) */
+    const unsigned hq=!(p[5]>0.5f);      /* QUALITY: 0 HQ (pre-QUALITY presets), 1 STD */
+    const float size01=p[0]*0.01f,dec01=p[1]*0.01f,tone01=p[2]*0.01f,mix=p[3]*0.01f;
+    const float size=0.1f+0.9f*size01*size01;              /* original: pow(p,2)*0.9+0.1 */
+    const float regen=(1.0f-(1.0f-dec01)*(1.0f-dec01)*(1.0f-dec01))*VB_REGEN;
+    const float mulch=1.0f-tone01;                          /* Frost TONE: 0 dark .. 100 bright */
+    const float a_lp0=1.0f-mulch*0.75f;                     /* original lowpass at its 2x undersample (HQ core rate) */
+    const float a_hp0=0.007f+mulch*0.022f;                  /* original highpass */
+    const float interp=0.07f+mulch*0.4f;                    /* feedback softening (was random fpd) */
+    const float rate_scale=hq?1.0f:0.5f;                    /* STD lengths halve (same times) */
+    const float a_hp=hq?a_hp0:1.0f-(1.0f-a_hp0)*(1.0f-a_hp0);   /* input HP: once per core step */
+    const float out_lp=a_lp0;                          /* output LP: every full-rate sample in both modes */
+    const float side_lp_q=FROST_DR_POLE(a_lp0);        /* side LP at the STD core rate (HQ uses out_lp there) */
+    const float soft=hq?interp:1.0f-(1.0f-interp)*(1.0f-interp);   /* feedback softening: once per core step */
+    (void)p_start;
+    if(hq!=s->hq){s->hq=hq;s->clear=0;}   /* QUALITY changed: clear again (23 ms without wet) */
+    if(s->clear<VB_CLEAR){vb_wipe_small(s,b,n);for(i=0;i<n;++i){y[i]=x[i]-mix*x[i];if(st)frost_side_write(0.0f);}return;}
+    {float hp=s->hp,lp=s->lp,sl=s->sl,fb[5],pv[5];VbLine ln[25];unsigned j,t=s->pos[0];
+     const float ain=FROST_DR_POLE(frost_onepole(3800.0f)),img=FROST_DR_POLE(frost_onepole(5000.0f));   /* STD */
+     unsigned ph=s->ph;float za0=s->za[0],za1=s->za[1],uh=s->uh,ol=s->ol,zi=s->zi;
+     FrostDelayRate rt=m->rate;
+     float *sd=frost_side;unsigned sq=frost_side_pos;
+     /* While a knob moves the engine calls the sample entry, a one-sample block, 64 times a block
+      * (engine/effect.c frost_instance_edit): setting up all 25 lines on every call cost 90,659
+      * instructions a block in HQ against 18,909 settled (ARM emulator, 2026-12-17), near the block
+      * deadline on the pedal. Half of those calls take no core step (frost_dr_in: only on an odd phase)
+      * and need no line: they skip the set-up and leave the positions as they are (the next step
+      * normalizes them the same way). Blocks of two samples or more always step: unchanged. */
+     const unsigned lines=n>1u || m->rate.phase;
+     for(j=0;j<5u;++j){fb[j]=s->fb[j];pv[j]=s->pv[j];}
+     if(lines)for(j=0;j<25u;++j){   /* HQ: the line's ring indices; STD: where it writes (less t) and its length */
+        const unsigned most=hq?vb_len[j]:vb_len[j]/2u;unsigned L=(unsigned)(size*rate_scale*(float)vb_len[j]),at=s->pos[j],base=hq?vb_base[j]:vb_bstd[j];
+        if(L<VB_SAFE)L=VB_SAFE;if(L>most)L=most;
+        if(at>=L)at=0;
+        ln[j].start=(unsigned short)base;ln[j].end=(unsigned short)(base+L);ln[j].at=(unsigned short)(base+at);}
+     for(i=0;i<n;++i){
+        float u=0.0f,wet=0.0f,side=0.0f,xi=x[i];const unsigned odd=frost_dr_in(&rt,xi,&u);
+        if(odd){
+            float r0,r1,r2,r3,r4,c0,c1,c2,c3,c4,sum;VbLine *l=ln;   /* values stay in registers: no arrays, no line loop */
+            unsigned step=1u;
+            if(!hq){
+                /* STD: core at 11,025 Hz (every second half-rate step, each pair's mean
+                 * in, linear interpolation out), the first VB_STD_G groups at half the
+                 * lengths on one masked pointer (t, kept in pos[0]). */
+                za0+=ain*(u-za0);
+#if VB_STD_AA2
+                za1+=ain*(za0-za1);
+#else
+                za1=za0;
+#endif
+                u=0.5f*(uh+za1);step=ph;ph^=1u;
+            }
+            if(step){
+                hp+=a_hp*(u-hp);u-=hp;u*=VB_IN;     /* input high-pass (original iirA) */
+                VB_KEEP(u);VB_FB(0,c0,u,soft) VB_FB(1,c1,u,soft) VB_FB(2,c2,u,soft) VB_FB(3,c3,u,soft) VB_FB(4,c4,u,soft)
+                /* each group: write the input or the previous mix, read, mix. The
+                 * last group's mix is also the next step's feedback. */
+                if(hq){
+                    do{
+                        r0=vb_line(b,l,c0);r1=vb_line(b,l+1,c1);r2=vb_line(b,l+2,c2);r3=vb_line(b,l+3,c3);r4=vb_line(b,l+4,c4);
+                        sum=r0+r1+r2+r3+r4;VB_H5(c,r,sum)
+                        l+=5;
+                    }while(l!=ln+25);
+                    wet=VB_OUT_HQ*sum;
+                    if(st){side=VB_OUT_HQ*(r0-r1+r2-r3+r4);sl+=out_lp*(side-sl);side=sl;}
+                }else{
+                    do{
+#define VB_STD_LINE(j) {r##j=vb_rd(b,(l[j].end-t)&VB_SM);vb_wr(b,(l[j].start-t)&VB_SM,c##j);}
+                        VB_STD_LINE(0) VB_STD_LINE(1) VB_STD_LINE(2) VB_STD_LINE(3) VB_STD_LINE(4)
+                        sum=r0+r1+r2+r3+r4;VB_H5(c,r,sum)
+                        l+=5;
+                    }while(l!=ln+VB_STD_G*5u);
+                    ++t;
+                    {float w2=VB_OUT_STD*sum;wet=0.5f*(ol+w2);ol=w2;}
+                    if(st){float s2=VB_OUT_STD*(r0-r1+r2-r3+r4),ps=sl;sl+=side_lp_q*(s2-sl);side=0.5f*(ps+sl);}
+                }
+                fb[0]=c0;fb[1]=c1;fb[2]=c2;fb[3]=c3;fb[4]=c4;
+            }else{wet=ol;uh=za1;side=sl;}
+#if VB_STD_IMG
+            if(!hq){zi+=img*(wet-zi);wet=zi;}
+#endif
+        }
+        wet=frost_dr_out(rt.a,wet,odd);
+        lp+=out_lp*(wet-lp);wet=lp;
+        y[i]=xi+mix*(wet-xi);
+        if(st){float v=odd?side:sl;sd[sq&(FROST_SIDE_BLOCK-1u)]=mix*v;++sq;}
+     }
+     if(st){frost_side_pos=sq;frost_side_used=1;}
+     m->rate=rt;s->hp=hp;s->lp=lp;s->sl=sl;
+     s->ph=ph;s->za[0]=za0;s->za[1]=za1;s->uh=uh;s->ol=ol;s->zi=zi;
+     for(j=0;j<5u;++j){s->fb[j]=fb[j];s->pv[j]=pv[j];}
+     if(lines){if(hq)for(j=0;j<25u;++j)s->pos[j]=(unsigned short)(ln[j].at-ln[j].start);
+     else s->pos[0]=(unsigned short)(t&VB_SM);}}
+}
 FROST_HOT FROST_NOINLINE FROST_OVL(verbity2) float frost_verbity2_sample(FrostVerbity2 *s,float x,const float *p)
 {float y;frost_verbity2_block(s,&x,&y,1u,p,0);return y;}
 
+#endif
 #include "../../engine/overlay_far_off.h"

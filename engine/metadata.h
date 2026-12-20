@@ -153,6 +153,9 @@ FROST_META_INLINE unsigned frost_ring_tail_ok(unsigned type)
 {return type==FROST_DD3 || type==FROST_TAPE || type==FROST_DM2 || type==FROST_PINGPONG;}
 FROST_META_INLINE unsigned frost_ring_owner_ok(unsigned type)
 {return frost_antdly_partner_ok(type) || type==FROST_VERBITY2 || type==FROST_CLEARCOAT;}
+/* An owner whose pedal kernel has two parts (effects/delay/delay.h FROST_RING_PARTS): it starts empty when a tail delay
+ * joins or leaves it (engine/chain.h frost_ring_bind), because the two parts lay out its ring differently. */
+FROST_META_INLINE unsigned frost_ring_owner_parts(unsigned type){return type==FROST_CLEARCOAT || type==FROST_VERBITY2;}
 /* The owner's QUALITY parameter that changes the words it uses, or FROST_PARAMETERS (none). */
 FROST_META_INLINE unsigned frost_ring_owner_q(unsigned owner)
 {return owner==FROST_VERBITY2?5u:owner==FROST_CLEARCOAT?3u:FROST_PARAMETERS;}

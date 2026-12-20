@@ -69,6 +69,11 @@ const sized = (pool, pool2, ...sizes) => ({ rooms: [], codePool: pool, codePool2
 assert.equal(refusal(sized(100, 60, 60, 60, 40), [0, 1, E], {}, 2, 2), null, 'an uneven split that fits');
 assert.equal(refusal(sized(100, 60, 70, 70), [0, E], {}, 1, 1)?.kind, 'memory', '140 of 160, but neither fits the second pool');
 assert.equal(refusal(sized(100, undefined, 60, 60), [0, E], {}, 1, 1)?.kind, 'memory', 'one pool as before');
+// 2026-12-20 (ring parts): a tail delay beside an owner runs a bigger copy of its code (ringCode); alone, its own code.
+{ const ring = { rooms: [0, 0, 2], codePool: 100, codePool2: undefined, effects: { 0: { code: [0, 40] }, 1: { room: 2, tailDelay: 1, code: [1, 30], ringCode: ['1r', 50] }, 2: { room: 2, tailOwner: 1, code: [2, 20] } } };
+  assert.equal(refusal(ring, [0, E, E], {}, 1, 1), null, 'the delay alone: 40 + 30');
+  assert.equal(refusal(ring, [0, 1, E], {}, 2, 2)?.kind, 'memory', 'beside the owner: 40 + 50 + 20');
+  assert.equal(refusal({ ...ring, codePool: 110 }, [0, 1, E], {}, 2, 2), null, 'exactly 110'); }
 assert.equal(refusal(cat, chain('OCTAVE', 'SPACE'), {}, 2, id('CALI'))?.kind, 'dsp');
 assert.equal(costText(cat, by('SHIMMER')[1]), '≈15% DSP', 'the same cost at both qualities is said once');
 // A catalog without costs (an older effects.json) shows nothing.

@@ -78,6 +78,16 @@ static inline __attribute__((always_inline)) int16_t *frost_ring_view(FrostRingV
 #define FROST_RING_VIEW_FN(mod,tail) \
     FROST_HOT FROST_NOINLINE FROST_RING_COLD FROST_OVL(mod) static int16_t *frost_ring_view_##mod(FrostRingView *v,unsigned fresh,unsigned *len) \
     {return frost_ring_view(v,(tail),fresh,len);}
+/* 2026-12-20 (ring parts): on the pedal BBD, TAPE, PING, CLEARCOAT and VERBITY2 come twice. Module <mod> is main's
+ * code from before tail delays, text unchanged, so it keeps main's size with any compiler (a chain that fitted still
+ * fits); module <mod>_ring is the code that shares the ring, loaded only while a tail delay sits beside an owner
+ * (firmware/dsp/overlay_plan.h). Host builds have only the second; FROST_RING_PARTS_TEST builds the first on the host
+ * too (tests/test_ring_parts.py: the two give the same samples whenever the delay or reverb has the ring to itself). */
+#if (defined(FROST_OVERLAYS) && defined(FROST_LARGE_CODE) && defined(__arm__) && defined(GP5_FIRMWARE)) || defined(FROST_RING_PARTS_TEST)
+#define FROST_RING_PARTS 1   /* FROST_RING_PARTS_TEST: a host build that runs the small kernels (tests/test_ring_parts.py) */
+#else
+#define FROST_RING_PARTS 0
+#endif
 /* One-pole coefficient a at 44,100 Hz -> the same filter at 22,050 Hz (two steps). */
 #define FROST_DR_POLE(a) (1.0f-(1.0f-(a))*(1.0f-(a)))
 /* Float -> binary16, integer-only so host and pedal agree bit for bit.

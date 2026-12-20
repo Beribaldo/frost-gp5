@@ -3,7 +3,19 @@
 #include "../../engine/hot_code.h"
 #include "../../engine/overlay_far_on.h"
 FROST_RING_VIEW_FN(dd3,FROST_DD3)   /* the tail delay's ring view (delay.h) */
+#if FROST_RING_PARTS   /* the pedal: from here to the small module, this is module dm2_ring (see below) */
+#define DM2_OVL FROST_OVL(dm2_ring)
+#define frost_dm2_block frost_dm2_ring_block
+#define frost_dm2_sample frost_dm2_ring_sample
+#define frost_ring_view_dm2 frost_ring_view_dm2_ring
+#else
+#define DM2_OVL FROST_OVL(dm2)
+#endif
+#if FROST_RING_PARTS
+FROST_RING_VIEW_FN(dm2_ring,FROST_DM2)   /* the tail delay's ring view (delay.h) */
+#else
 FROST_RING_VIEW_FN(dm2,FROST_DM2)   /* the tail delay's ring view (delay.h) */
+#endif
 void frost_dd3_reset(FrostDD3 *s)
 {
     s->distance=s->hold_length=s->hold_position=0.0f;s->lp[0]=s->lp[1]=0.0f;s->holding=0;
@@ -136,7 +148,7 @@ __attribute__((used)) static float (*volatile frost_far_dm2_tap)(const FrostDela
 #define DM2_TICK 16u
 #define DM2_BRIGHT 1.025f    /* cutoff factor: the treble the half-rate linear read takes at each repeat */
 #define DM2_MAKEUP 1.0057f   /* passband loss of the mapped 80 Hz high-pass; without it INTENS 100 no longer self-oscillates */
-FROST_HOT FROST_NOINLINE FROST_OVL(dm2) void frost_dm2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+FROST_HOT FROST_NOINLINE DM2_OVL void frost_dm2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
     FrostDM2 *s=(FrostDM2 *)state;FrostDelay *m=s->ring;uint16_t *line;unsigned i,mask=DM2_RING-1u;
     const float regen=1.05f*p[2]*0.01f,level=1.1f*p[1]*0.01f,hpa=FROST_DR_POLE(frost_onepole(80.0f));
@@ -181,9 +193,60 @@ FROST_HOT FROST_NOINLINE FROST_OVL(dm2) void frost_dm2_block(void *state,const f
     if(m){m->position=pos;m->valid=valid;}else{s->v.pos=pos;s->v.valid=valid;}
     *rate=r;
 }
+FROST_HOT FROST_NOINLINE DM2_OVL float frost_dm2_sample(FrostDM2 *s,float x,const float *p)
+{float y;frost_dm2_block(s,&x,&y,1u,p,0);return y;}
+
+#undef DM2_OVL
+#undef frost_dm2_block
+#undef frost_dm2_sample
+#undef frost_ring_view_dm2
+
+/* 2026-12-20 (ring parts, effects/delay/delay.h FROST_RING_PARTS): on the pedal the code above is the ring part
+ * (module dm2_ring), loaded only while a tail delay shares the ring with an owner; the small module dm2 below is
+ * main's code before tail delays, text unchanged but for the names in brackets [], so its size stays
+ * main's whatever the compiler. Host builds have only the code above (tests/test_ring_parts.py compares the two). */
+#if FROST_RING_PARTS
+FROST_HOT FROST_NOINLINE FROST_OVL(dm2) void frost_dm2_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+{
+    FrostDM2 *s=(FrostDM2 *)state;FrostDelay *m=s->ring;uint16_t *line=m->line.half;unsigned i;
+    const float desired=p[0]*22.05f,regen=1.05f*p[2]*0.01f,level=1.1f*p[1]*0.01f,hpa=FROST_DR_POLE(frost_onepole(80.0f));
+    float distance=s->distance,l0=s->lp[0],l1=s->lp[1],hp=s->hp,pole=s->pole,wob=s->wob,dwob=s->dwob;
+    unsigned pos=m->position,valid=m->valid;FrostDelayRate r;
+    (void)p_start;
+    /* First call after a reset: the resampler state is not frost_dm2_reset's (resident code, kept as it is). */
+    if(distance==0.0f){distance=desired;frost_dr_reset(&m->rate);}
+    r=m->rate;
+    for(i=0;i<n;++i){
+        const float xi=x[i];float u=0.0f,echo=0.0f;const unsigned odd=frost_dr_in(&r,xi,&u);
+        if(odd){
+            float read,f,a,b;unsigned d;
+            if(distance!=desired)distance=dd3_glide_h(distance,desired);
+            if(!(pos&(DM2_TICK-1u))){
+                const float fc=DM2_BRIGHT*frost_clampf(0.45f*0.5f*2048.0f*22050.0f/distance,1500.0f,4500.0f),one=frost_onepole(fc);
+                pole=FROST_DR_POLE(one);
+                wob=0.0015f*frost_sin01(s->phase);s->phase=frost_phase_advance(s->phase,0.6f*2.0f*(float)DM2_TICK);
+                dwob=(0.0015f*frost_sin01(s->phase)-wob)*(1.0f/(float)DM2_TICK);
+            }
+            read=distance+distance*wob;wob+=dwob;
+            d=(unsigned)read;f=read-(float)d;
+            a=d>valid?0.0f:frost_half_load_inl(line[(pos-d)&(DM2_RING-1u)]);
+            b=d>=valid?0.0f:frost_half_load_inl(line[(pos-d-1u)&(DM2_RING-1u)]);
+            l0+=pole*(a+f*(b-a)-l0);l1+=pole*(l0-l1);
+            hp+=hpa*(l1-hp);echo=DM2_MAKEUP*(l1-hp);
+            a=echo;   /* frost_soft_clip */
+            if(a>3.0f)a=1.0f;else if(a< -3.0f)a=-1.0f;else{b=a*a;a=a*(27.0f+b)/(27.0f+9.0f*b);}
+            line[pos]=frost_half_store_inl(frost_rail(u+regen*a,4.0f));
+            pos=(pos+1u)&(DM2_RING-1u);if(valid<DM2_RING-1u)++valid;
+        }
+        y[i]=frost_rail(xi+level*frost_dr_out(r.a,echo,odd),8.0f);
+    }
+    s->distance=distance;s->lp[0]=l0;s->lp[1]=l1;s->hp=hp;s->pole=pole;s->wob=wob;s->dwob=dwob;
+    m->position=pos;m->valid=valid;m->rate=r;
+}
 FROST_HOT FROST_NOINLINE FROST_OVL(dm2) float frost_dm2_sample(FrostDM2 *s,float x,const float *p)
 {float y;frost_dm2_block(s,&x,&y,1u,p,0);return y;}
 
+#endif
 #include "../../engine/overlay_far_off.h"
 #ifdef FROST_OVERLAYS
 #undef dd3_tap

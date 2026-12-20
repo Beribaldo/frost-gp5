@@ -16,7 +16,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
 #ifdef FROST_CONTROLLER_DELAY
         if(frost_type_is_delay(dst->type))continue;   /* the controller already owns this kernel */
 #endif
-        frost_ovl_plan_cache.index[dst->type]=(uint8_t)(i+1u);
+        if(i<FROST_OVL_RING_FIRST)frost_ovl_plan_cache.index[dst->type]=(uint8_t)(i+1u);   /* a ring part is not its type's own module */
     }
     /* the clean amp heads share DELUXE's module, the lead ones JCM800's (frost_ovl_type) */
     for(i=FROST_TWIN;i<=FROST_JC120;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_DELUXE];
@@ -70,9 +70,9 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD static unsigned frost_ovl_split(const
 /* Called from assembly (frost_ovl_fits_cached), which counts on it using no float register. */
 __attribute__((used)) FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD int frost_ovl_fits_split(const unsigned *types)
 {
-    unsigned i,n=0;FrostOvlSet seen={{0}};uint16_t size[FROST_SLOTS];
+    unsigned i,n=0,ring=frost_ovl_ring_pair(types);FrostOvlSet seen={{0}};uint16_t size[FROST_SLOTS];
     for(i=0;i<FROST_SLOTS;++i){
-        unsigned t=types[i],m=t<FROST_EFFECTS?frost_ovl_plan_cache.index[t]:0u;
+        unsigned t=types[i],m=t<FROST_EFFECTS?frost_ovl_module_of(t,ring):0u;   /* 2026-12-20: a tail delay's ring part */
         if(!m || FROST_OVL_HAS(seen,m-1u))continue;
         FROST_OVL_ADD(seen,m-1u);size[n++]=(uint16_t)frost_ovl_span(m-1u);
     }
@@ -85,7 +85,8 @@ __attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int fros
     unsigned i,ants=0;
     for(i=0;i<FROST_SLOTS;++i)ants=frost_ring_step(ants,types[i]);   /* 2026-12-20: and the tail delays' pairing */
     if(!frost_ring_admits(ants))return 0;
-    return need<=FROST_OVL_POOL || frost_ovl_fits_split(types);
+    /* need counts each type's own module; a chain with a tail delay beside an owner loads its ring part instead */
+    return (need<=FROST_OVL_POOL && !frost_ovl_ring_pair(types)) || frost_ovl_fits_split(types);
 }
 FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *chain)
 {
@@ -96,7 +97,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     frost_ring_bind((FrostChain *)chain);   /* 2026-12-20: a tail delay beside a ring owner (engine/chain.h) */
     for(i=0;i<FROST_SLOTS;++i){
         unsigned t=frost_ovl_type(c->slots[i].type),index;
-        if(t<FROST_EFFECTS && (index=frost_ovl_plan_cache.index[t])!=0u)
+        if(t<FROST_EFFECTS && (index=frost_ovl_module_of(t,frost_ring_owner!=0))!=0u)   /* bound beside an owner: its ring part */
             FROST_OVL_ADD(want,index-1u);
     }
     {

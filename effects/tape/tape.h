@@ -15,4 +15,6 @@ typedef struct {
 void frost_tape_reset(FrostTape *s);
 float frost_tape_sample(FrostTape *s,float x,const float *p);
 void frost_tape_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);   /* settled block entry */
+float frost_tape_ring_sample(FrostTape *s,float x,const float *p);   /* the pedal's kernel with the tail path (delay.h FROST_RING_PARTS) */
+void frost_tape_ring_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
 #endif

@@ -3,7 +3,18 @@
 #include "../../engine/hot_code.h"
 #include "../../engine/stereo.h"
 #include "../../engine/overlay_far_on.h"
+#if FROST_RING_PARTS   /* the pedal: from here to the small module, this is module pingpong_ring (see below) */
+#define PINGPONG_OVL FROST_OVL(pingpong_ring)
+#define frost_pingpong_sample frost_pingpong_ring_sample
+#define frost_ring_view_pingpong frost_ring_view_pingpong_ring
+#else
+#define PINGPONG_OVL FROST_OVL(pingpong)
+#endif
+#if FROST_RING_PARTS
+FROST_RING_VIEW_FN(pingpong_ring,FROST_PINGPONG)   /* the tail delay's ring view (delay.h) */
+#else
 FROST_RING_VIEW_FN(pingpong,FROST_PINGPONG)   /* the tail delay's ring view (delay.h) */
+#endif
 /* PING: ping-pong delay with one delay line read at two points.
  *
  * The line stores w = x + F^2 * LP(w delayed 2T). Reading it at T gives the
@@ -37,7 +48,7 @@ static inline __attribute__((always_inline)) float pp_tap(const FrostRingRun *m,
     i=m->pos>=d?m->pos-d:m->pos+m->len-d;j=i?i-1u:m->len-1u;
     a=frost_unpcm16(m->pcm[i]);return a+f*(frost_unpcm16(m->pcm[j])-a);
 }
-FROST_HOT FROST_NOINLINE FROST_OVL(pingpong) float frost_pingpong_sample(FrostPingPong *s,float x,const float *p)
+FROST_HOT FROST_NOINLINE PINGPONG_OVL float frost_pingpong_sample(FrostPingPong *s,float x,const float *p)
 {
     FrostDelay *m=s->ring;float fb=0.97f*0.01f*p[1],lvl=1.2f*0.01f*p[2],ea=0.0f,eb=0.0f,u=0.0f,most=FROST_PINGPONG_MAX_TIME*22.05f;
     FrostRingRun r;FrostDelayRate *rate;unsigned odd;
@@ -70,4 +81,47 @@ FROST_HOT FROST_NOINLINE FROST_OVL(pingpong) float frost_pingpong_sample(FrostPi
         return frost_rail(x+lvl*(ea+eb)*(1.0f-0.5f*w),8.0f);
     }
 }
+#undef PINGPONG_OVL
+#undef frost_pingpong_sample
+#undef frost_ring_view_pingpong
+
+/* 2026-12-20 (ring parts, effects/delay/delay.h FROST_RING_PARTS): on the pedal the code above is the ring part
+ * (module pingpong_ring), loaded only while a tail delay shares the ring with an owner; the small module pingpong below is
+ * main's code before tail delays, text unchanged but for the names in brackets [pp_tap_small], so its size stays
+ * main's whatever the compiler. Host builds have only the code above (tests/test_ring_parts.py compares the two). */
+#if FROST_RING_PARTS
+static inline __attribute__((always_inline)) float pp_tap_small(const FrostDelay *m,float distance)
+{
+    unsigned d=(unsigned)distance,i,j;float f=distance-(float)d,a;
+    if(d+1u>m->valid || d+1u>=FROST_DELAY_PCM)return 0.0f;
+    i=m->position>=d?m->position-d:m->position+FROST_DELAY_PCM-d;j=i?i-1u:FROST_DELAY_PCM-1u;
+    a=frost_unpcm16(m->line.pcm[i]);return a+f*(frost_unpcm16(m->line.pcm[j])-a);
+}
+FROST_HOT FROST_NOINLINE FROST_OVL(pingpong) float frost_pingpong_sample(FrostPingPong *s,float x,const float *p)
+{
+    FrostDelay *m=s->ring;float fb=0.97f*0.01f*p[1],lvl=1.2f*0.01f*p[2],ea=0.0f,eb=0.0f,u=0.0f;
+    unsigned odd=frost_dr_in(&m->rate,x,&u);
+    if(odd){
+        float desired=p[0]*22.05f,d;
+        if(desired>FROST_PINGPONG_MAX_TIME*22.05f)desired=FROST_PINGPONG_MAX_TIME*22.05f;
+        if(desired<2.0f)desired=2.0f;
+        /* Time changes glide (~0.2 s, at least 0.25 sample per sample) like DIGI. */
+        d=desired-s->distance;
+        if(s->distance==0.0f)s->distance=desired;
+        else{float step=d*(1.0f/512.0f);if(step<0.25f && step>-0.25f)step=d>0.25f?0.25f:d< -0.25f?-0.25f:d;s->distance+=step;}
+        ea=frost_lp(&s->lp[0],pp_tap_small(m,s->distance),PP_AH);
+        eb=fb*frost_lp(&s->lp[1],pp_tap_small(m,2.0f*s->distance),PP_AH);
+        m->line.pcm[m->position]=frost_pcm16(u+fb*eb);
+        if(++m->position==FROST_DELAY_PCM)m->position=0;
+        if(m->valid<FROST_DELAY_PCM)++m->valid;
+    }
+    ea=frost_dr_out(m->rate.a,ea,odd);eb=frost_dr_out(m->rate.b,eb,odd);
+    if(!frost_side_on())return frost_rail(x+lvl*(ea+eb),8.0f);
+    {
+        float w=0.01f*p[3];
+        frost_side_write(frost_rail(0.5f*lvl*w*(ea-eb),8.0f));
+        return frost_rail(x+lvl*(ea+eb)*(1.0f-0.5f*w),8.0f);
+    }
+}
+#endif
 #include "../../engine/overlay_far_off.h"

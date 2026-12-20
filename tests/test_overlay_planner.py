@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from overlay_layout import Layout   # noqa: E402
+from overlay_layout import Layout, own_rows, ring_parts   # noqa: E402
 
 
 @unittest.skipUnless(os.environ.get("FROST_PLANNER_ELF") and os.environ.get("FROST_PLANNER_BASELINE_ELF"),
@@ -53,7 +53,7 @@ class OverlayPlannerTest(unittest.TestCase):
         if family & set(range(45, 52)):   # 2026-12-17: the clean amps play from ampheads (45), the lead ones from ampleads (49)
             family |= set(range(45, 52))
         index = bytearray(effects)
-        for i, (kind, *_rest) in enumerate(rows):
+        for i, (kind, *_rest) in enumerate(own_rows(rows)):   # a ring part (2026-12-20) is not its type's own module
             index[kind] = i + 1
         if layouts[new].compact:   # types that share a module have its index too
             # the amp heads always (since 2026-12-17 the lead ones 50, 51 share JCM800's row 49, the clean ones DELUXE's);
@@ -221,7 +221,14 @@ class OverlayKeepTest(unittest.TestCase):
                 first |= {used + size for used in first if used + size <= pool_size}
             return any(sum(sizes) - used <= pool2_size for used in first)
 
-        module_of = {kind: i for i, (kind, *_rest) in enumerate(rows)}
+        module_of = {kind: i for i, (kind, *_rest) in enumerate(own_rows(rows))}
+        # 2026-12-20: beside an owner a tail delay, and the owner where it has one, play from its ring part (the rows
+        # after the own modules); frost_ring_bind pairs exactly two delay-class blocks of which one can be a tail
+        ring_of = {kind: len(own_rows(rows)) + i for i, (kind, *_rest) in enumerate(rows[len(own_rows(rows)):])}
+        meta = (Path(__file__).resolve().parents[1] / "engine/metadata.h").read_text()
+        ids = {n: i for i, n in enumerate(re.findall(r"FROST_([A-Z0-9_]+)", re.sub(r"/\*.*?\*/", "", meta[meta.index("enum { FROST_GAIN"):meta.index("FROST_EFFECTS")], flags=re.S)))}
+        delay_kinds = {ids[n] for n in re.findall(r"FROST_(\w+)", re.search(r"case (FROST_DELAY:[^;]*)return FROST_WORKSPACE_DELAY;", meta).group(1))}
+        tail_kinds = {ids[n] for n in re.findall(r"type==FROST_(\w+)", re.search(r"frost_ring_tail_ok\(unsigned type\)\s*\{([^}]*)\}", meta).group(1))}
         src = (Path(__file__).resolve().parents[1] / "engine/metadata.h").read_text()
         body = re.sub(r"/\*.*?\*/", "", src[src.index("enum { FROST_GAIN"):src.index("FROST_EFFECTS")], flags=re.S)
         names = re.findall(r"FROST_([A-Z0-9_]+)", body)
@@ -245,7 +252,9 @@ class OverlayKeepTest(unittest.TestCase):
             kinds = {k if k in own else deluxe + 4 if deluxe + 4 in own and deluxe + 4 <= k <= last_amp else deluxe if deluxe <= k <= last_amp
                      else 66 if 85 <= k <= 87 else 89 if k == 90 else k
                      for k in route if k < effects}
-            return {module_of[k] for k in kinds if k in module_of}
+            delays = [k for k in route if k in delay_kinds]
+            pair = len(delays) == 2 and any(k in tail_kinds for k in delays)
+            return {ring_of[k] if pair and k in ring_of else module_of[k] for k in kinds if k in module_of}
 
         def state():
             return layout.mask(layout.placed), layout.mask(layout.copy_mask), struct.unpack("<%dH" % count, layout.mem(layout.at, 2 * count))
@@ -287,12 +296,13 @@ class OverlayKeepTest(unittest.TestCase):
                 _k, start, end, _e = rows[m]
                 self.assertEqual(bytes(t.uc.mem_read(address_of(b), end - start)),
                                  bytes(t.uc.mem_read(start, end - start)), (step, m))
-            # every module kernel the chain needs points at its intact copy
+            # every module kernel the chain needs points at its intact copy (a type's other part may stay placed, unused)
+            want = module_set(route)
             for m in got:
                 kind, start, end, entry = rows[m]
                 k = struct.unpack("<I", t.uc.mem_read(kernels + 4 * kind, 4))[0]
                 want_kernel = address_of(at[m]) + (entry - start)
-                if k:
+                if k and m in want:
                     self.assertEqual(k, want_kernel, (step, m))
                 if kind == 66 and 85 not in own:   # the bass family (builds before 2026-12-17): each type its own entry in the same copy
                     thumb = entry - sym["frost_bass_sample"]["address"]
@@ -318,7 +328,6 @@ class OverlayKeepTest(unittest.TestCase):
                 owner, fn = (deluxe, "frost_amphead") if clean else (deluxe + 4, "frost_amplead")
                 if kern(owner):
                     self.assertEqual(block - kern(owner), sym[fn + "_block"]["address"] - sym[fn + "_sample"]["address"], (step, route))
-            want = module_set(route)
             if fits([sizes[m] for m in want]):   # admissible: everything loads
                 self.assertEqual(struct.unpack("<I", read("frost_ovl_overflows"))[0], overflows, step)
                 self.assertTrue(all(placed >> m & 1 for m in want), step)
