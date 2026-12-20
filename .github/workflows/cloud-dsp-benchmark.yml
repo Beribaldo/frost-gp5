@@ -1,0 +1,49 @@
+name: Cloud Lite DSP Benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [cloud-lite]
+    paths:
+      - 'tools/space_arm_bench.py'
+      - 'tools/space_arm_bench.c'
+      - '.github/workflows/cloud-dsp-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install emulator
+        run: python -m pip install 'unicorn==2.1.4' 'pyelftools==0.32'
+      - name: Fetch verified pinned ARM compiler
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/frost-arm/archives" "$RUNNER_TEMP/frost-arm/toolchain"
+          python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from fetch_pinned_toolchains import ARCHIVES, fetch; fetch(ARCHIVES[1], Path(sys.argv[1]))' "$RUNNER_TEMP/frost-arm/archives"
+          tar -xJf "$RUNNER_TEMP/frost-arm/archives/arm-14.2.rel1-linux-x86_64.tar.xz" -C "$RUNNER_TEMP/frost-arm/toolchain" --strip-components=1
+          "$RUNNER_TEMP/frost-arm/toolchain/bin/arm-none-eabi-gcc" --version
+      - name: Compare original SPACE modes and Cloud Lite
+        shell: bash
+        run: |
+          set -o pipefail
+          python -u tools/space_arm_bench.py --toolchain "$RUNNER_TEMP/frost-arm/toolchain/bin" --base fcf8d1ee25eb03ebe77570de9f5d47e8fff0dfd2 --cloud --json "$RUNNER_TEMP/cloud-benchmark.json" | tee "$RUNNER_TEMP/cloud-benchmark.log"
+          {
+            echo '### Cortex-M4 emulator instruction counts (not physical DSP cycles)'
+            echo '    '
+            sed 's/^/    /' "$RUNNER_TEMP/cloud-benchmark.log"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-dsp-benchmark
+          path: |
+            ${{ runner.temp }}/cloud-benchmark.json
+            ${{ runner.temp }}/cloud-benchmark.log
+          if-no-files-found: warn

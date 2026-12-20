@@ -15,29 +15,39 @@ import pitch_arm_bench as pab
 
 # p: MIX, TONE, TIME, MODE, TAIL
 SETTINGS=[('ROOM',(50.,50.,50.,0.)),('HALL',(50.,50.,50.,1.)),('PLATE',(50.,50.,50.,2.)),('MOD',(50.,50.,50.,3.))]
+CLOUD_SETTINGS=[('CLOUD min',(50.,50.,0.,4.)),('CLOUD mid',(50.,50.,50.,4.)),('CLOUD max',(50.,50.,100.,4.))]
+
 def compile_tree(tc,src,out):
     out.mkdir(parents=True,exist_ok=True);(out/'bench.ld').write_text(pab.LD)
     bench=pab.wsl_path(ROOT/'tools/space_arm_bench.c');inc=pab.wsl_path(src)
     pab.tool(tc,'arm-none-eabi-gcc',pab.FLAGS+['-I'+inc,'-T',pab.wsl_path(out/'bench.ld'),bench,'-lgcc','-o',pab.wsl_path(out/'bench.elf')])
     return out/'bench.elf'
-def measure(elf,blocks=1400):
+def measure(elf,blocks=1400,settings=SETTINGS):
     e=pab.Emu(elf);res={}
-    for name,p in SETTINGS:
+    for name,p in settings:
         e.u.mem_write(e.sym['bench_p'],struct.pack('<8f',*(list(p)+[0.]*8)[:8]));e.call('bench_reset',0)
         counts=[(e.call('bench_fill',0 if b<20 else 2),e.call('bench_block',0))[1] for b in range(blocks)]
         s=counts[40:];res[name]=dict(mean=round(sum(s)/len(s)),p99=sorted(s)[int(.99*len(s))],max=max(s))
+        print(f'{name}: {res[name]} instructions/block',flush=True)
     return res
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--toolchain',required=True);a.add_argument('--base',default='HEAD');a.add_argument('--json')
+    a.add_argument('--cloud',action='store_true',help='Also measure CLOUD in the working tree at TIME 0, 50 and 100; base stays on the original four modes.')
     o=a.parse_args()
     from pitch_harness import export_tree
     base=export_tree(o.base,ROOT/'build/space/base-src')
     out={}
     for tag,src in (('base',base),('work',ROOT)):
-        out[tag]=measure(compile_tree(o.toolchain,src,ROOT/('build/space/arm-'+tag)))
+        print(f'Benchmarking {tag}',flush=True)
+        settings=SETTINGS+CLOUD_SETTINGS if o.cloud and tag=='work' else SETTINGS
+        out[tag]=measure(compile_tree(o.toolchain,src,ROOT/('build/space/arm-'+tag)),settings=settings)
     for name,_ in SETTINGS:
         b,w=out['base'][name],out['work'][name]
         print('%-13s instructions/block mean %6d -> %6d   p99 %6d -> %6d   max %6d -> %6d'%(name,b['mean'],w['mean'],b['p99'],w['p99'],b['max'],w['max']))
+    if o.cloud:
+        for name,_ in CLOUD_SETTINGS:
+            w=out['work'][name]
+            print('%-13s instructions/block mean %6d   p99 %6d   max %6d'%(name,w['mean'],w['p99'],w['max']))
     if o.json:Path(o.json).write_text(json.dumps(out,indent=1))
 if __name__=='__main__':main()
