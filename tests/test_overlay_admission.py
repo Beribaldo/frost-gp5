@@ -214,7 +214,7 @@ class OverlayAdmissionTest(unittest.TestCase):
             for extra in ([], [_IDS["FROST_DD3"]], [min(REVERBS)]):
                 routes.append(([DUCKVERB, other] + extra + [255] * 9)[:9])
                 for _ in range(4):
-                    routes.append(([DUCKVERB, other] + extra + rng.sample(large, 6))[:9])
+                    routes.append(([DUCKVERB, other] + extra + rng.sample(large, 6) + [255])[:9])
         if RING_PARTS:   # some pairs fit with the own modules' bytes and not with the ring parts': the test sees the difference
             self.assertTrue(any(ring_pair(r) and ring_ok(r) and fits(need(r, False)) and not fits(need(r)) for r in routes))
         for total in (POOL - 8, POOL, POOL + 8):

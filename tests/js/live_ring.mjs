@@ -1,6 +1,6 @@
 // 2026-12-20, the delay memory shared by a tail delay and an owner: the page names the block the pedal's MEMORY IN USE
 // popup names, says why in words (in every language), and shows a tail delay's TIME past the room as the pedal does
-// ("165MAX"). Stub DOM, no pedal: host evidence only.
+// ("304MAX"). Stub DOM, no pedal: host evidence only.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const catalog = JSON.parse(readFileSync(new URL('../../web/effects.json', import.meta.url)));
@@ -35,10 +35,10 @@ for (const lang of ['es', 'pt-BR']) {
   for (const s of sentences) { const out = t(s); assert.notEqual(out, s, `${lang}: ${s}`); assert.doesNotMatch(out, /Replace|beside|plays at most/, `${lang}: ${out}`); }
 }
 
-// TIME past the room: "165 ms MAX" (the pedal: 165MAX), the knob keeps 320; under it, the value as it is.
-assert.deepEqual([cap.text, cap.short], ['165 ms MAX', '165MAX']);
-assert.match(cap.why, /^TIME plays at most 165 ms here: beside Shimmer\b.*The knob keeps 320 ms\.$/i);
-assert.equal(v.timeCap(1, 2, 165), null, 'at the cap: no MAX');
+// TIME past the room: "304 ms MAX" (the pedal: 304MAX; SHIMMER HQ: 165MAX), the knob keeps 320; under it, the value as it is.
+assert.deepEqual([cap.text, cap.short], ['304 ms MAX', '304MAX']);
+assert.match(cap.why, /^TIME plays at most 304 ms here: beside Shimmer\b.*The knob keeps 320 ms\.$/i);
+assert.equal(v.timeCap(1, 2, 304), null, 'at the cap: no MAX');
 assert.equal(v.timeCap(1, 0, 320), null, 'another control');
 assert.equal(v.timeCap(0, 2, 320), null, 'the owner');
 const vb = view(['VERBITY2', 'TAPE'], { 0: { type: id('VERBITY2'), values: [0, 0, 0, 0, 0, 1] }, 1: { type: id('TAPE'), values: [800, 0, 0, 0, 0, 0, 0, 1] } });
