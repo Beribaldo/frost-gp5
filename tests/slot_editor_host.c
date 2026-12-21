@@ -159,6 +159,9 @@ API float ge_actual_value(unsigned slot,unsigned p){return frost_chain.slots[slo
 API unsigned ge_revision(void){return editor.revision;}
 API unsigned ge_actual_revision(void){return slot_protocol.revision;}
 API unsigned ge_error(void){return editor.error;}
+API unsigned ge_clash(void){return editor.clash;}   /* error 6: the block that holds the memory */
+API unsigned ge_refusals(void){return editor.refusals;}
+API unsigned ge_tail_cap(unsigned slot){return tail_cap_ms(slot);}   /* 2026-12-20: a tail delay's TIME cap in ms (0: none) */
 API unsigned ge_route_state(void){return editor.route_state;}
 API unsigned ge_calls(void){return wire_calls;}
 API unsigned ge_mutations(void){return mutations;}
@@ -291,6 +294,10 @@ API unsigned ge_flash_load(unsigned i){return fw_flash_load(i);}
 API int ge_record_words(const uint8_t *rec,uint32_t *w){return store_record_to_words(rec,w);}   /* what a stored record plays as */
 API unsigned ge_preset_record(unsigned i,uint8_t *out){uint32_t r=store_preset(i);unsigned k;if(!r)return 0;for(k=0;k<FROST_PST_BYTES;++k)out[k]=FROST_FILE_AT(r)[k];return FROST_PST_BYTES;}
 API unsigned ge_preset_choice(void){return preset_choice;}
+API unsigned ge_preset_action(void){return preset_action;}
+API void ge_host_wrote(void){files_host_written=1;files_host_write_ms=now;}   /* as a USB flash write just now, without touching flash */
+API unsigned ge_name_pick(void){return name_pick;}
+API const char *ge_name_text(void){return name_text;}
 /* power cycle: controller and DSP restart, controller flash kept */
 API void ge_reboot(void){ge_dsp_boot_large();dsp_init();fw_init();fw_dsp_ready();}
 API void ge_flash_cut(unsigned ops,unsigned bytes){host_flash_ops=0;host_flash_cut=ops;host_flash_cut_bytes=bytes;}

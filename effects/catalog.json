@@ -738,6 +738,48 @@
       "folder": "effects/antdly",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "steps",
+      "type_id": 110,
+      "folder": "effects/steps",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "synth",
+      "type_id": 111,
+      "folder": "effects/synth",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "whammy",
+      "type_id": 112,
+      "folder": "effects/whammy",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "grain",
+      "type_id": 113,
+      "folder": "effects/grain",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "pad",
+      "type_id": 114,
+      "folder": "effects/pad",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "harmny",
+      "type_id": 115,
+      "folder": "effects/harmny",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

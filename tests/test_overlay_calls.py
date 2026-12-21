@@ -101,6 +101,34 @@ class OverlayCallsTest(unittest.TestCase):
             except RuntimeError as error:
                 failed.append((kind, step, str(error)))
                 t = start()   # the modeled processor is lost after a bad jump
+        # 2026-12-20: tail delays beside owners run their ring parts (firmware.h FROST_OVL_RING_MODULES); both orders
+        DD3, DM2, TAPE, PING, SHIMMER, LOFI, VERBITY2, DUCKVERB, CLEARCOAT = 17, 18, 42, 60, 68, 72, 73, 74, 75
+        for pair in ((CLEARCOAT, TAPE), (CLEARCOAT, DM2), (PING, CLEARCOAT), (DD3, CLEARCOAT), (SHIMMER, TAPE),
+                     (LOFI, PING), (VERBITY2, DM2), (DUCKVERB, DD3)):
+            step = "choosing it"
+            try:
+                t.uc.mem_write(SCRATCH, struct.pack("<18I", *pair, *[255] * 7, *range(9)))
+                t.uc.mem_write(SCRATCH + 0x1000, struct.pack("<64i", *wave))
+                self.assertTrue(call(t, "frost_chain_request_route", chain, SCRATCH, SCRATCH + 36, 9), pair)
+                for _ in range(64):
+                    play(t, 1)
+                    if not call(t, "frost_chain_transition", chain):
+                        break
+                else:
+                    self.fail("route change to %s never ended" % (pair,))
+                for slot in (0, 1):
+                    call(t, "frost_chain_enable", chain, slot, 1)
+                play(t, 48)
+                for slot in (0, 1):
+                    for parameter in range(10):
+                        for value in (1.0, 0.0):
+                            step = "slot %d parameter %d = %g" % (slot, parameter, value)
+                            t.uc.reg_write(t.arm.UC_ARM_REG_S0, struct.unpack("<I", struct.pack("<f", value))[0])
+                            if call(t, "frost_chain_set", chain, slot, parameter):
+                                play(t, 6)
+            except RuntimeError as error:
+                failed.append((pair, step, str(error)))
+                t = start()
         self.assertEqual(failed, [])
 
 

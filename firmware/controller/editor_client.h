@@ -52,6 +52,7 @@ typedef struct {
     uint8_t route_types[FROST_SLOT_COUNT],route_order[FROST_SLOT_COUNT],basis_types[FROST_SLOT_COUNT],basis_order[FROST_SLOT_COUNT];
     unsigned route_pre,basis_pre,route_state;
     unsigned refusals;   /* 32i: chains refused for memory/DSP load (popup trigger); survives reconnect */
+    unsigned clash;      /* error 6: the type of the block that holds the memory the new block needs (the popup names it) */
     uint32_t route_revision;
 } FrostEditor;
 static uint32_t editor_bits(float value){union {float f;uint32_t u;} v;v.f=value;return v.u;}
@@ -124,19 +125,42 @@ static int editor_queue_enable(FrostEditor *e,unsigned slot,unsigned value)
     if(!editor_editable(e) || slot>=FROST_SLOT_COUNT || e->types[slot]==FROST_EMPTY || value>1)return 0;
     e->desired_enabled[slot]=(uint8_t)value;e->dirty[slot]|=EDITOR_DIRTY_ENABLE;e->error=0;return 1;
 }
+/* 2026-12-20: the block already in the chain that holds the one memory the newly placed block needs (the delay or
+ * the reverb workspace; for ANT DELAY, another ANT DELAY or a delay-class block that fills the ring's tail), or
+ * FROST_EMPTY (also for the IR and modulation pools, which hold more than one block). The new block is the first
+ * slot whose type differs from the live chain. */
+static unsigned editor_holder(const FrostEditor *e,const uint8_t *types)
+{
+    unsigned i,n,t,c,u,ring,alt=FROST_EMPTY;
+    for(n=0;n<FROST_SLOT_COUNT && (types[n]==e->types[n] || types[n]==FROST_EMPTY);++n){}
+    if(n==FROST_SLOT_COUNT)return FROST_EMPTY;
+    t=types[n];c=frost_type_workspace(t);ring=c==FROST_WORKSPACE_DELAY || t==FROST_ANTDLY;
+    if(c==FROST_WORKSPACE_IR || c==FROST_WORKSPACE_MODULATION)return FROST_EMPTY;
+    for(i=0;i<FROST_SLOT_COUNT;++i){
+        u=types[i];if(i==n || u==FROST_EMPTY)continue;
+        if(!ring){if(c!=FROST_WORKSPACE_NONE && frost_type_workspace(u)==c)return u;continue;}
+        if(!frost_type_is_delay(u) && u!=FROST_ANTDLY)continue;
+        if(!frost_ring_admits(frost_ring_step(frost_ring_step(0u,t),u)))return u;   /* the two cannot share the ring */
+        if(alt==FROST_EMPTY)alt=u;   /* only all three together refuse: name the first */
+    }
+    return alt;
+}
+/* A refused route: error 6 (MEMORY IN USE popup) when a block in the chain holds the memory, else 3 (EDIT REJECTED). */
+static int editor_refuse_route(FrostEditor *e,const uint8_t *types)
+{e->clash=editor_holder(e,types);e->error=e->clash==FROST_EMPTY?3u:6u;if(e->error==6u)++e->refusals;return 0;}
 static int editor_queue_route(FrostEditor *e,const uint8_t *types,const uint8_t *order,unsigned pre)
 {
     unsigned i,irs=0,delays=0,mods=0,reverbs=0,ants=0,mask=0;
     if(!editor_editable(e) || pre>FROST_SLOT_COUNT)return 0;
     for(i=0;i<FROST_SLOT_COUNT;++i){
         if(!frost_control_find(types[i]) || order[i]>=FROST_SLOT_COUNT || (mask&(1u<<order[i])))return 0;
-        mask|=1u<<order[i];if(types[i]==FROST_IR && ++irs>2){e->error=3;return 0;}
-        if(frost_type_is_delay(types[i]) && ++delays>FROST_DELAY_WORKSPACES){e->error=3;return 0;}
-        if(frost_type_is_modulation(types[i]) && ++mods>FROST_MOD_WORKSPACES){e->error=3;return 0;}
-        if(frost_type_is_reverb(types[i]) && ++reverbs>FROST_REVERB_WORKSPACES){e->error=3;return 0;}
-        ants=frost_antdly_step(ants,types[i]);
+        mask|=1u<<order[i];if(types[i]==FROST_IR && ++irs>2)return editor_refuse_route(e,types);
+        if(frost_type_is_delay(types[i]) && ++delays>FROST_DELAY_WORKSPACES)return editor_refuse_route(e,types);
+        if(frost_type_is_modulation(types[i]) && ++mods>FROST_MOD_WORKSPACES)return editor_refuse_route(e,types);
+        if(frost_type_is_reverb(types[i]) && ++reverbs>FROST_REVERB_WORKSPACES)return editor_refuse_route(e,types);
+        ants=frost_ring_step(ants,types[i]);   /* ANT DELAY's and the tail delays' pairing (engine/metadata.h) */
     }
-    if(!frost_antdly_admits(ants)){e->error=3;return 0;}
+    if(!frost_ring_admits(ants))return editor_refuse_route(e,types);
     for(i=0;i<FROST_SLOT_COUNT;++i){
         e->route_types[i]=types[i];e->route_order[i]=order[i];
         e->basis_types[i]=e->types[i];e->basis_order[i]=e->order[i];

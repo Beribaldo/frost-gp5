@@ -69,6 +69,12 @@
 #include "../effects/ensemble/ensemble.h"
 #include "../effects/flutter/flutter.h"
 #include "../effects/formant/formant.h"
+#include "../effects/steps/steps.h"
+#include "../effects/synth/synth.h"
+#include "../effects/whammy/whammy.h"
+#include "../effects/grain/grain.h"
+#include "../effects/pad/pad.h"
+#include "../effects/harmny/harmny.h"
 #include "../effects/antdly/antdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
@@ -173,6 +179,12 @@ typedef union {
     FrostFlutter flutter;    /* effects/flutter (buf first: the modulation ring) */
     FrostFormant formant;     /* effects/formant */
     FrostAntDelay antdly;     /* effects/antdly (ring first: the delay ring, its tail only) */
+    FrostSteps steps;         /* effects/steps */
+    FrostSynth synth;         /* effects/synth */
+    FrostWhammy whammy;       /* effects/whammy (ring first: the modulation ring) */
+    FrostGrain grain;         /* effects/grain (ring first: the delay ring, as TAPE) */
+    FrostPad pad;             /* effects/pad (ring first: the delay ring, as TAPE) */
+    FrostHarmny harmny;       /* effects/harmny (ring first: the modulation ring) */
 
 } FrostEffectState;
 #if defined(__arm__)
@@ -203,6 +215,10 @@ typedef struct {
     FrostEffectState state;
     unsigned bypass_policy, suspended;
 } FrostInstance;
+#include <stddef.h>
+/* 2026-12-20: tail delays read their owner's type, QUALITY and ring through this layout (effects/delay/delay.h). */
+typedef char FrostRingOwnerLayout[(offsetof(FrostInstance,target)==4u*FROST_RING_OWNER_TARGET &&
+                                   offsetof(FrostInstance,state)==4u*FROST_RING_OWNER_STATE && FROST_PARAMETERS==10u)?1:-1];
 extern FrostSplit frost_split;
 extern const FrostEffect frost_effects[FROST_EFFECTS];
 #ifdef FROST_OVERLAYS

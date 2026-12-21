@@ -49,7 +49,11 @@ export function roomFor(catalog, types, vals, s) {
  * With a second pool (codePool2) the code may be shared out between the two, and no effect crosses from one to the other.
  */
 function codeFits(catalog, types) {
-  const sizes = [...new Map(types.map(t => catalog.effects[t]?.code).filter(Boolean)).values()], total = sizes.reduce((a, b) => a + b, 0);
+  // 2026-12-20: a tail delay beside an owner (two delay-memory effects) runs a bigger copy of its code, ringCode
+  // (firmware.h FROST_OVL_RING_MODULES); every other chain counts each effect's own code, as before tail delays.
+  const pair = types.filter(t => catalog.effects[t]?.room === 2).length === 2;
+  const code = t => (pair && catalog.effects[t]?.ringCode) || catalog.effects[t]?.code;
+  const sizes = [...new Map(types.map(code).filter(Boolean)).values()], total = sizes.reduce((a, b) => a + b, 0);
   let first = new Set([0]);   // every amount the first pool can be filled to
   for (const n of sizes) first = new Set([...first, ...[...first].map(u => u + n).filter(u => u <= catalog.codePool)]);
   return total - Math.max(...first) <= (catalog.codePool2 || 0);
@@ -66,6 +70,12 @@ export function refusal(catalog, types, vals, s, type) {
   if (!eff || types[s] === Number(type)) return null;
   const same = eff.room ? others.filter(t => catalog.effects[t]?.room === eff.room) : [];
   if (eff.room && catalog.rooms && same.length >= catalog.rooms[eff.room]) return { kind: 'shared', with: same[0] };
+  // 2026-12-20: two delay-memory effects (room 2) share it only as a tail delay (DIGI, TAPE, BBD, PING) beside an owner
+  // that leaves room (engine/metadata.h frost_ring_step), and without ANT DELAY.
+  if (eff.room === 2 && same.length) {
+    const o = catalog.effects[same[0]], pair = (eff.tailDelay && o?.tailOwner) || (eff.tailOwner && o?.tailDelay);
+    if (!pair || others.some(t => catalog.effects[t]?.ringTail)) return { kind: 'shared', with: same[0] };
+  }
   // ANT DELAY takes the delay memory's tail (engine/metadata.h frost_antdly_step): one of it, beside no delay-room
   // effect (room 2) but those that leave the tail free. { kind: 'tail', with } names the one in the way.
   const ant = others.find(t => catalog.effects[t]?.ringTail), fills = t => catalog.effects[t]?.room === 2 && !catalog.effects[t]?.leavesTail;

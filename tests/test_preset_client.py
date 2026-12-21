@@ -96,6 +96,32 @@ class PresetClientTests(unittest.TestCase):
             c.ge_full_type(5);self.assertEqual(c.ge_type_change(4,5),1);self.settle()
             self.draw();self.assertEqual(c.ge_popup(),1)
         finally:c.ge_full_type(255)
+    def test_memory_in_use_popup_names_the_block(self):
+        """2026-12-20: a block that needs a memory another block holds (a second delay-class block beside
+        DELAY, ANT DELAY beside it) is refused on the pedal with a MEMORY IN USE popup that names the block in
+        the way; the website's refusal reason stays 0 (it shows its own 'Shares with' hint)."""
+        c=self.lib;c.ge_message.restype=ct.c_char_p
+        self.assertEqual(c.ge_type_change(4,5),1);self.settle()     # DELAY
+        self.assertEqual(c.ge_type_change(5,8),1);self.settle()     # REVERB
+        before=[c.ge_type(i) for i in range(9)];seen=c.ge_refusals()
+        for kind in (68,73,75,109):          # SHIMMER, VERBITY2, CLEARCOAT, ANT DELAY: all need the delay ring
+            self.assertEqual(c.ge_type_change(6,kind),0)
+            self.assertEqual(c.ge_error(),6);self.assertEqual(c.ge_clash(),5);self.assertEqual(c.ge_message(),b'MEMORY IN USE')
+            self.draw();self.assertEqual(c.ge_popup(),3)
+            self.draw(2600);self.assertEqual(c.ge_popup(),0)
+        self.assertEqual(c.ge_refusals(),seen+4)
+        self.assertEqual([c.ge_type(i) for i in range(9)],before)
+        self.assertEqual(c.ge_type_change(6,20),0);self.assertEqual(c.ge_clash(),8)   # SPRING beside REVERB
+        self.assertEqual(c.ge_type_change(6,0),1);self.settle()                          # GAIN: no memory class
+        self.assertEqual(c.ge_error(),0);self.assertEqual(c.ge_type(6),0)
+        self.assertEqual(c.ge_type_change(4,68),1);self.settle()                         # SHIMMER in DELAY's place
+        self.assertEqual(c.ge_type_change(6,109),1);self.settle()                        # ANT DELAY beside SHIMMER
+        self.assertEqual(c.ge_type_change(7,109),0);self.assertEqual(c.ge_clash(),109)   # a second ANT DELAY
+        self.assertEqual(c.ge_type_change(7,17),0);self.assertEqual(c.ge_clash(),109)    # DIGI beside SHIMMER, but ANT DELAY has the free end
+        self.assertEqual(c.ge_type_change(6,0),1);self.settle()                          # ANT DELAY out
+        self.assertEqual(c.ge_type_change(7,17),1);self.settle();self.assertEqual(c.ge_error(),0)   # 2026-12-20: DIGI in SHIMMER's free end
+        self.assertEqual(c.ge_tail_cap(7),165);self.assertEqual(c.ge_tail_cap(4),0)       # its TIME stops at 165 ms there
+        self.assertEqual(c.ge_type_change(6,42),0);self.assertEqual(c.ge_clash(),17)     # a second delay (TAPE) beside the pair
     def test_load_table_matches_pedal_and_factory_bank(self):
         """Estimates from the pedal-measured table: the regular patch and every
         factory preset fit the default budget; NAM+POG+OCD+DELUXE (120% on the

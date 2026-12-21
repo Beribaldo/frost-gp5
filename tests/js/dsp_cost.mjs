@@ -34,8 +34,17 @@ assert.equal(roomFor(cat, full, {}, 0).fits(ot, oct), true);
 assert.equal(roomFor(cat, full, {}, 1).fits(ot, oct), false);
 assert.equal(addCost(nt, nam), Math.min(...nam.loadBy.costs));
 // One delay-memory effect at a time (DIGI, SHIMMER, REVERSE, LOFI ...), whatever the DSP left; REVERB has its own room.
+// 2026-12-20: except a tail delay (DIGI, TAPE, BBD, PING) beside an owner that leaves room (SHIMMER, LOFI ...).
 const id = s => Number(by(s)[0]), chain = (...s) => [...s.map(id), ...Array(9 - s.length).fill(E)];
-for (const s of ['REVERSE', 'LOFI', 'DUCKVERB', 'SHIMMER', 'TAPE']) assert.deepEqual(refusal(cat, chain('DIGI'), {}, 1, id(s)), { kind: 'shared', with: id('DIGI') }, s);
+for (const s of ['TAPE', 'BBD', 'PING', 'DELAY', 'DUALECHO', 'TAPESTOP']) assert.deepEqual(refusal(cat, chain('DIGI'), {}, 1, id(s)), { kind: 'shared', with: id('DIGI') }, s);
+for (const s of ['REVERSE', 'LOFI', 'DUCKVERB', 'SHIMMER', 'FREEZE', 'PITCHDLY', 'VERBITY2', 'CLEARCOAT']) {
+  assert.equal(refusal(cat, chain('DIGI'), {}, 1, id(s)), null, s);
+  assert.equal(refusal(cat, chain(s), {}, 1, id('TAPE')), null, s);
+  assert.deepEqual(refusal(cat, chain(s), {}, 1, id('DELAY')), { kind: 'shared', with: id(s) }, s);
+  assert.deepEqual(refusal(cat, chain(s, 'DIGI'), {}, 2, id('PING')), { kind: 'shared', with: id(s) }, s);
+}
+assert.deepEqual(refusal(cat, chain('SHIMMER', 'ANTDLY'), {}, 2, id('DIGI')), { kind: 'shared', with: id('SHIMMER') }, 'no tail delay beside ANT DELAY');
+assert.deepEqual(refusal(cat, chain('SHIMMER'), {}, 1, id('LOFI')), { kind: 'shared', with: id('SHIMMER') }, 'two owners');
 assert.equal(refusal(cat, chain('DIGI'), {}, 0, id('LOFI')), null, 'replacing the delay itself is fine');
 assert.equal(refusal(cat, chain('DIGI'), {}, 1, id('SPACE')), null);
 // ANT DELAY (109) takes the delay memory's free end: beside SHIMMER and the reverbs that leave it, never beside one that fills it, one at a time.
@@ -60,6 +69,11 @@ const sized = (pool, pool2, ...sizes) => ({ rooms: [], codePool: pool, codePool2
 assert.equal(refusal(sized(100, 60, 60, 60, 40), [0, 1, E], {}, 2, 2), null, 'an uneven split that fits');
 assert.equal(refusal(sized(100, 60, 70, 70), [0, E], {}, 1, 1)?.kind, 'memory', '140 of 160, but neither fits the second pool');
 assert.equal(refusal(sized(100, undefined, 60, 60), [0, E], {}, 1, 1)?.kind, 'memory', 'one pool as before');
+// 2026-12-20 (ring parts): a tail delay beside an owner runs a bigger copy of its code (ringCode); alone, its own code.
+{ const ring = { rooms: [0, 0, 2], codePool: 100, codePool2: undefined, effects: { 0: { code: [0, 40] }, 1: { room: 2, tailDelay: 1, code: [1, 30], ringCode: ['1r', 50] }, 2: { room: 2, tailOwner: 1, code: [2, 20] } } };
+  assert.equal(refusal(ring, [0, E, E], {}, 1, 1), null, 'the delay alone: 40 + 30');
+  assert.equal(refusal(ring, [0, 1, E], {}, 2, 2)?.kind, 'memory', 'beside the owner: 40 + 50 + 20');
+  assert.equal(refusal({ ...ring, codePool: 110 }, [0, 1, E], {}, 2, 2), null, 'exactly 110'); }
 assert.equal(refusal(cat, chain('OCTAVE', 'SPACE'), {}, 2, id('CALI'))?.kind, 'dsp');
 assert.equal(costText(cat, by('SHIMMER')[1]), '≈15% DSP', 'the same cost at both qualities is said once');
 // A catalog without costs (an older effects.json) shows nothing.

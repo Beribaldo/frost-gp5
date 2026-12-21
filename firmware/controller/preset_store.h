@@ -290,6 +290,27 @@ static int store_migrate_tick(uint32_t now)
     store_migrate_done=1;return 0;
 }
 #endif
+/* The automatic name of preset i: "PRESET NN" (NN = i+1). A save with no name and no stored name gets it; the
+ * pedal's name editor offers it as AUTO. */
+static void store_auto_name(unsigned i,char out[17])
+{const char *p="PRESET ";unsigned k;for(k=0;p[k];++k)out[k]=p[k];out[k++]=(char)('0'+(i+1)/10%10);out[k++]=(char)('0'+(i+1)%10);out[k]=0;}
+/* Rename stored preset i in place (the pedal's PRESETS -> NAME; the website renames the same 16 bytes): only the
+ * name and the record's CRC change, written copy-on-write like a save. Main-loop code only. 1 = written; 0 = empty
+ * slot, refused (just after a USB flash write) or failed (old copy intact). */
+static int store_rename_preset(unsigned i,const char *label,uint32_t now)
+{
+    char name[8];uint32_t d;unsigned k;uint8_t *rec;
+    if(i>=FROST_PRESETS || !store_preset(i))return 0;
+    if(files_host_written && (uint32_t)(now-files_host_write_ms)<FROST_STORE_GUARD_MS)return 0;
+    store_group_name(name,'p','s',FROST_PST_LETTER,i/FROST_PST_SLOTS);
+    if(!(d=store_group(FROST_PST_FIRM,name,FROST_PST_SLOTS*FROST_PST_BYTES)))return 0;
+    for(k=0;k<FROST_PST_SLOTS*FROST_PST_BYTES;++k)store_buf[k]=FROST_FILE_AT(d)[k];
+    rec=store_buf+(i%FROST_PST_SLOTS)*FROST_PST_BYTES;
+    for(k=0;k<FROST_PST_NAME;++k)rec[4+k]=0;
+    for(k=0;k<FROST_PST_NAME && label[k];++k)rec[4+k]=(uint8_t)label[k];
+    frost_wire_put32(rec+FROST_PST_BYTES-4u,store_crc_ram(rec,FROST_PST_BYTES-4u));
+    return store_write_group(FROST_PST_FIRM,name,FROST_PST_SLOTS*FROST_PST_BYTES);
+}
 /* Save compact words as preset i. Keeps the stored name (or "PRESET NN") and
  * IR references. 1 = written; 0 = refused/failed (old copy intact). */
 static uint16_t store_ir_refs[2]={0xffffu,0xffffu};
@@ -306,7 +327,7 @@ static int store_save_preset(unsigned i,const uint32_t *w,uint32_t now)
     if(files_host_written && (uint32_t)(now-files_host_write_ms)<FROST_STORE_GUARD_MS)return 0;
     if(store_save_label[0]){for(k=0;k<17u;++k)label[k]=store_save_label[k];store_save_label[0]=0;}
     else store_preset_name(i,label);
-    if(!label[0]){const char *p="PRESET ";for(k=0;p[k];++k)label[k]=p[k];label[k++]=(char)('0'+(i+1)/10);label[k++]=(char)('0'+(i+1)%10);label[k]=0;}
+    if(!label[0])store_auto_name(i,label);
     refs[0]=store_ir_refs[0];refs[1]=store_ir_refs[1];
     store_group_name(name,'p','s',FROST_PST_LETTER,i/FROST_PST_SLOTS);
     d=store_group(FROST_PST_FIRM,name,FROST_PST_SLOTS*FROST_PST_BYTES);

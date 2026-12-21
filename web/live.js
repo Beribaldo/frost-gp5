@@ -1242,6 +1242,7 @@ export class LiveView extends EventTarget {
   refusalText(no,t,room=roomFor(catalog,this.chainState.types,this.vals,this.selected)) {
     if(no.kind==='shared'){
       const other=niceName(catalog.effects[no.with].name),n=catalog.rooms[catalog.effects[t].room];
+      if(catalog.effects[t].room===2)return `It uses the same delay memory as ${other}. Two of these fit together only as DIGI, TAPE, BBD or PING beside SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT or PITCHDLY (the delay's TIME then stops at the room left), and without ANT DELAY. Replace ${other} to use it.`;
       return n===1||n===undefined?`It uses the same memory as ${other}, and the pedal has room for only one of them. Replace ${other} to use it.`:`The pedal has room for ${n} effects of this kind, and the chain has them already.`;
     }
     if(no.kind==='tail'){const other=niceName(catalog.effects[no.with].name);
