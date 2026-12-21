@@ -60,24 +60,43 @@ TAILS = {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_rin
 OWNERS = PARTNERS | {_IDS[n] for n in re.findall(r"type==(FROST_\w+)", re.search(r"frost_ring_owner_ok\(unsigned type\)\s*\{([^}]*)\}", _METADATA).group(1))}
 
 
-def ring_ok(route):
-    """The delay ring's rule since 2026-12-20 (engine/metadata.h frost_ring_step / frost_ring_admits): one ANT DELAY
-    beside no tail-filling block, or a tail delay (DIGI, TAPE, BBD, PING) beside one owner; never three delay-class."""
-    ants = delays = 0
-    tail = owner = whole = False
+DUCKVERB = _IDS["FROST_DUCKVERB"]
+REVERBS = {_IDS[n] for n in re.findall(r"FROST_\w+", re.search(r"case (FROST_REVERB:[^;]*)return FROST_WORKSPACE_REVERB;", _METADATA).group(1))}
+
+
+def ring_state(route):
+    """The delay ring's rule since 2026-12-20 (engine/metadata.h frost_ring_step / frost_ring_admits /
+    frost_ring_layout_of): (admitted, a tail delay beside an owner, a DUCKVERB on the reverb memory). One ANT DELAY
+    beside no tail-filling block, or a tail delay (DIGI, TAPE, BBD, PING) beside one owner. Option 2: with no reverb-class
+    block, one DUCKVERB beside another delay-class block plays from the reverb memory (no ring user), unless it is the
+    owner beside one tail delay."""
+    ants = delays = ducks = 0
+    tail = owner = whole = rev = False
     for kind in route:
         if kind == ANTDLY:
             ants += 1
+        elif kind in REVERBS:
+            rev = True
+        elif kind == DUCKVERB:
+            ducks += 1
         elif kind in DELAYS:
             delays += 1
             tail |= kind in TAILS
             owner |= kind in OWNERS
             whole |= kind not in PARTNERS
+    moved = int(bool(ducks) and not rev and delays + ducks >= 2 and not (ducks == 1 and delays == 1 and tail))
+    users = delays + ducks - moved
     if ants > 1:
-        return False
-    if delays <= 1:
-        return not (ants and whole)
-    return delays == 2 and not ants and tail and owner
+        ok = False
+    elif users <= 1:
+        ok = not (ants and whole)
+    else:
+        ok = users == 2 and not ants and tail and (owner or ducks > moved)
+    return ok, users == 2, bool(moved)
+
+
+def ring_ok(route):
+    return ring_state(route)[0]
 
 
 # 2026-12-20 (ring parts): the rows after every type's own module, one per type that has one (firmware.h
@@ -86,8 +105,9 @@ RING_PARTS = {_IDS[n] for n in re.findall(r"M\(\w+,(FROST_\w+),", (re.search(r"#
 
 
 def ring_pair(route):
-    """Whether the route pairs a tail delay with an owner (two delay-class blocks: admission allows no other pair)."""
-    return sum(kind in DELAYS for kind in route) == 2
+    """Whether the route loads a ring part: a tail delay beside an owner, or a DUCKVERB on the reverb memory."""
+    _ok, pair, moved = ring_state(route)
+    return pair or moved
 
 
 def fits(sizes):
@@ -149,8 +169,8 @@ class OverlayAdmissionTest(unittest.TestCase):
             return (49 if 49 in own and kind >= 49 else 45) if 45 <= kind <= 51 else BASS if 85 <= kind <= 87 else VOICE if kind == 90 else kind
 
         def need(route, parts_allowed=True):
-            used, ring = set(map(canonical, route)), parts_allowed and ring_pair(route)
-            parts = {kind for kind in used if ring and kind in RING_PARTS}   # these play from their ring part
+            used, (_ok, pair, moved) = set(map(canonical, route)), ring_state(route)
+            parts = {kind for kind in used if parts_allowed and kind in RING_PARTS and (moved if kind == DUCKVERB else pair)}   # these play from their ring part
             return [(end - start + 7) & ~7 for index, (kind, start, end, _) in enumerate(rows)
                     if kind in used and (index >= len(own_rows)) == (kind in parts)]
 
@@ -189,6 +209,12 @@ class OverlayAdmissionTest(unittest.TestCase):
                 routes.append([owner, tail] + [255] * 7)
                 for _ in range(8):
                     routes.append(([owner, tail] + rng.sample(large, 7))[:9])
+        # option 2: a DUCKVERB beside other delay-class blocks, with and without a reverb, alone and among the largest
+        for other in sorted(DELAYS | {ANTDLY}):
+            for extra in ([], [_IDS["FROST_DD3"]], [min(REVERBS)]):
+                routes.append(([DUCKVERB, other] + extra + [255] * 9)[:9])
+                for _ in range(4):
+                    routes.append(([DUCKVERB, other] + extra + rng.sample(large, 6))[:9])
         if RING_PARTS:   # some pairs fit with the own modules' bytes and not with the ring parts': the test sees the difference
             self.assertTrue(any(ring_pair(r) and ring_ok(r) and fits(need(r, False)) and not fits(need(r)) for r in routes))
         for total in (POOL - 8, POOL, POOL + 8):

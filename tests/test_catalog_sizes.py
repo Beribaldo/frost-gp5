@@ -44,12 +44,14 @@ class CatalogSizesTest(unittest.TestCase):
     def test_ring_parts_have_their_sizes(self):
         """2026-12-20: the ring parts (firmware.h FROST_OVL_RING_MODULES, effects/delay/delay.h FROST_RING_PARTS): a
         size each in tools/overlay_bytes.json "ring", copied as ringCode, a module name in tools/prepare_gp5.py and one
-        of the types that can share the ring (a tail delay, or CLEARCOAT or VERBITY2, the owners with two parts)."""
+        of the types that can share the ring (a tail delay, or CLEARCOAT, VERBITY2, SHIMMER or REVERSE, the owners with two
+        parts), or DUCKVERB, which may play from the reverb workspace (option 2)."""
         source = (ROOT / 'firmware/dsp/firmware.h').read_text(encoding='utf-8')
         rows = re.findall(r'M\((\w+),(FROST_\w+),', re.search(r'#define FROST_OVL_RING_MODULES\(M\)[^\n]*', source).group(0))
         ids = enum_ids()
         ring = {ids[n] for _, n in rows}
-        self.assertEqual(ring, {ids[n] for n in ('FROST_DM2', 'FROST_TAPE', 'FROST_PINGPONG', 'FROST_CLEARCOAT', 'FROST_VERBITY2')})
+        self.assertEqual(ring, {ids[n] for n in ('FROST_DM2', 'FROST_TAPE', 'FROST_PINGPONG', 'FROST_CLEARCOAT', 'FROST_VERBITY2',
+                                             'FROST_DUCKVERB', 'FROST_SHIMMER', 'FROST_REVERSE')})
         self.assertEqual(sorted(int(k) for k in self.sizes.get('ring', {})), sorted(ring))
         prepare = (ROOT / 'tools/prepare_gp5.py').read_text(encoding='utf-8')
         for name, kind in rows:

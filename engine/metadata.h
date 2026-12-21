@@ -93,8 +93,9 @@ typedef char FrostEffectCapacity[(FROST_EFFECTS<=FROST_EFFECT_CAPACITY && FROST_
 #endif
 /* One delay ring (FrostDelay), but since 2026-12-20 up to two delay-class blocks may share it: a tail delay
  * (frost_ring_tail_ok) in the free end beside an owner that leaves one (frost_ring_owner_ok); frost_ring_step
- * below says which pairs. The route code counts up to this many; the pairing rule does the rest. */
-#define FROST_DELAY_WORKSPACES 2u
+ * below says which pairs. A third, a DUCKVERB, may play from the reverb workspace when no reverb-class block is in
+ * the chain (option 2, frost_ring_duck_moves). The route code counts up to this many; the pairing rule does the rest. */
+#define FROST_DELAY_WORKSPACES 3u
 #ifndef FROST_MOD_WORKSPACES
 #ifdef FROST_IR_LINK
 /* Stage 5 (31y16): the DSP RAM freed by moving the IR to the controller holds
@@ -150,30 +151,40 @@ FROST_META_INLINE unsigned frost_antdly_partner_ok(unsigned type)
 #define FROST_RING_WORDS 22088u   /* FROST_DELAY_WORDS (effects/delay/delay.h checks it) */
 #define FROST_RING_VB_STD 8736u   /* VERBITY2 STD window (effects/verbity2) */
 #define FROST_RING_CC_STD 9728u   /* CLEARCOAT STD window (effects/clearcoat) */
+#define FROST_RING_RV_STD 8192u   /* REVERSE STD window (effects/reverse; 2026-12-20, option 1) */
+#define FROST_RING_SH_STD 15360u  /* SHIMMER STD words beside a tail delay (effects/shimmer; 2026-12-20, option 1) */
 FROST_META_INLINE unsigned frost_ring_tail_ok(unsigned type)
 {return type==FROST_DD3 || type==FROST_TAPE || type==FROST_DM2 || type==FROST_PINGPONG;}
 FROST_META_INLINE unsigned frost_ring_owner_ok(unsigned type)
 {return frost_antdly_partner_ok(type) || type==FROST_VERBITY2 || type==FROST_CLEARCOAT;}
 /* An owner whose pedal kernel has two parts (effects/delay/delay.h FROST_RING_PARTS): it starts empty when a tail delay
  * joins or leaves it (engine/chain.h frost_ring_bind), because the two parts lay out its ring differently. */
-FROST_META_INLINE unsigned frost_ring_owner_parts(unsigned type){return type==FROST_CLEARCOAT || type==FROST_VERBITY2;}
-/* The owner's QUALITY parameter that changes the words it uses, or FROST_PARAMETERS (none). */
-FROST_META_INLINE unsigned frost_ring_owner_q(unsigned owner)
-{return owner==FROST_VERBITY2?5u:owner==FROST_CLEARCOAT?3u:FROST_PARAMETERS;}
-/* First ring word the tail delay may use beside owner (q: the owner's QUALITY value). */
-FROST_META_INLINE unsigned frost_ring_tail_start(unsigned owner,float q)
+FROST_META_INLINE unsigned frost_ring_owner_parts(unsigned type){return type==FROST_CLEARCOAT || type==FROST_VERBITY2 || type==FROST_SHIMMER || type==FROST_REVERSE;}
+/* Each owner's room in one word (one small switch in every tail delay's module): bits 0..13, the first ring word the
+ * tail delay may use, halved, with the owner's QUALITY at 0; bits 14..27, the same at 1; bits 28..30, that QUALITY
+ * parameter (7: none). Every start is even. */
+#define FROST_RING_ROOM(q0,q1,k) ((unsigned)(q0)/2u|(unsigned)(q1)/2u<<14|(unsigned)(k)<<28)
+FROST_META_INLINE unsigned frost_ring_room(unsigned owner)
 {
     switch(owner){
-    case FROST_SHIMMER:return 18432u;
-    case FROST_FREEZE:return 17634u;
-    case FROST_REVERSE:case FROST_PITCHDLY:return 16384u;
-    case FROST_LOFI:return 8192u;
-    case FROST_DUCKVERB:return 4096u;
-    case FROST_VERBITY2:return q>0.5f?FROST_RING_VB_STD:20520u;   /* QUALITY 1 STD, 0 HQ */
-    case FROST_CLEARCOAT:return q>0.5f?19424u:FROST_RING_CC_STD;  /* QUALITY 0 STD, 1 HQ */
-    default:return FROST_RING_WORDS;
+    case FROST_SHIMMER:return FROST_RING_ROOM(FROST_RING_SH_STD,18432u,6u);   /* QUALITY 0 STD, 1 HQ (2026-12-20: STD in 15,360) */
+    case FROST_FREEZE:return FROST_RING_ROOM(17634u,17634u,7u);
+    case FROST_REVERSE:return FROST_RING_ROOM(FROST_RING_RV_STD,16384u,4u);  /* QUALITY 0 STD, 1 HQ (2026-12-20: STD in 8,192) */
+    case FROST_PITCHDLY:return FROST_RING_ROOM(16384u,16384u,7u);
+    case FROST_LOFI:return FROST_RING_ROOM(8192u,8192u,7u);
+    case FROST_DUCKVERB:return FROST_RING_ROOM(4096u,4096u,7u);
+    case FROST_VERBITY2:return FROST_RING_ROOM(20520u,FROST_RING_VB_STD,5u);   /* QUALITY 0 HQ, 1 STD */
+    case FROST_CLEARCOAT:return FROST_RING_ROOM(FROST_RING_CC_STD,19424u,3u);  /* QUALITY 0 STD, 1 HQ */
+    default:return FROST_RING_ROOM(FROST_RING_WORDS,FROST_RING_WORDS,7u);
     }
 }
+/* The owner's QUALITY parameter that changes the words it uses, or FROST_PARAMETERS (none). */
+FROST_META_INLINE unsigned frost_ring_owner_q(unsigned owner)
+{unsigned k=frost_ring_room(owner)>>28;return k<7u?k:FROST_PARAMETERS;}
+/* First ring word the tail delay may use in a room word (q: the owner's QUALITY value). */
+#define frost_ring_room_start(room,q) (2u*((((q)>0.5f)?(room)>>14:(room))&0x3FFFu))
+FROST_META_INLINE unsigned frost_ring_tail_start(unsigned owner,float q)
+{return frost_ring_room_start(frost_ring_room(owner),q);}
 /* Ring words the tail delay works in from start: BBD's ring is masked (a power of two, at most its 8,192). */
 FROST_META_INLINE unsigned frost_ring_tail_len(unsigned tail,unsigned start)
 {unsigned room=start<FROST_RING_WORDS?FROST_RING_WORDS-start:0u,m=8192u;if(tail!=FROST_DM2)return room;while(m>room)m>>=1;return m;}
@@ -189,11 +200,14 @@ FROST_META_INLINE unsigned frost_ring_tail_most(unsigned tail,unsigned len)
 /* The TIME parameter of a tail delay (DIGI: TIME is its third control). */
 FROST_META_INLINE unsigned frost_ring_tail_time_p(unsigned tail){return tail==FROST_DD3?2u:0u;}
 /* Pairing rule on the ring, one type at a time inside the existing slot loops (start at 0). Bits 0..1: ANT DELAYs
- * (a second sets bit 1), bits 2..3: delay-class blocks (up to 3), bit 4: a tail delay, bit 5: an owner that leaves
- * room, bit 6: a delay-class block that fills ANT DELAY's tail. */
+ * (a second sets bit 1), bits 2..3: delay-class blocks other than DUCKVERB (up to 3), bit 4: a tail delay, bit 5: an
+ * owner that leaves room (DUCKVERB aside), bit 6: a delay-class block that fills ANT DELAY's tail, bits 7..8: DUCKVERBs
+ * (up to 3), bit 9: a reverb-class block (REVERB, SPACE, SPRING). */
 FROST_META_INLINE unsigned frost_ring_step(unsigned st,unsigned type)
 {
     if(type==FROST_ANTDLY)return (st&3u)?st|2u:st|1u;
+    if(frost_type_is_reverb(type))return st|512u;
+    if(type==FROST_DUCKVERB){unsigned k=(st>>7)&3u;return k<3u?(st&~384u)|((k+1u)<<7):st;}
     if(frost_type_is_delay(type)){
         unsigned d=(st>>2)&3u;if(d<3u)st=(st&~12u)|((d+1u)<<2);
         if(frost_ring_tail_ok(type))st|=16u;
@@ -202,14 +216,26 @@ FROST_META_INLINE unsigned frost_ring_step(unsigned st,unsigned type)
     }
     return st;
 }
-/* One ANT DELAY at most, beside no tail-filling block; or a tail delay and an owner, without ANT DELAY. */
+/* 2026-12-20 (option 2): whether one DUCKVERB plays from the reverb workspace instead of the ring. Only with no
+ * reverb-class block, beside another delay-class block, and only when the ring could not hold them as before (one
+ * DUCKVERB as the owner beside one tail delay keeps that pair), so every chain admitted before keeps its layout. */
+FROST_META_INLINE unsigned frost_ring_duck_moves(unsigned st)
+{unsigned d=(st>>2)&3u,k=(st>>7)&3u;return k && !(st&512u) && d+k>=2u && !(k==1u && d==1u && (st&16u));}
+/* One ANT DELAY at most, beside no tail-filling block; or a tail delay and an owner, without ANT DELAY. A DUCKVERB
+ * that moves (above) is no ring user; one that stays is an owner. */
 FROST_META_INLINE unsigned frost_ring_admits(unsigned st)
 {
-    unsigned a=st&3u,d=(st>>2)&3u;
+    unsigned a=st&3u,d=(st>>2)&3u,k=(st>>7)&3u,moved=frost_ring_duck_moves(st),users=d+k-moved;
     if(a>1u)return 0u;
-    if(d<=1u)return !(a && (st&64u));
-    return d==2u && !a && (st&48u)==48u;
+    if(users<=1u)return !(a && (st&64u));
+    return users==2u && !a && (st&16u) && ((st&32u) || k>moved);
 }
+/* The ring's layout for an admitted chain: bit 0, a tail delay shares the ring with an owner; bit 1, a DUCKVERB plays
+ * from the reverb workspace (frost_ring_duck_moves). Decides which kernel part each delay-class type loads. */
+FROST_META_INLINE unsigned frost_ring_layout_of(unsigned st)
+{unsigned d=(st>>2)&3u,k=(st>>7)&3u,moved=frost_ring_duck_moves(st);return (d+k-moved==2u?1u:0u)|(moved<<1);}
+FROST_META_INLINE unsigned frost_ring_layout(const unsigned *types,unsigned n)
+{unsigned i,st=0;for(i=0;i<n;++i)st=frost_ring_step(st,types[i]);return frost_ring_layout_of(st);}
 /* Route admission, one type at a time inside the existing slot loops: start at 0, step every type, and
  * frost_antdly_admits says whether the route may hold it: at most one ANT DELAY (a second adds 4), and the
  * ring's owner, if any, a partner (bit 1 marks one that fills the tail; bit 0 is ANT DELAY). */

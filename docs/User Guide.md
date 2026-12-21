@@ -287,27 +287,37 @@ effect leaves free, so its longest TIME depends on that effect:
 | Beside | Longest TIME (DIGI, TAPE) |
 |---|---|
 | DUCKVERB | 800 ms (all of it) |
-| LOFI | about 630 ms |
+| LOFI, REVERSE in QUALITY STD | about 630 ms |
 | VERBITY2 / CLEARCOAT in QUALITY STD | about 605 / 560 ms |
-| REVERSE, PITCHDLY | about 258 ms |
+| SHIMMER in QUALITY STD | about 305 ms |
+| REVERSE in QUALITY HQ, PITCHDLY | about 258 ms |
 | FREEZE | about 200 ms |
-| SHIMMER | about 165 ms |
+| SHIMMER in QUALITY HQ | about 165 ms |
 | CLEARCOAT / VERBITY2 in QUALITY HQ | about 120 / 70 ms |
 
 PING's longest TIME is half of these (its memory holds two hops, at most 400 ms), BBD
-keeps its full 300 ms beside DUCKVERB, LOFI and the STD reverbs, and TAPE in QUALITY
+keeps its full 300 ms beside DUCKVERB, LOFI, SHIMMER STD, REVERSE STD and the STD reverbs, and TAPE in QUALITY
 STD reaches twice the time. TIME keeps its full range and its stored value: when it
 is set past the room, the screen shows the longest time with MAX (for example
 165MAX) and the delay plays that; with the other effect removed it plays the stored
 time again. A tap tempo that does not fit is halved (a quarter becomes an eighth) so
-the echoes stay on the beat. Switching VERBITY2 or CLEARCOAT between STD and HQ
-changes the room and restarts the delay empty, and VERBITY2 or CLEARCOAT itself starts empty when a
+the echoes stay on the beat. Switching VERBITY2, CLEARCOAT, SHIMMER or REVERSE between STD and HQ
+changes the room and restarts the delay empty, and the effect itself starts empty when a
 delay joins or leaves it. ANT DELAY cannot join such a pair,
 and two delays still do not share the memory. A block the pedal refuses for this
 shows **MEMORY IN USE** with the block in the way (SHARES WITH SHIMMER).
 
+**DUCKVERB** can also move to the reverb memory. When no REVERB, SPACE or SPRING is in
+the chain, a DUCKVERB beside another effect that uses the delay memory plays from the
+reverb memory instead, with the same sound, so it fits beside DELAY, SHIMMER, FREEZE,
+LOFI, VERBITY2, CLEARCOAT and the others, and beside a pair such as SHIMMER and DIGI.
+It starts empty (about 12 ms of dry) when it moves. With DIGI, TAPE, BBD or PING alone it
+stays in the delay memory as before. Adding REVERB, SPACE or SPRING to such a chain is
+refused with MEMORY IN USE (SHARES WITH DUCKVERB), because DUCKVERB needs that memory.
+
 Only a delay and a reverb that share the memory load the larger code that lets
-them share it (BBD, TAPE, PING, CLEARCOAT and VERBITY2 have two sizes). Any other chain
+them share it (BBD, TAPE, PING, CLEARCOAT, VERBITY2, SHIMMER and REVERSE have two sizes),
+and only a DUCKVERB on the reverb memory loads its larger code. Any other chain
 loads the smaller code these effects had before, so every chain that fitted the
 pedal's effect memory before still fits it.
 
@@ -322,7 +332,7 @@ feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
 soft), **SIZE** the size of the room. It uses the delay memory: DELAY cannot
-share a chain with it, and DIGI, TAPE, BBD or PING can, with TIME up to about 165 ms
+share a chain with it, and DIGI, TAPE, BBD or PING can, with TIME up to about 305 ms (165 ms in QUALITY HQ)
 (see A delay beside a reverb that uses the delay memory; ANT DELAY, a short
 slapback, fits beside it too); it costs about 1.5 times
 TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave

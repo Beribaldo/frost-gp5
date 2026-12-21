@@ -45,45 +45,55 @@ export function roomFor(catalog, types, vals, s) {
     fits: (type, eff) => addCost(type, eff) <= left };
 }
 /**
+ * The delay memory's rule for a whole chain, as engine/metadata.h frost_ring_step / frost_ring_admits /
+ * frost_ring_layout_of: { ok, pair, moved }. Two delay-memory effects (room 2) share it only as a tail delay (DIGI,
+ * TAPE, BBD, PING) beside an owner that leaves room, and without ANT DELAY; ANT DELAY (ringTail) joins at most one
+ * that leaves its tail free. 2026-12-20 (option 2): one DUCKVERB (duckMoves) plays from the reverb memory instead when
+ * no reverb (room 4) is on the board, beside another delay-memory effect, unless it is the owner beside one tail delay.
+ */
+export function ringRule(catalog, types) {
+  let a = 0, d = 0, k = 0, tail = false, owner = false, fills = false, rev = false;
+  for (const t of types) {
+    const e = catalog.effects[t];
+    if (!e) continue;
+    if (e.ringTail) a++;
+    if (e.room === 4) rev = true;
+    if (e.room !== 2) continue;
+    if (e.duckMoves) { k++; continue; }
+    d++;
+    if (e.tailDelay) tail = true;
+    if (e.tailOwner) owner = true;
+    if (!e.leavesTail) fills = true;
+  }
+  const moved = k > 0 && !rev && d + k >= 2 && !(k === 1 && d === 1 && tail) ? 1 : 0, users = d + k - moved;
+  const ok = a <= 1 && (users <= 1 ? !(a && fills) : users === 2 && !a && tail && (owner || k > moved));
+  return { ok, pair: users === 2, moved: moved === 1 };
+}
+/**
  * Whether the types' code fits the pedal's effect memory: effects with the same code (the amp heads) are counted once.
  * With a second pool (codePool2) the code may be shared out between the two, and no effect crosses from one to the other.
  */
 function codeFits(catalog, types) {
-  // 2026-12-20: a tail delay beside an owner (two delay-memory effects) runs a bigger copy of its code, ringCode
-  // (firmware.h FROST_OVL_RING_MODULES); every other chain counts each effect's own code, as before tail delays.
-  const pair = types.filter(t => catalog.effects[t]?.room === 2).length === 2;
-  const code = t => (pair && catalog.effects[t]?.ringCode) || catalog.effects[t]?.code;
+  // 2026-12-20: a tail delay beside an owner runs a bigger copy of its code, ringCode (firmware.h
+  // FROST_OVL_RING_MODULES), and so does a DUCKVERB on the reverb memory; every other chain counts each effect's own code.
+  const { pair, moved } = ringRule(catalog, types);
+  const code = t => ((catalog.effects[t]?.duckMoves ? moved : pair) && catalog.effects[t]?.ringCode) || catalog.effects[t]?.code;
   const sizes = [...new Map(types.map(code).filter(Boolean)).values()], total = sizes.reduce((a, b) => a + b, 0);
   let first = new Set([0]);   // every amount the first pool can be filled to
   for (const n of sizes) first = new Set([...first, ...[...first].map(u => u + n).filter(u => u <= catalog.codePool)]);
   return total - Math.max(...first) <= (catalog.codePool2 || 0);
 }
-/**
- * The delay memory's pairing rule (engine/metadata.h frost_ring_step / frost_ring_admits), from the catalog's flags:
- * room 2 is a delay-memory effect, tailDelay DIGI / TAPE / BBD / PING, tailOwner an owner that leaves room for one,
- * leavesTail an owner that leaves ANT DELAY's tail free, ringTail ANT DELAY. Whether these types may share it: one ANT
- * DELAY at most, beside no effect that fills the tail; or two delay-memory effects, a tail delay and an owner, without
- * ANT DELAY.
- */
-export function ringAdmits(catalog, types) {
-  let ants = 0, n = 0, tail = false, owner = false, fills = false;
-  for (const t of types) {
-    const e = catalog?.effects[t];
-    if (e?.ringTail) { ants++; continue; }
-    if (e?.room !== 2) continue;
-    n++; tail ||= !!e.tailDelay; owner ||= !!e.tailOwner; fills ||= !e.leavesTail;
-  }
-  if (ants > 1) return false;
-  if (n <= 1) return !(ants && fills);
-  return n === 2 && !ants && tail && owner;
-}
+/** Whether these types may share the delay memory (ringRule). */
+export const ringAdmits = (catalog, types) => ringRule(catalog, types).ok;
 const onRing = e => e?.room === 2 || !!e?.ringTail;
 /**
  * The block the pedal names in its MEMORY IN USE popup when `type` cannot join the delay memory beside `others` (in
  * slot order), as firmware/controller/editor_client.h editor_holder: the first that cannot share it with `type`
- * alone, else the first one on it (only all of them together refuse).
+ * alone, else the first one on it (only all of them together refuse). A reverb is refused by the DUCKVERB that plays
+ * from its memory.
  */
 function ringHolder(catalog, others, type) {
+  if (!onRing(catalog.effects[type])) return others.find(t => catalog.effects[t]?.duckMoves);
   const on = others.filter(t => onRing(catalog.effects[t]));
   return on.find(u => !ringAdmits(catalog, [type, u])) ?? on[0];
 }
@@ -98,25 +108,25 @@ function ringHolder(catalog, others, type) {
 export function refusal(catalog, types, vals, s, type) {
   const eff = catalog?.effects[type], others = types.filter((t, i) => i !== s && t !== EMPTY);
   if (!eff || types[s] === Number(type)) return null;
-  // The delay memory (2026-12-20): a tail delay beside an owner, or ANT DELAY beside an owner that leaves its tail.
-  if (onRing(eff) && !ringAdmits(catalog, [...others, Number(type)])) {
-    const u = ringHolder(catalog, others, Number(type)), ant = !!eff.ringTail !== !!catalog.effects[u]?.ringTail;
-    return { kind: ant ? 'tail' : 'shared', with: u };
-  }
   const same = eff.room && eff.room !== 2 ? others.filter(t => catalog.effects[t]?.room === eff.room) : [];
   if (eff.room && catalog.rooms && same.length >= catalog.rooms[eff.room]) return { kind: 'shared', with: same[0] };
+  // The delay memory's rule (ringRule); a reverb (room 4) also counts, as it keeps DUCKVERB on the delay memory.
+  if ((onRing(eff) || eff.room === 4) && !ringAdmits(catalog, [...others, Number(type)])) {
+    const u = ringHolder(catalog, others, Number(type)), ant = onRing(eff) && !!eff.ringTail !== !!catalog.effects[u]?.ringTail;
+    return { kind: ant ? 'tail' : 'shared', with: u };
+  }
   if (catalog.codePool && !codeFits(catalog, [...others, Number(type)])) return { kind: 'memory' };
   return roomFor(catalog, types, vals, s)?.fits(type, eff) === false ? { kind: 'dsp' } : null;
 }
 /*
  * A tail delay's longest TIME beside its owner (engine/metadata.h frost_ring_tail_start, _tail_len, _tail_most and
  * firmware/controller/slot_editor.h tail_cap_ms, which shows it as "165MAX"). Ring words each owner keeps from the
- * start, by type; VERBITY2 and CLEARCOAT by their QUALITY [parameter, words at 0, words at 1].
+ * start, by type; SHIMMER, REVERSE, VERBITY2 and CLEARCOAT by their QUALITY [parameter, words at 0, words at 1].
  */
 export const RING = {
   words: 22088, tails: { 17: 2, 18: 0, 42: 0, 60: 0 },   // DIGI, BBD, TAPE, PING: the TIME parameter
-  start: { 68: 18432, 70: 17634, 71: 16384, 96: 16384, 72: 8192, 74: 4096 },   // SHIMMER, FREEZE, REVERSE, PITCHDLY, LOFI, DUCKVERB
-  byQuality: { 73: [5, 20520, 8736], 75: [3, 9728, 19424] },   // VERBITY2 (0 HQ, 1 STD), CLEARCOAT (0 STD, 1 HQ)
+  start: { 70: 17634, 96: 16384, 72: 8192, 74: 4096 },   // FREEZE, PITCHDLY, LOFI, DUCKVERB
+  byQuality: { 68: [6, 15360, 18432], 71: [4, 8192, 16384], 73: [5, 20520, 8736], 75: [3, 9728, 19424] },   // SHIMMER, REVERSE (0 STD, 1 HQ), VERBITY2 (0 HQ, 1 STD), CLEARCOAT (0 STD, 1 HQ)
 };
 const BBD = 18, TAPE = 42, PING = 60;
 /**
@@ -126,7 +136,8 @@ const BBD = 18, TAPE = 42, PING = 60;
 export function tailCap(catalog, types, vals, s) {
   const t = types?.[s], p = RING.tails[t];
   if (p === undefined || !catalog?.effects[t]) return null;
-  const ring = types.map((u, i) => [u, i]).filter(([u]) => catalog.effects[u]?.room === 2);
+  let ring = types.map((u, i) => [u, i]).filter(([u]) => catalog.effects[u]?.room === 2);
+  if (ringRule(catalog, types).moved) { const d = ring.find(([u]) => catalog.effects[u].duckMoves); ring = ring.filter(r => r !== d); }   // it plays from the reverb memory
   if (ring.length !== 2) return null;
   const [owner, o] = ring.find(([, i]) => i !== s) ?? [];
   const value = (slot, type, k) => (vals?.[slot]?.type === type ? vals[slot].values?.[k] : undefined) ?? catalog.effects[type]?.params[k]?.initial ?? 0;

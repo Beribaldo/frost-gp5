@@ -138,7 +138,9 @@ static unsigned editor_holder(const FrostEditor *e,const uint8_t *types)
     if(c==FROST_WORKSPACE_IR || c==FROST_WORKSPACE_MODULATION)return FROST_EMPTY;
     for(i=0;i<FROST_SLOT_COUNT;++i){
         u=types[i];if(i==n || u==FROST_EMPTY)continue;
-        if(!ring){if(c!=FROST_WORKSPACE_NONE && frost_type_workspace(u)==c)return u;continue;}
+        if(!ring){if(c!=FROST_WORKSPACE_NONE && frost_type_workspace(u)==c)return u;
+                  if(c==FROST_WORKSPACE_REVERB && u==FROST_DUCKVERB && alt==FROST_EMPTY)alt=u;   /* option 2: it plays from the reverb memory */
+                  continue;}
         if(!frost_type_is_delay(u) && u!=FROST_ANTDLY)continue;
         if(!frost_ring_admits(frost_ring_step(frost_ring_step(0u,t),u)))return u;   /* the two cannot share the ring */
         if(alt==FROST_EMPTY)alt=u;   /* only all three together refuse: name the first */

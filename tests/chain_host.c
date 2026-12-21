@@ -55,6 +55,9 @@ API int chain_ring_count(int v,unsigned from,unsigned to){unsigned i;int n=0;for
 API unsigned chain_tail_slot(void){unsigned i;if(frost_ring_owner)for(i=0;i<FROST_SLOTS;++i)if(frost_ring_tail_ok(state.slots[i].type) && !*(FrostDelay **)(void *)&state.slots[i].state)return i;return 255u;}
 API int chain_slot_ring(unsigned slot){return slot<FROST_SLOTS && *(FrostDelay **)(void *)&state.slots[slot].state==&delay_workspace;}
 API unsigned chain_tail_start(unsigned owner,float q){return frost_ring_tail_start(owner,q);}
+/* 2026-12-20 (option 2): the chain's ring layout, and whether a DUCKVERB plays from the reverb workspace. */
+API unsigned chain_ring_layout(const unsigned *types,unsigned n){return frost_ring_layout(types,n);}
+API int chain_duck_rev(void){return frost_duckverb_rev==(int16_t *)(void *)&reverb_workspace;}
 API unsigned chain_tail_most(unsigned tail,unsigned start){return frost_ring_tail_most(tail,frost_ring_tail_len(tail,start));}
 API int chain_route(const unsigned *types,const unsigned *order,unsigned pre){return frost_chain_request_route(&state,types,order,pre);}
 API unsigned chain_transition(void){return state.transition;}
