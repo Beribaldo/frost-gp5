@@ -145,7 +145,10 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
             FROST_OVL_ADD(want,index-1u);
     }
     if(!frost_ovl_begin_plan(&want))return;
-    for(i=0;i<FROST_EFFECTS;++i)frost_ovl_kernel[i]=0;
+    /* Keep pointer-sized stores. The GP-5's memset fallback clears one byte
+     * per iteration, which is costly in the first silent commit block. */
+    FrostOvlKernel volatile *kernel=frost_ovl_kernel;
+    for(i=0;i<FROST_EFFECTS;++i)kernel[i]=0;
     frost_fcm_block_kernel=0;frost_amphead_block_kernel=0;frost_sl100_block_kernel=0;
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
     /* Keep: wanted modules already intact in the pool stay where they are; each new
@@ -217,8 +220,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     frost_ovl_loaded_bytes=top;
     frost_ovl_map_route_blocks();frost_ovl_copy_start();
 #if defined(__arm__) && defined(GP5_FIRMWARE)
-    /* Preserve the following flash addresses after moving the mask check. */
-    __asm__ volatile("b 1f\n\t.space 100\n1:" ::: "memory");
+    /* Keep the later flash addresses pinned after changing the table clear. */
+    __asm__ volatile("b 1f\n\t.space 80\n1:" ::: "memory");
 #endif
     __asm__ volatile("dsb\nisb" ::: "memory");
 }
