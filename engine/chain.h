@@ -52,17 +52,23 @@ typedef struct {
  * leaves the owner's header alone) and frost_ring_owner points at the owner; alone again, a delay gets
  * the ring back. A block that changes role starts empty (its reset). Admission has already checked the pair. Called
  * from frost_ovl_plan_load (release, dsp-data flash) or the route commit (other builds). */
-static inline __attribute__((always_inline)) void frost_ring_bind(FrostChain *s)
+static inline __attribute__((always_inline)) void frost_ring_bind_tails(FrostChain *s,unsigned tail_slots)
 {
     unsigned i,owner=FROST_SLOTS,tail=FROST_SLOTS,delays=0;const unsigned *was=frost_ring_owner;
-    for(i=0;i<FROST_SLOTS;++i){unsigned t=s->slots[i].type;
-        if(!frost_type_is_delay(t))continue;++delays;
-        if(frost_ring_tail_ok(t) && tail==FROST_SLOTS)tail=i;else owner=i;}
+    /* With neither a tail nor a previous owner, there is nothing to bind.
+     * A previous owner still needs its role reset if it lost its tail. */
+    if(!tail_slots && !was)return;
+    if(tail_slots)for(i=0;i<FROST_SLOTS;++i){
+        if(!frost_type_is_delay(s->slots[i].type))continue;
+        ++delays;
+        if((tail_slots&(1u<<i)) && tail==FROST_SLOTS)tail=i;
+        else owner=i;
+    }
     if(delays!=2u || owner==FROST_SLOTS || tail==FROST_SLOTS)tail=FROST_SLOTS;
     frost_ring_owner=0;
-    for(i=0;i<FROST_SLOTS;++i){
+    for(i=0;tail_slots;++i,tail_slots>>=1){
         FrostInstance *x=&s->slots[i];FrostDelay **ring=(FrostDelay **)(void *)&x->state;const FrostEffect *d;
-        if(!frost_ring_tail_ok(x->type) || !(d=frost_effect_find(x->type)))continue;
+        if(!(tail_slots&1u) || !(d=frost_effect_find(x->type)))continue;
         if(i==tail){if(*ring){*ring=0;d->reset(&x->state);}}
         else if(!*ring && s->delay_workspace){*ring=s->delay_workspace;d->reset(&x->state);}
     }
@@ -72,6 +78,13 @@ static inline __attribute__((always_inline)) void frost_ring_bind(FrostChain *s)
         FrostInstance *x=&s->slots[i];const FrostEffect *d;
         if((&x->type==was || &x->type==frost_ring_owner) && frost_ring_owner_parts(x->type) && (d=frost_effect_find(x->type)))d->reset(&x->state);
     }
+}
+static inline __attribute__((always_inline)) void frost_ring_bind(FrostChain *s)
+{
+    unsigned i,tail_slots=0;
+    for(i=0;i<FROST_SLOTS;++i)
+        if(frost_ring_tail_ok(s->slots[i].type))tail_slots|=1u<<i;
+    frost_ring_bind_tails(s,tail_slots);
 }
 /* Contains internal workspace pointers: never memcpy/move an initialized
  * chain. Initialize each chain at its final address. */

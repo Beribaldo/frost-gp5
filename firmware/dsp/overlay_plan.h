@@ -135,10 +135,14 @@ FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD int frost_ovl_begin_plan(cons
 FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *chain)
 {
     const FrostChain *c=(const FrostChain *)chain;
-    unsigned i,m,top=0;FrostOvlSet want={{0}};
+    unsigned i,m,top=0,tail_slots=0;FrostOvlSet want={{0}};
     /* ANT DELAY's ring is the delay workspace's tail; the route commit leaves it unbound (engine/metadata.h). */
-    for(i=0;i<FROST_SLOTS;++i)if(c->slots[i].type==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
-    frost_ring_bind((FrostChain *)chain);   /* 2026-12-20: a tail delay beside a ring owner (engine/chain.h) */
+    for(i=0;i<FROST_SLOTS;++i){
+        unsigned type=c->slots[i].type;
+        if(type==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
+        if(frost_ring_tail_ok(type))tail_slots|=1u<<i;
+    }
+    frost_ring_bind_tails((FrostChain *)chain,tail_slots);
     for(i=0;i<FROST_SLOTS;++i){
         unsigned t=c->slots[i].type,index;
         if(t<FROST_EFFECTS && (index=frost_ovl_module_of(t,frost_ring_owner!=0))!=0u)   /* bound beside an owner: its ring part */
@@ -220,8 +224,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     frost_ovl_loaded_bytes=top;
     frost_ovl_map_route_blocks();frost_ovl_copy_start();
 #if defined(__arm__) && defined(GP5_FIRMWARE)
-    /* Keep the later flash addresses pinned after changing the table clear. */
-    __asm__ volatile("b 1f\n\t.space 80\n1:" ::: "memory");
+    /* Keep the later flash addresses pinned after the ring-binding change. */
+    __asm__ volatile("b 1f\n\t.space 72\n1:" ::: "memory");
 #endif
     __asm__ volatile("dsb\nisb" ::: "memory");
 }
