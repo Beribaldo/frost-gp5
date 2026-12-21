@@ -127,6 +127,14 @@ The chain strip shows the pedal's blocks (nine; six with older firmware) in inpu
 to select it; the inspector below shows its controls. Left/right keyboard
 arrows also move the selection between blocks.
 
+Over USB, the **IN** and **OUT** meters beside the **Signal chain** title show
+the guitar's level at the GP-5 input and the level at its outputs (after VOL),
+as peaks in dB below full scale. A thin tick holds the loudest peak for a
+moment. The bar turns amber within 6 dB of full scale and red at full scale,
+where the output clips. The meters read the pedal's own measurements a few
+times a second and pause while a transfer runs. Firmware without them shows
+**n/a**.
+
 In the default Frost skin the chain is free: it shows only the loaded effects,
 closed up in signal order, followed by one **Add effect** card while a block is
 still free. An empty block passes the sound through, so where the pedal keeps

@@ -142,6 +142,13 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_run(const float *dry,flo
 #endif
 static FrostOutputMeter frost_output_meter;
 static FrostInputMeter frost_input_meter;
+/* 2026-12-19, the website's level meters: the peak since boot that version 1 of the input and output reads
+ * reports, kept while version 2 reads windows (frost_meter_read). With overlays (the release image) the 8 bytes
+ * are FrostOvlPlanCache.meter, the cache's last unused words, so no pinned LARGE address moves (2026-12-21). */
+typedef struct {uint32_t input;float output;} FrostMeterHeld;
+#ifndef FROST_OVERLAYS
+static FrostMeterHeld frost_meter_held;
+#endif
 static FrostLinkRx frost_link_rx;
 #ifdef GP5_LARGE
 #ifndef FROST_CONTROLLER_DELAY
@@ -295,12 +302,15 @@ typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_M
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
-    uint32_t unused[2];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
-                                              * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module) */
+    FrostMeterHeld meter;                   /* the level meters' held peaks (frost_meter_held). Was uint32_t unused[2], which keeps
+                                              * preset_transfer and all after it, frost_ovl_pool2 included, in place: 2026-12-16 was 72;
+                                              * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module);
+                                              * 2026-12-21 the last 8 to the meters. No room is left here. */
 } FrostOvlPlanCache;
 /* The size is pinned: preset_transfer (0x1001C7E0) and frost_ovl_pool2 (0x1001CBE0) follow this object in LARGE. */
 typedef char FrostOvlPlanCacheSize[(sizeof(FrostOvlPlanCache)==1252u)?1:-1];
 extern FrostOvlPlanCache frost_ovl_plan_cache;
+#define frost_meter_held (frost_ovl_plan_cache.meter)   /* the level meters' held peaks: see FrostMeterHeld */
 /* The module of type t (1-based, 0: none) in a chain where ring says whether a tail delay shares the ring with an
  * owner: then the pair's types run their ring parts where they have one (FROST_OVL_RING_MODULES), else every type
  * its own module. */
@@ -634,7 +644,7 @@ FROST_COLD static void fw_init(void)
 #endif
 #endif
     frost_timing_init(&frost_timing);
-    unsigned i;frost_tx_init(&frost_link_tx);frost_rx_init(&frost_link_rx);frost_input_init(&frost_input_meter);frost_output_init(&frost_output_meter);frost_chain_init(&frost_chain);rejected=commands=sample_number=0;
+    unsigned i;frost_tx_init(&frost_link_tx);frost_rx_init(&frost_link_rx);frost_input_init(&frost_input_meter);frost_output_init(&frost_output_meter);frost_meter_held.input=0u;frost_meter_held.output=0.0f;frost_chain_init(&frost_chain);rejected=commands=sample_number=0;
 #if !(defined(FROST_IR_LINK) && defined(GP5_LARGE))
 #ifdef FROST_IR_FFT_SPLIT_SPECTRUM
     frost_ir_fft_workspace.spectrum=frost_ir_fft_spectrum;
@@ -868,6 +878,35 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_ring_back(void)
     line_output.gain=0u;   /* safety net: the master output ramps back up from silence over ~370 ms (frost_line_render) */
 #endif
 }
+/* The input (0x7f36) and output (0x7f35) meters. Version 1 reads the peak since boot, as before. Version 2
+ * (2026-12-19, the website's level meters, web/live.js) reads the peak since the previous version-2 read and
+ * starts the next window; its reply is version 1's layout with version 2 in it. The window's peak is folded
+ * into frost_meter_held first, so version-1 readers (tools/probe_input.py, the audible monitor) see no change.
+ * Cold tail code, called far: the audio path and every existing flash function stay as they were. */
+void frost_meter_read(uint32_t cmd,const uint8_t *p,unsigned n,uint8_t *reply);
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_meter_read(uint32_t cmd,const uint8_t *p,unsigned n,uint8_t *reply)
+{
+    uint8_t q[12];unsigned i,window=p && n==12u && frost_wire_get32(p+4)==2u;
+    if(window){for(i=0;i<12u;++i)q[i]=p[i];q[4]=1u;p=q;}   /* answered by the version-1 reader, then marked 2 */
+    if(cmd==FROST_INPUT_COMMAND){
+        FrostInputMeter m=frost_input_meter;
+        if(!window && frost_meter_held.input>m.peak)m.peak=frost_meter_held.input;
+        frost_input_read(&m,frost_bench_mute,p,n,reply);
+        if(window && frost_wire_get32(reply+12)==FROST_SLOT_APPLIED){
+            if(frost_input_meter.peak>frost_meter_held.input)frost_meter_held.input=frost_input_meter.peak;
+            frost_input_meter.peak=0u;
+        }
+    }else{
+        FrostOutputMeter m=frost_output_meter;
+        if(!window && frost_meter_held.output>m.peak)m.peak=frost_meter_held.output;
+        frost_output_read(&m,frost_chain.faults,frost_bench_mute,FROST_AUDIO_SOURCE,p,n,reply);
+        if(window && frost_wire_get32(reply+12)==FROST_SLOT_APPLIED){
+            if(frost_output_meter.peak>frost_meter_held.output)frost_meter_held.output=frost_output_meter.peak;
+            frost_output_meter.peak=0.0f;
+        }
+    }
+    if(window)frost_wire_put32(reply+4,2u);
+}
 static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 {
     unsigned i,b;
@@ -935,14 +974,9 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
         frost_rx_read(&frost_link_rx,FROST_AUDIO_SOURCE,p,n,reply);
         gp5_reply(reply,sizeof(reply));return 1;
     }
-    if(cmd==FROST_INPUT_COMMAND){
+    if(cmd==FROST_INPUT_COMMAND || cmd==FROST_OUTPUT_COMMAND){
         uint8_t reply[FROST_INPUT_REPLY_BYTES];
-        frost_input_read(&frost_input_meter,frost_bench_mute,p,n,reply);
-        gp5_reply(reply,sizeof(reply));return 1;
-    }
-    if(cmd==FROST_OUTPUT_COMMAND){
-        uint8_t reply[FROST_OUTPUT_REPLY_BYTES];
-        frost_output_read(&frost_output_meter,frost_chain.faults,frost_bench_mute,FROST_AUDIO_SOURCE,p,n,reply);
+        FROST_FAR(frost_meter_read)(cmd,p,n,reply);
         gp5_reply(reply,sizeof(reply));return 1;
     }
     if(cmd==FROST_POLICY_COMMAND){

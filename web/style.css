@@ -1644,6 +1644,17 @@ button.presetnavname:disabled { cursor:default; opacity:.6; }
   background:radial-gradient(ellipse at 50% 120%,#123049 0,transparent 60%),#0a121d; border:1px solid #22364c; border-radius:14px; }
 .chainend { flex:none; display:flex; flex-direction:column; align-items:center; gap:6px; width:54px; color:var(--ice); text-align:center; font:700 12px/1.2 var(--head); }
 .chainend svg { filter:drop-shadow(0 0 6px #4ec3ff66); }
+.levels { display:inline-flex; align-items:center; gap:12px; margin-left:12px; vertical-align:middle; }
+.levels[hidden] { display:none; }
+.lvlmeter { display:inline-flex; align-items:center; gap:6px; font:600 11px/1 var(--head); color:var(--muted); letter-spacing:.04em; }
+.lvlname { text-transform:uppercase; }
+.lvlbar { position:relative; width:72px; height:8px; border-radius:4px; background:color-mix(in srgb, currentColor 18%, transparent); overflow:hidden; }
+.lvlbar i { position:absolute; inset:0 auto 0 0; width:0; background:var(--blue); transition:width .08s linear; }
+.lvlbar b { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--ice); }
+.lvlvalue { min-width:42px; font-variant-numeric:tabular-nums; text-align:right; }
+.lvlmeter.hot .lvlbar i { background:var(--warn); }
+.lvlmeter.clip .lvlbar i, .lvlmeter.clip .lvlbar b { background:var(--bad); }
+.lvlmeter.clip .lvlvalue { color:var(--bad); }
 .chainwire { flex:none; position:relative; width:16px; height:2px; background:var(--blue); box-shadow:0 0 8px #4ec3ffaa; }
 .chainin + .chainwire::before,.chainstrip + .chainwire::after { content:''; position:absolute; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--blue); box-shadow:0 0 8px var(--blue); }
 .chainin + .chainwire::before { left:-4px; }

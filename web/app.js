@@ -23,6 +23,7 @@ import { LooperView } from './looper_view.js?v=1.18.19';
 import { TunerPedal } from './tuner_view.js?v=1.18.19';
 import { MetronomeView } from './metronome_view.js?v=1.18.19';
 import { UsageView } from './usage_view.js?v=1.18.19';
+import { LevelMeters } from './level_meter.js?v=1.18.19';
 import { afterConnect as reportUsage } from './telemetry.js?v=1.18.19';
 import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.19';
 import { detectFrost } from './onboarding.js?v=1.18.19';
@@ -214,6 +215,8 @@ function setLivePanel() {
   $('live-empty').hidden = on; $('live-panel').hidden = !on;
   renderDirty();
 }
+// Input and output level meters on the board's title line (level_meter.js): USB only, while nothing else is running.
+const meters = new LevelMeters($('levels'));
 const setlists = new SetlistView($('setlist-editor'), {
   confirm: (title, text, ok, opts) => ask(title, text, ok, opts), exclusive, error: message => notice(message), saved: () => toast('Songs and setlist saved. On the pedal: GLOBAL SETTINGS → DISPLAY → LIST → SETLIST, then turn PARA back from block 1.', 'ok'),
   removed: () => toast('Setlist removed from the pedal.', 'ok'),
@@ -296,6 +299,7 @@ async function connect(link) {
     showStatus(); toast('Connected to the GP-5.', 'ok');
     if (state.store) await state.store.migrate();
     if (!(await live.attach(p => pedal.ask(p)))) notice('This Frost version has no live editing yet (needs 31y18 or later). Install the latest Frost from the Firmware page.');
+    else if (!ble) meters.start(p => pedal.ask(p), () => state.pedal === pedal && !state.op && !isBusy() && !live.paused && !state.reconnecting && document.visibilityState === 'visible');
     setLivePanel();
     await refreshAll();
   } catch (e) {
@@ -303,7 +307,7 @@ async function connect(link) {
   } finally { if (state.mode === 'connecting') state.mode = 'off'; showStatus(); updateButtons(); }
 }
 function disconnect() {
-  live.detach(); if (state.pedal) state.pedal.close();
+  meters.stop(); live.detach(); if (state.pedal) state.pedal.close();
   for (const kind of ['amps', 'cabs']) {
     delete importTargets[kind]; delete uploadedTargets[kind]; $(libraryPrefix(kind) + '-result').hidden = true;
   }
@@ -338,7 +342,7 @@ $('demo').onclick = () => demo();
 async function exclusive(what, fn, refresh = refreshAll) {
   if (state.op || isBusy()) { toast('Another operation is running. Wait until it finishes.', 'bad'); return false; }
   state.op = what; const settling = live.pause(true); showStatus(); updateButtons();
-  await Promise.resolve(settling).catch(() => {});
+  await Promise.all([Promise.resolve(settling).catch(() => {}), meters.settle()]);
   try { await fn(); return true; }
   catch (e) { notice(`${what} failed: ${e.message || e}`); toast(`${what} failed.`, 'bad'); return false; }
   finally { state.op = null; live.pause(false); showStatus(); if (state.store) await refresh(); updateButtons(); }

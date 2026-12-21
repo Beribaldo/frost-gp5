@@ -235,7 +235,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
                        'ASSERT(%s >= __ovl_%s_start && %s < __ovl_%s_end && %s + 1 - __ovl_%s_start < 65536, "overlay %s: entry")\n'
                        %(i,i,i,i,i,i,fn,i,fn,i,fn,i,i) for i,fn in rows)
         if ir_link and media_platform is not None:
-            checks+='ASSERT(__frost_ram_last_start == 0x1001CBE0, "frost_ovl_pool2 moved: see `unused` in FrostOvlPlanCache")\n'
+            checks+='ASSERT(__frost_ram_last_start == 0x1001CBE0, "frost_ovl_pool2 moved: FrostOvlPlanCache (1252 bytes) has no room left")\n'
         link.write_text(link.read_text()+checks)
         builder=destination/'platform/dsp/build.py';btext=builder.read_text();n5='"--only-section=.lcode", str(elf), str(xbin)'
         if btext.count(n5)!=1:raise ValueError('Pinned dsp-data objcopy mismatch')
@@ -265,7 +265,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
             '            f = l.split()\n'
             '            if len(f) == 3 and f[2] in pinned: seen.setdefault(f[2], []).append(int(f[0], 16))\n'
             '        moved = {n: [hex(x) for x in seen.get(n, [])] for n, a in pinned.items() if seen.get(n) != [a]}\n'
-            '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache.unused, FROST_OVL_POOL): {moved}")\n'
+            '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache, FROST_OVL_POOL): {moved}")\n'
             '        print("DSP pinned LARGE addresses: %%d OK" %% len(pinned))\n'%pinned+needle))
     if overlays:
         # 2026-12-19: a module runs from its copy in the LARGE pool, so a PC-relative branch out of it (VERBITY2's
