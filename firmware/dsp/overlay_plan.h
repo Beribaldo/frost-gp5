@@ -136,6 +136,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
 {
     const FrostChain *c=(const FrostChain *)chain;
     unsigned i,m,top=0,tail_slots=0;FrostOvlSet want={{0}};
+    /* The silent commit block leaves the plan to the next one (frost_route_commit_step). */
+    if(frost_ovl_defer==FROST_OVL_DEFER_PLAN){frost_ovl_copy.active=FROST_OVL_PLAN_PENDING;return;}
     /* ANT DELAY's ring is the delay workspace's tail; the route commit leaves it unbound (engine/metadata.h). */
     for(i=0;i<FROST_SLOTS;++i){
         unsigned type=c->slots[i].type;
@@ -222,10 +224,13 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
         }
     }
     frost_ovl_loaded_bytes=top;
+    /* ...and the block map and copy start to the one after (frost_route_commit_step). */
+    if(frost_ovl_defer==FROST_OVL_DEFER_MAP){frost_ovl_copy.active=FROST_OVL_MAP_PENDING;return;}
     frost_ovl_map_route_blocks();frost_ovl_copy_start();
 #if defined(__arm__) && defined(GP5_FIRMWARE)
-    /* Keep the later flash addresses pinned after the ring-binding change. */
-    __asm__ volatile("b 1f\n\t.space 72\n1:" ::: "memory");
+    /* Keep the later flash addresses pinned after the ring-binding change
+     * (the two commit-step deferrals took 48 bytes of this). */
+    __asm__ volatile("b 1f\n\t.space 24\n1:" ::: "memory");
 #endif
     __asm__ volatile("dsb\nisb" ::: "memory");
 }

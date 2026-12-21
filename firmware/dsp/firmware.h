@@ -18,15 +18,25 @@ void frost_ovl_load(const void *chain);
 int frost_ovl_fits(const unsigned *types);
 static inline void frost_route_committed(const void *chain){frost_ovl_load(chain);frost_load_settle(&frost_load);}
 #define FROST_ROUTE_COMMIT_HOOK(s) frost_route_committed(s)
-/* Incremental route commit (B3): the silent commit block plans the overlay pool
- * and leaves its copy to the following silent commit blocks, at most
- * FROST_OVL_COPY_BLOCK bytes each (engine/chain.c frost_chain_silent_step).
- * Boot and every other commit copy at once. */
-#define FROST_OVL_COPY_BLOCK 2048u
+/* Incremental route commit (B3): the silent commit block commits the route and
+ * leaves the overlay work to the following silent commit blocks, one part each:
+ * the plan up to the block map, then the block map and copy start, then the
+ * copy, at most FROST_OVL_COPY_BLOCK bytes a block (engine/chain.c
+ * frost_chain_silent_step, frost_route_commit_step below). From dsp-data flash
+ * the planner and a 2 KB copy each took most of an audio period on the pedal
+ * (2026-12-21 boot probe). Boot and every other commit do it all at once. */
+#define FROST_OVL_COPY_BLOCK 1024u
 unsigned frost_ovl_copy_step(unsigned budget);
+unsigned frost_route_commit_step(unsigned budget);
 extern unsigned frost_ovl_defer;
-#define FROST_ROUTE_COMMIT_DEFER(on) (frost_ovl_defer=(on))
-#define FROST_ROUTE_COMMIT_STEP(budget) frost_ovl_copy_step(budget)
+/* frost_ovl_defer: 0 plan and copy now; 1 plan now, copy in steps; 2 leave the
+ * plan to the steps (the silent commit block); 3 plan now, leave the block map
+ * and copy start to the next step. */
+#define FROST_OVL_DEFER_COPY 1u
+#define FROST_OVL_DEFER_PLAN 2u
+#define FROST_OVL_DEFER_MAP 3u
+#define FROST_ROUTE_COMMIT_DEFER(on) (frost_ovl_defer=(on)?FROST_OVL_DEFER_PLAN:0u)
+#define FROST_ROUTE_COMMIT_STEP(budget) frost_ovl_copy_step(budget)   /* hands a pending plan or map to frost_route_commit_step */
 #define FROST_ROUTE_ADMIT(types) frost_ovl_fits(types)   /* 32h: refuse chains the pool cannot hold */
 /* Route writes admit through the LARGE helper directly (route_large.c); the
  * pinned flash entry stays for the preset path and the flash originals. */
@@ -419,8 +429,13 @@ FROST_XCODE void frost_ovl_map_blocks(void)
  * the pool offsets and every kernel pointer; only the bytes are copied here).
  * Zeroed at start-up, after every existing LARGE object, so nothing moves. */
 typedef struct {uint32_t active,module,offset;uint8_t *pos;} FrostOvlCopy;
+/* active: 0 idle, 1 copying; while a silent commit defers it, 2 the plan and
+ * 3 the block map and copy start are still to run (frost_route_commit_step). */
+#define FROST_OVL_COPYING 1u
+#define FROST_OVL_PLAN_PENDING 2u
+#define FROST_OVL_MAP_PENDING 3u
 static FrostOvlCopy frost_ovl_copy FROST_RAM_TAIL;
-unsigned frost_ovl_defer FROST_RAM_TAIL;   /* 1: frost_ovl_load leaves the copy to the steps */
+unsigned frost_ovl_defer FROST_RAM_TAIL;   /* FROST_OVL_DEFER_*: what frost_ovl_load leaves to the steps */
 /* Copies at most `budget` bytes (rounded down to words) of the planned modules,
  * in the loader's order and with its offsets and overflow rule. Returns 1 while
  * bytes remain; budget 0 only reports. Word copies: the old single memcpy read
@@ -432,6 +447,8 @@ FROST_XCODE_TAIL FROST_COLD __attribute__((noinline)) unsigned frost_ovl_copy_st
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     __asm__ volatile("nop");
 #endif
+    /* A plan or block map still to run (silent route commit): its own step. */
+    if(c->active>=FROST_OVL_PLAN_PENDING)return FROST_FAR(frost_route_commit_step)(budget);
     /* copy_start and partial copies leave the cursor on a nonempty fitting
      * module, or at the end. Reporting needs no descriptor access. */
     if(!budget){
@@ -481,8 +498,9 @@ FROST_XCODE_TAIL __attribute__((noinline)) void frost_ovl_copy_start(void)
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     void (*start)(void);
     __asm__("movw %0, #:lower16:frost_ovl_plan_copy_start\n\tmovt %0, #:upper16:frost_ovl_plan_copy_start" : "=r"(start));
-    /* Retain the 0x38-byte entry and skip its padding. */
-    __asm__ volatile("b 1f\n\t.rept 22\n\tnop\n\t.endr\n1:");
+    /* Skip the padding: it keeps the later flash addresses (the 2026-12-21
+     * commit-step hand-off in frost_ovl_copy_step took 20 bytes of it). */
+    __asm__ volatile("b 1f\n\t.rept 12\n\tnop\n\t.endr\n1:");
     start();
 #else
     frost_ovl_plan_copy_start();
@@ -1213,5 +1231,26 @@ FROST_XCODE_AFTER_RODATA FROST_COLD FROST_NOINLINE void frost_quick_clear_coeffi
                      "subs %1, #1\n\t"
                      "bne 1b"
                      : "+&r"(out),"+&r"(groups) : "r"(zero) : "s0","s1","s2","s3","cc","memory");
+}
+#endif
+
+#ifdef FROST_OVERLAYS
+/* The plan and block-map steps of a silent route commit, which
+ * frost_ovl_copy_step hands over while one is pending: one part a block;
+ * budget 0 only reports. Then the copy steps follow. Appended last in dsp-data
+ * flash and called through FROST_FAR, so no existing address or call moves. */
+FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD unsigned frost_route_commit_step(unsigned budget)
+{
+    FrostOvlCopy *c=&frost_ovl_copy;
+    if(!budget)return 1u;
+    if(c->active==FROST_OVL_PLAN_PENDING){
+        /* An unchanged module set returns before the map: nothing to copy. */
+        c->active=0;frost_ovl_defer=FROST_OVL_DEFER_MAP;FROST_FAR(frost_ovl_plan_load)(&frost_chain);frost_ovl_defer=0;
+        return c->active!=0;
+    }
+    c->active=0;frost_ovl_defer=FROST_OVL_DEFER_COPY;
+    FROST_FAR(frost_ovl_map_route_blocks)();FROST_FAR(frost_ovl_copy_start)();frost_ovl_defer=0;
+    __asm__ volatile("dsb\nisb" ::: "memory");
+    return FROST_FAR(frost_ovl_copy_step)(0u);
 }
 #endif
