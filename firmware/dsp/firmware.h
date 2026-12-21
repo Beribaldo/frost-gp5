@@ -88,6 +88,9 @@ static FrostChain frost_chain FROST_LARGE_WORKSPACE;
 static FrostChain frost_chain;
 #endif
 #include "ir_files.h"
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+void frost_quick_clear_coefficients(float *out);
+#endif
 /* Built-in cabinets are prepared in the pending snapshot, before the route
  * fade. They are never replaced by a second post-recall IR transaction. */
 #if defined(__arm__)
@@ -112,7 +115,18 @@ FROST_COLD int frost_quick_builtin(FrostPreset *p)
     }
     /* Pending storage may contain a previous larger preset. Always initialize
      * unused assets; never inherit coefficients from an earlier request. */
-    for(;b<FROST_PRESET_IRS;++b){p->ir_taps[b]=0;for(j=0;j<FROST_IR_MAX;++j)p->ir_coefficients[b][j]=0.0f;}
+    for(;b<FROST_PRESET_IRS;++b){
+        p->ir_taps[b]=0;
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+        frost_quick_clear_coefficients(p->ir_coefficients[b]);
+#else
+        for(j=0;j<FROST_IR_MAX;++j)p->ir_coefficients[b][j]=0.0f;
+#endif
+    }
+#if defined(__arm__) && defined(GP5_FIRMWARE) && defined(FROST_USB_AUDIO) && defined(FROST_TEST_IR_Q15) && defined(FROST_IR_LINK)
+    /* Keep the resident coefficient tables and initialized RAM image in place. */
+    __asm__ volatile("b 1f\n\tnop\n1:");
+#endif
     return 1;
 }
 #ifdef FROST_IR_LINK
@@ -295,7 +309,7 @@ typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_M
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
-    uint32_t trem_map_mask,unused[1];       /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
+    uint32_t block_map_mask,block_map_type; /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
                                               * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module) */
 } FrostOvlPlanCache;
 /* The size is pinned: preset_transfer (0x1001C7E0) and frost_ovl_pool2 (0x1001CBE0) follow this object in LARGE. */
@@ -1181,4 +1195,23 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 
 #ifdef FROST_OVERLAYS
 #include "overlay_plan.h"
+#endif
+
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+/* The target's memset writes one byte at a time. Clear aligned coefficient
+ * banks in 32-byte groups during quick recall. */
+FROST_XCODE_AFTER_RODATA FROST_COLD FROST_NOINLINE void frost_quick_clear_coefficients(float *out)
+{
+    _Static_assert(FROST_IR_MAX % 8u == 0u,"quick recall coefficient bank size");
+    unsigned groups=FROST_IR_MAX/8u,zero=0;
+    __asm__ volatile("vmov s0, %2\n\t"
+                     "vmov s1, %2\n\t"
+                     "vmov s2, %2\n\t"
+                     "vmov s3, %2\n\t"
+                     "1: vstmia %0!, {s0-s3}\n\t"
+                     "vstmia %0!, {s0-s3}\n\t"
+                     "subs %1, #1\n\t"
+                     "bne 1b"
+                     : "+&r"(out),"+&r"(groups) : "r"(zero) : "s0","s1","s2","s3","cc","memory");
+}
 #endif

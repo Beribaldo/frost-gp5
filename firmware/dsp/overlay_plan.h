@@ -88,18 +88,23 @@ __attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int fros
     /* need counts each type's own module; a chain with a tail delay beside an owner loads its ring part instead */
     return (need<=FROST_OVL_POOL && !frost_ovl_ring_pair(types)) || frost_ovl_fits_split(types);
 }
-/* Other block entries retain their addresses on a TREM-only change without
- * repacking. The general mapper also handles every moved module and alias. */
+/* A single TREM or DIGI change can keep the other block entries when their
+ * modules stay in place. The general mapper handles repacks and aliases. */
 FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD void frost_ovl_map_route_blocks(void)
 {
-    uint32_t mask=frost_ovl_plan_cache.trem_map_mask;
+    uint32_t mask=frost_ovl_plan_cache.block_map_mask;
     if(mask){
         unsigned i;
         uint32_t other=frost_ovl_plan_cache.copy_mask.w[0]&~mask;
         for(i=1;i<FROST_OVL_MASK_WORDS;++i)other|=frost_ovl_plan_cache.copy_mask.w[i];
         if(!other){
-            FrostOvlKernel k=frost_ovl_kernel[FROST_TR2];
-            frost_ovl_block[FROST_TR2]=k?(FrostBlockFn)((uintptr_t)k+((uintptr_t)frost_tr2_block-(uintptr_t)frost_tr2_sample)):0;
+            unsigned type=frost_ovl_plan_cache.block_map_type;
+            FrostOvlKernel k=frost_ovl_kernel[type];
+            uintptr_t offset=type==FROST_DD3?(uintptr_t)frost_dd3_block-(uintptr_t)frost_dd3_sample:
+                (uintptr_t)frost_tr2_block-(uintptr_t)frost_tr2_sample;
+            FrostBlockFn block=k?(FrostBlockFn)((uintptr_t)k+offset):0;
+            frost_ovl_block[type]=block;
+            if(type==FROST_DD3)frost_dd3_block_kernel=block;
             return;
         }
     }
@@ -107,7 +112,7 @@ FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD void frost_ovl_map_route_bloc
 }
 FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD int frost_ovl_begin_plan(const FrostOvlSet *want)
 {
-    unsigned i,trem=frost_ovl_plan_cache.index[FROST_TR2]-1u;
+    unsigned i,type=FROST_EMPTY;
     uint64_t low=~(want->w[0]|(uint64_t)want->w[1]<<32),changed=frost_ovl_loaded_inv^low;
     uint32_t other=0;
     for(i=2;i<FROST_OVL_MASK_WORDS;++i){
@@ -116,7 +121,14 @@ FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD int frost_ovl_begin_plan(cons
         frost_ovl_plan_cache.loaded_inv_high[i-2u]=inv;
     }
     if(!changed && !other)return 0;
-    frost_ovl_plan_cache.trem_map_mask=!other && trem<32u && changed==(uint64_t)(UINT32_C(1)<<trem)?(uint32_t)changed:0u;
+    uint32_t bits=(uint32_t)changed;
+    if(!other && changed==(uint64_t)bits && bits && !(bits&(bits-1u))){
+        unsigned index=(unsigned)__builtin_ctz(bits)+1u;
+        if(index==frost_ovl_plan_cache.index[FROST_TR2])type=FROST_TR2;
+        else if(index==frost_ovl_plan_cache.index[FROST_DD3])type=FROST_DD3;
+    }
+    frost_ovl_plan_cache.block_map_type=type;
+    frost_ovl_plan_cache.block_map_mask=type!=FROST_EMPTY?bits:0u;
     frost_ovl_loaded_inv=low;
     return 1;
 }
@@ -163,7 +175,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
             FROST_OVL_ADD(used,m);FROST_OVL_ADD(fresh,m);
         }
         if(full){   /* packed fallback: rewrites the pools */
-            frost_ovl_plan_cache.trem_map_mask=0;
+            frost_ovl_plan_cache.block_map_mask=0;
             uint16_t size[FROST_SLOTS];unsigned n=0,second,next[2]={0u,FROST_OVL_POOL};
             FROST_OVL_EACH(m,want.w[w_])size[n++]=(uint16_t)frost_ovl_span(m);   /* at most one per slot */
             second=frost_ovl_split(size,n);
