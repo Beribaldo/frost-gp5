@@ -174,6 +174,15 @@
 #define FROST_RAM_TAIL
 #define FROST_RAM_TAIL_APPEND
 #endif
+/* FROST_GAP_OR(placement) (2026-12-21, release profile only, FROST_LARGE_GAP_CODE): the 0x7F4D quick-recall path
+ * runs from the free LARGE room between the pinned chain and frost_ovl_block (.frost_gap_code, copied there at reset).
+ * Each cold flash line it touched cost about 2k cycles on the pedal. Other builds: the given placement. */
+#if defined(FROST_LARGE_GAP_CODE) && defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+#define FROST_GAP_CODE_ON 1
+#define FROST_GAP_OR(placement) __attribute__((section(".frost_gap_code"),noinline))
+#else
+#define FROST_GAP_OR(placement) placement
+#endif
 #if defined(__arm__) && defined(GP5_FIRMWARE)
 /* Far calls without a linker veneer: a veneer would move later LARGE code. */
 #define FROST_FAR(fn) (__extension__({__typeof__(&fn) far_;__asm__("movw %0, #:lower16:" #fn "\n\tmovt %0, #:upper16:" #fn : "=r"(far_));far_;}))

@@ -441,7 +441,7 @@ static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={32100,51000};
  * (.frost_quick_cold), out of line: in LARGE (.lcode) a twelfth QUALITY effect (GRAIN) made GCC 14.2 outline
  * frost_load_mode_param there and moved the pinned LARGE addresses; the cold tail keeps .text's boot order. */
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
-#define FROST_LOAD_LOOKUP __attribute__((section(".frost_quick_cold"),noinline))
+#define FROST_LOAD_LOOKUP FROST_GAP_OR(__attribute__((section(".frost_quick_cold"),noinline)))
 #else
 #define FROST_LOAD_LOOKUP FROST_LARGE_ONLY
 #endif

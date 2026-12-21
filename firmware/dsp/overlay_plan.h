@@ -80,7 +80,7 @@ __attribute__((used)) FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD int frost_ovl_f
 }
 /* Called from assembly (frost_ovl_fits_cached) for every route and preset write, with the bytes the chain's modules
  * need: ANT DELAY's rule (engine/metadata.h), then the pools. Uses no float register. */
-__attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int frost_ovl_admit_tail(const unsigned *types,unsigned need)
+__attribute__((used)) FROST_GAP_OR(FROST_XCODE_TAIL_APPEND) FROST_NOINLINE FROST_COLD int frost_ovl_admit_tail(const unsigned *types,unsigned need)
 {
     unsigned i,ants=0;
     for(i=0;i<FROST_SLOTS;++i)ants=frost_ring_step(ants,types[i]);   /* 2026-12-20: and the tail delays' pairing */
@@ -89,6 +89,13 @@ __attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int fros
      * a ring part instead */
     return (need<=FROST_OVL_POOL && !frost_ring_layout_of(ants)) || frost_ovl_fits_split(types);
 }
+#ifdef FROST_GAP_CODE_ON
+/* frost_ovl_admit_tail runs from LARGE (FROST_GAP_OR). Its 372 bytes stay as flash padding less 8: the linker adds
+ * one veneer after it (frost_slots_mode_fits to frost_load_mode_cost), so the dsp-data code and tables after the
+ * veneers keep their addresses (dsp-data placement is cache-sensitive). Never called. */
+__attribute__((section(".frost_xcode_tail.append"),used,noinline,naked)) void frost_admit_tail_flash_gap(void)
+{__asm__ volatile(".space 364");}
+#endif
 /* A single TREM or DIGI change can keep the other block entries when their
  * modules stay in place. The general mapper handles repacks and aliases. */
 FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD void frost_ovl_map_route_blocks(void)

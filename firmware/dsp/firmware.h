@@ -104,7 +104,7 @@ void frost_quick_clear_coefficients(float *out);
 /* Built-in cabinets are prepared in the pending snapshot, before the route
  * fade. They are never replaced by a second post-recall IR transaction. */
 #if defined(__arm__)
-__attribute__((section(".frost_quick_cold"),noinline))
+FROST_GAP_OR(__attribute__((section(".frost_quick_cold"),noinline)))
 #endif
 FROST_COLD int frost_quick_builtin(FrostPreset *p)
 {
@@ -404,7 +404,7 @@ FROST_LARGE_ONLY FROST_NOINLINE int frost_ovl_fits_cached(const unsigned *types)
     return frost_ovl_fits_split(types);
 #endif
 }
-FROST_COLD int frost_ovl_fits(const unsigned *types)
+FROST_GAP_OR() FROST_COLD int frost_ovl_fits(const unsigned *types)
 {
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     int (*fits)(const unsigned *);
@@ -1259,7 +1259,7 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 #if defined(__arm__) && defined(GP5_FIRMWARE)
 /* The target's memset writes one byte at a time. Clear aligned coefficient
  * banks in 32-byte groups during quick recall. */
-FROST_XCODE_AFTER_RODATA FROST_COLD FROST_NOINLINE void frost_quick_clear_coefficients(float *out)
+FROST_GAP_OR(FROST_XCODE_AFTER_RODATA) FROST_COLD FROST_NOINLINE void frost_quick_clear_coefficients(float *out)
 {
     _Static_assert(FROST_IR_MAX % 8u == 0u,"quick recall coefficient bank size");
     unsigned groups=FROST_IR_MAX/8u,zero=0;
@@ -1273,6 +1273,12 @@ FROST_XCODE_AFTER_RODATA FROST_COLD FROST_NOINLINE void frost_quick_clear_coeffi
                      "bne 1b"
                      : "+&r"(out),"+&r"(groups) : "r"(zero) : "s0","s1","s2","s3","cc","memory");
 }
+#ifdef FROST_GAP_CODE_ON
+/* frost_quick_clear_coefficients runs from LARGE (FROST_GAP_OR): its 34 bytes stay as flash padding, so
+ * frost_route_commit_step after it keeps its address. Never called. */
+__attribute__((section(".frost_xcode_after_rodata"),used,noinline,naked)) void frost_quick_clear_flash_gap(void)
+{__asm__ volatile(".space 34");}
+#endif
 #endif
 
 #ifdef FROST_OVERLAYS

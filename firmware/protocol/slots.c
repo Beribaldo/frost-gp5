@@ -33,7 +33,7 @@ FROST_XCODE unsigned frost_slots_mode_fits(const FrostChain *chain,unsigned slot
 #endif
 void frost_slots_init(FrostSlotProtocol *s)
 { s->revision=1;s->cached=0; }
-void frost_slots_legacy_changed(FrostSlotProtocol *s)
+FROST_GAP_OR() void frost_slots_legacy_changed(FrostSlotProtocol *s)
 { if(s->revision!=UINT32_MAX)++s->revision;s->cached=0; }
 FROST_COLD unsigned frost_slots_request_route(FrostSlotProtocol *s,FrostChain *chain,
     const unsigned *types,const unsigned *order,unsigned pre_count,uint32_t expected_revision)
@@ -59,7 +59,7 @@ FROST_COLD unsigned frost_slots_request_route(FrostSlotProtocol *s,FrostChain *c
 #endif
     frost_slots_legacy_changed(s);return FROST_SLOT_APPLIED;
 }
-FROST_COLD unsigned frost_slots_request_preset(FrostSlotProtocol *s,FrostChain *chain,const FrostPreset *preset,uint32_t expected_revision)
+FROST_GAP_OR() FROST_COLD unsigned frost_slots_request_preset(FrostSlotProtocol *s,FrostChain *chain,const FrostPreset *preset,uint32_t expected_revision)
 {
     if(frost_chain_transition(chain))return FROST_SLOT_BUSY;
     if(expected_revision!=s->revision)return FROST_SLOT_STALE_REVISION;
