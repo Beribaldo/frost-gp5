@@ -52,10 +52,10 @@ FROST_HOT FROST_LARGE_ONLY static float delay_sample(FrostEffectState *s,float x
 {return frost_delay_sample(s->delay,x,p);}
 #endif
 static void modulation_reset(FrostEffectState *s){frost_modulation_reset(s->modulation);}
-/* frost_chorus_block reads the FrostModulation pointer at the start of the state. */
-typedef char frost_chorus_block_state[offsetof(FrostEffectState,modulation)==0?1:-1];
+/* frost_chorus_block reads the FrostModulation pointer at the start of the state (FrostChorusState.ring). */
+typedef char frost_chorus_block_state[offsetof(FrostEffectState,modulation)==0 && offsetof(FrostEffectState,chorus.ring)==0?1:-1];
 FROST_HOT FROST_LARGE_ONLY static float chorus_sample(FrostEffectState *s,float x,const float *p)
-{return frost_chorus_sample(s->modulation,x,p);}
+{return frost_chorus_slot_sample(s,x,p);}
 FROST_HOT FROST_LARGE_ONLY static float flanger_sample(FrostEffectState *s,float x,const float *p)
 {return frost_flanger_sample(s->modulation,x,p);}
 static void reverb_reset(FrostEffectState *s){frost_active_reverb_reset(s->reverb);}
@@ -633,6 +633,15 @@ FROST_XCODE float frost_x_harmny_sample(FrostEffectState *s,float x,const float 
 #else
 FROST_XCODE float frost_x_harmny_sample(FrostEffectState *s,float x,const float *p){return frost_harmny_sample(&s->harmny,x,p);}
 #endif
+/* effects/basseq: its own overlay module, the same wrapper pattern; no workspace. */
+FROST_XCODE void frost_x_basseq_reset(FrostEffectState *s);
+FROST_XCODE void frost_x_basseq_reset(FrostEffectState *s){frost_basseq_reset(&s->basseq);}
+FROST_XCODE float frost_x_basseq_sample(FrostEffectState *s,float x,const float *p);
+#ifdef FROST_OVERLAYS
+FROST_XCODE float frost_x_basseq_sample(FrostEffectState *s,float x,const float *p){return frost_ovl_call(&s->basseq,x,p,FROST_BASSEQ);}
+#else
+FROST_XCODE float frost_x_basseq_sample(FrostEffectState *s,float x,const float *p){return frost_basseq_sample(&s->basseq,x,p);}
+#endif
 /* effects/lofi: its own overlay module, the same wrapper pattern; the ring is the delay workspace. */
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s);
 FROST_XCODE void frost_x_lofi_reset(FrostEffectState *s){frost_lofi_reset(&s->lofi);}
@@ -682,6 +691,7 @@ FROST_XCODE float frost_x_clipper_sample(FrostEffectState *s,float x,const float
  * history to reset (a route commit may come before the output stage has collected the block). */
 /* 2026-12-20: the ring owner beside a tail delay, set by frost_ring_bind (engine/chain.h); zero: none. */
 const unsigned *frost_ring_owner FROST_RAM_TAIL_APPEND;
+int16_t *frost_duckverb_rev;   /* 2026-12-20 (option 2): effects/duckverb/duckverb.h */
 float frost_line_tap[FROST_SIDE_BLOCK] FROST_RAM_TAIL_APPEND;
 unsigned frost_line_used FROST_RAM_TAIL_APPEND;
 const float *frost_chain_dry FROST_RAM_TAIL_APPEND;
@@ -810,7 +820,7 @@ static const FrostParameter frost_params_eq[] FROST_XRODATA={FROST_EQ_PARAMETERS
 static const FrostParameter frost_params_ir[] FROST_XRODATA={FROST_IR_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
 static const FrostParameter frost_params_overdrive[] FROST_XRODATA={FROST_OVERDRIVE_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
 static const FrostParameter frost_params_delay[] FROST_XRODATA={FROST_DELAY_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
-static const FrostParameter frost_params_chorus[] FROST_XRODATA={FROST_CHORUS_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
+static const FrostParameter frost_params_chorus[] FROST_XRODATA={FROST_PARAM_CHORUS_RATE(FROST_PARAMETER_DSP_NAMED),FROST_PARAM_MOD_DEPTH(FROST_PARAMETER_DSP_NAMED),FROST_PARAM_CHORUS_MIX(FROST_PARAMETER_DSP_NAMED),FROST_PARAM_CHORUS_INSTR(FROST_PARAMETER_DSP_NAMED_STEPPED)};
 static const FrostParameter frost_params_flanger[] FROST_XRODATA={FROST_FLANGER_PARAMETERS(FROST_PARAMETER_DSP_NAMED)};
 static const FrostParameter frost_params_reverb[] FROST_XRODATA={FROST_PARAM_REVERB_DECAY(FROST_PARAMETER_DSP_NAMED),FROST_PARAM_REVERB_DAMP(FROST_PARAMETER_DSP_NAMED),FROST_PARAM_REVERB_MIX(FROST_PARAMETER_DSP_NAMED),FROST_PARAM_REVERB_QUALITY(FROST_PARAMETER_DSP_NAMED_STEPPED)};
 #define FROST_LIB_PARAMS(id,short_name,title,LIST,category) static const FrostParameter frost_params_##id[] FROST_XRODATA={LIST(FROST_LIB_DSP_NAMED)};
@@ -942,6 +952,7 @@ const FrostEffect frost_effects[FROST_EFFECTS] = {
     FROST_LIB_ENTRY(FROST_GRAIN,"GRAIN",0,FROST_LIB_GRAIN,0,frost_x_grain,sizeof(FrostGrain),sizeof(FrostDelay)),
     FROST_LIB_ENTRY(FROST_PAD,"PAD",0,FROST_LIB_PAD,0,frost_x_pad,sizeof(FrostPad),sizeof(FrostDelay)),
     FROST_LIB_ENTRY(FROST_HARMNY,"HARMNY",0,FROST_LIB_HARMNY,0,frost_x_harmny,sizeof(FrostHarmny),sizeof(FrostModulation)),
+    FROST_LIB_ENTRY(FROST_BASSEQ,"BASSEQ",0,FROST_LIB_BASSEQ,0,frost_x_basseq,sizeof(FrostBassEq),0),
 };
 #undef FROST_EFFECT_ENTRY
 FROST_CTL_RAM const FrostEffect *frost_effect_find(unsigned type)

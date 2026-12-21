@@ -127,12 +127,28 @@ The chain strip shows the pedal's blocks (nine; six with older firmware) in inpu
 to select it; the inspector below shows its controls. Left/right keyboard
 arrows also move the selection between blocks.
 
+Over USB, the **IN** and **OUT** meters beside the **Signal chain** title show
+the guitar's level at the GP-5 input and the level at its outputs (after VOL),
+as peaks in dB below full scale. A thin tick holds the loudest peak for a
+moment. The bar turns amber within 6 dB of full scale and red at full scale,
+where the output clips. The meters read the pedal's own measurements a few
+times a second and pause while a transfer runs. Firmware without them shows
+**n/a**.
+
 In the default Frost skin the chain is free: it shows only the loaded effects,
 closed up in signal order, followed by one **Add effect** card while a block is
 still free. An empty block passes the sound through, so where the pedal keeps
 it changes nothing. The **Effects** list on the right of the chain and panel
 (below the chain in narrower windows) shows every effect by family, with a
 search box, family filters and a **used / total blocks** counter.
+
+A **SPLIT**, **RAINSEL** or **LINESEL** changes where the sound goes, so the
+board draws its routes under the blocks. With a SPLIT, the blocks before it
+are tagged **A**, the blocks after it **B**, and the RAINSEL that joins them
+**A+B**; one rail shows path B leaving the input with the clean guitar, the
+other path A going round path B to the join (or to the output). A RAINSEL on
+its own gets a **DRY** rail from the input, and a LINESEL an **OUT** rail
+straight to the output.
 
 - **Insert anywhere:** drag an effect from the list into the chain. A glowing
   line shows where it goes: before the first block, between any two blocks or
@@ -200,6 +216,12 @@ When it refuses an effect because the chain would overload the audio processor,
 the page shows the same **DSP LIMIT** popup as the pedal's screen (or **CHAIN
 TOO BIG** when the effects do not fit its effect memory). Remove an effect or
 choose a lighter one. The popup explains why the selected effect cannot be added.
+When another block already holds the delay memory the effect needs, the pedal shows
+**MEMORY IN USE**; the effect list marks such an effect "Shares with" and names the
+same block the pedal names. DIGI, TAPE, BBD and PING can share the delay memory with
+one reverb that leaves room for them (see the User Guide). Beside it their TIME knob
+keeps its value, but past the room the page shows the longest time with MAX, as the
+pedal's screen does (for example "165 ms MAX"); hover it to see why.
 Nine blocks do not guarantee that every heavy chain fits the DSP budget.
 See the [Effects list](Effects%20list.md) for every effect and its controls,
 and the [User Guide](User%20Guide.md) for pedal-side position changes.

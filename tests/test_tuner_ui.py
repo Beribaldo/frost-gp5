@@ -75,7 +75,7 @@ class TunerUiTests(unittest.TestCase):
         c.ge_foot_hold();self.assertEqual(c.ge_view(),TUNER);self.assertEqual(c.ge_current_preset(),cur)   # hold: no preset change
         c.ge_foot();self.assertEqual(c.ge_view(),PHOME)
     def test_hold_back_loads_previous_preset_on_chain_and_preset_card(self):
-        """DISPLAY -> HOLD = BACK with LIST = PRESETS: a hold loads the previous stored preset instead of opening
+        """FOOTSWITCH -> HOLD = BACK with LIST = PRESETS: a hold loads the previous stored preset instead of opening
         the tuner, on the chain and on the preset card; the view stays and the selected block is not switched."""
         c=self.lib
         for i in (1,3):self.assertEqual(c.ge_flash_save(i),1);self.settle()

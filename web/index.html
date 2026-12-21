@@ -10,16 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1.18.18">
-<link rel="stylesheet" href="rig.css?v=1.18.18">
-<link rel="stylesheet" href="color-shell.css?v=1.18.18">
-<link rel="stylesheet" href="color-kit.css?v=1.18.18">
-<link rel="stylesheet" href="color.css?v=1.18.18">
-<link rel="stylesheet" href="color-ui.css?v=1.18.18">
-<link rel="stylesheet" href="color-dark.css?v=1.18.18">
-<link rel="stylesheet" href="color-poster.css?v=1.18.18">
-<link rel="stylesheet" href="studio.css?v=1.18.18">
-<link rel="stylesheet" href="usage.css?v=1.18.18">
+<link rel="stylesheet" href="style.css?v=1.18.19">
+<link rel="stylesheet" href="rig.css?v=1.18.19">
+<link rel="stylesheet" href="color-shell.css?v=1.18.19">
+<link rel="stylesheet" href="color-kit.css?v=1.18.19">
+<link rel="stylesheet" href="color.css?v=1.18.19">
+<link rel="stylesheet" href="color-ui.css?v=1.18.19">
+<link rel="stylesheet" href="color-dark.css?v=1.18.19">
+<link rel="stylesheet" href="color-poster.css?v=1.18.19">
+<link rel="stylesheet" href="studio.css?v=1.18.19">
+<link rel="stylesheet" href="usage.css?v=1.18.19">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -122,7 +122,7 @@
 
       <div id="live-panel" class="rig" hidden>
         <div class="rigstage">
-          <div class="rigbar"><strong class="boardtitle">Signal chain</strong><span class="boardhint">Drag effects from the Effects list into the chain. Drag blocks to reorder. Click a block to edit.</span><span class="micro" id="live-state">Select a block to edit it.</span>
+          <div class="rigbar"><strong class="boardtitle">Signal chain</strong><div class="levels" id="levels" role="group" aria-label="Input and output levels" hidden></div><span class="boardhint">Drag effects from the Effects list into the chain. Drag blocks to reorder. Click a block to edit.</span><span class="micro" id="live-state">Select a block to edit it.</span>
             <div class="edittools" id="edit-tools" role="group" aria-label="Edit tools">
               <button id="undo-edit" class="btn small ghost iconbtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><span class="glyph">↶</span><svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h8a5 5 0 010 10H8"/></svg></button>
               <button id="redo-edit" class="btn small ghost iconbtn" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><span class="glyph">↷</span><svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H9a5 5 0 000 10h3"/></svg></button>
@@ -425,6 +425,6 @@
   <div class="limithint">REMOVE AN EFFECT</div>
   <button class="btn small ghost" id="limit-close" type="button">OK</button>
 </div>
-<script type="module" src="app.js?v=1.18.18"></script>
+<script type="module" src="app.js?v=1.18.19"></script>
 </body>
 </html>

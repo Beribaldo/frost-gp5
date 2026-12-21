@@ -1,37 +1,38 @@
 // Frost web: connection, navigation, live editor, AMP models, cabinets, presets, firmware.
 // Device protocols live in pedal.js / store.js / live.js / firmware.js; this file is the page glue.
-import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.18';
-import { BlePedal } from './ble.js?v=1.18.18';
-import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.18';
-import { convertIr, readWav, irWav } from './ir.js?v=1.18.18';
-import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.18';
-import { chainColor } from './color.js?v=1.18.18';
-import { niceName, gearKind } from './gear.js?v=1.18.18';
-import { initFirmware, isBusy } from './firmware.js?v=1.18.18';
-import { SetlistView } from './setlist_view.js?v=1.18.18';
-import { SetlistStore } from './setlist.js?v=1.18.18';
-import { simulatedPedal } from './sim.js?v=1.18.18';
-import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.18';
-import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.18';
-import { storedValuesToHuman } from './stored_units.js?v=1.18.18';
-import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.18';
-import { startI18n, keepName, translate } from './i18n.js?v=1.18.18';
-import { startSkins } from './skin.js?v=1.18.18';
-import { startPoster } from './poster.js?v=1.18.18';
-import { ControllerView } from './controller_view.js?v=1.18.18';
-import { LooperView } from './looper_view.js?v=1.18.18';
-import { TunerPedal } from './tuner_view.js?v=1.18.18';
-import { MetronomeView } from './metronome_view.js?v=1.18.18';
-import { UsageView } from './usage_view.js?v=1.18.18';
-import { afterConnect as reportUsage } from './telemetry.js?v=1.18.18';
-import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.18';
-import { detectFrost } from './onboarding.js?v=1.18.18';
-import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.18';
-import { openBugReport } from './bug_report.js?v=1.18.18';
-import { openInputPanel } from './input_panel.js?v=1.18.18';
-import { firmwareVersion } from './telemetry.js?v=1.18.18';
+import { MidiPedal, PedalFiles, checkRecord, recordLabel, crc32 } from './pedal.js?v=1.18.19';
+import { BlePedal } from './ble.js?v=1.18.19';
+import { Store, PRESETS, parsePresetFile, recordCrc, assetName } from './store.js?v=1.18.19';
+import { convertIr, readWav, irWav } from './ir.js?v=1.18.19';
+import { LiveView, loadCatalog, formatValue } from './live.js?v=1.18.19';
+import { chainColor } from './color.js?v=1.18.19';
+import { niceName, gearKind } from './gear.js?v=1.18.19';
+import { initFirmware, isBusy } from './firmware.js?v=1.18.19';
+import { SetlistView } from './setlist_view.js?v=1.18.19';
+import { SetlistStore } from './setlist.js?v=1.18.19';
+import { simulatedPedal } from './sim.js?v=1.18.19';
+import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.18.19';
+import { isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.18.19';
+import { storedValuesToHuman } from './stored_units.js?v=1.18.19';
+import { libraryRoute, fileKind, matchingSlots, useLibraryFile, suggestedSlot } from './model_library.js?v=1.18.19';
+import { startI18n, keepName, translate } from './i18n.js?v=1.18.19';
+import { startSkins } from './skin.js?v=1.18.19';
+import { startPoster } from './poster.js?v=1.18.19';
+import { ControllerView } from './controller_view.js?v=1.18.19';
+import { LooperView } from './looper_view.js?v=1.18.19';
+import { TunerPedal } from './tuner_view.js?v=1.18.19';
+import { MetronomeView } from './metronome_view.js?v=1.18.19';
+import { UsageView } from './usage_view.js?v=1.18.19';
+import { LevelMeters } from './level_meter.js?v=1.18.19';
+import { afterConnect as reportUsage } from './telemetry.js?v=1.18.19';
+import { tempo, attachPedalTapSender } from './tempo.js?v=1.18.19';
+import { detectFrost } from './onboarding.js?v=1.18.19';
+import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.18.19';
+import { openBugReport } from './bug_report.js?v=1.18.19';
+import { openInputPanel } from './input_panel.js?v=1.18.19';
+import { firmwareVersion } from './telemetry.js?v=1.18.19';
 
-export const VERSION = '1.18.18';
+export const VERSION = '1.18.19';
 const $ = id => document.getElementById(id);
 const pad2 = i => String(i).padStart(2, '0');
 const state = {
@@ -214,6 +215,8 @@ function setLivePanel() {
   $('live-empty').hidden = on; $('live-panel').hidden = !on;
   renderDirty();
 }
+// Input and output level meters on the board's title line (level_meter.js): USB only, while nothing else is running.
+const meters = new LevelMeters($('levels'));
 const setlists = new SetlistView($('setlist-editor'), {
   confirm: (title, text, ok, opts) => ask(title, text, ok, opts), exclusive, error: message => notice(message), saved: () => toast('Songs and setlist saved. On the pedal: GLOBAL SETTINGS → DISPLAY → LIST → SETLIST, then turn PARA back from block 1.', 'ok'),
   removed: () => toast('Setlist removed from the pedal.', 'ok'),
@@ -229,7 +232,7 @@ const looper = new LooperView($('looper'), {
   feet: () => controller?.feet() || null,
 });
 const metronome = new MetronomeView($('metronome'), { toast: (text, kind) => toast(text, kind) });
-import('./di_player.js?v=1.18.18').then(m => m.mountDiPlayer($('di-player'), { toast: (text, kind) => toast(text, kind) })).catch(() => { $('di-player').hidden = true; });
+import('./di_player.js?v=1.18.19').then(m => m.mountDiPlayer($('di-player'), { toast: (text, kind) => toast(text, kind) })).catch(() => { $('di-player').hidden = true; });
 // The one global tempo, tapped to the pedal when the "Send to pedal" option is on: on the pedal's own
 // already-open MIDI output (the same one the editor and controller use, never a second connection), and
 // only while a real pedal is connected -- in the demo (or with nothing connected) getOutput() is null and
@@ -243,7 +246,7 @@ controller = new ControllerView($('controller'), {
   gp5Out: () => state.mode === 'frost' ? state.pedal?.out : null,
   toast: (text, kind) => toast(text, kind),
   ask: (title, text, ok) => ask(title, text, ok),
-  // The GP-5 footswitch light, as GLOBAL SETTINGS -> DISPLAY stores it (bytes 24/25 of glb-0: choice + 1, 0 = default).
+  // The GP-5 footswitch light, as GLOBAL SETTINGS -> FOOTSWITCH stores it (bytes 24/25 of glb-0: choice + 1, 0 = default).
   ledColours: async () => {
     if (state.mode !== 'frost' || !state.store) return null;
     let group = null;
@@ -296,6 +299,7 @@ async function connect(link) {
     showStatus(); toast('Connected to the GP-5.', 'ok');
     if (state.store) await state.store.migrate();
     if (!(await live.attach(p => pedal.ask(p)))) notice('This Frost version has no live editing yet (needs 31y18 or later). Install the latest Frost from the Firmware page.');
+    else if (!ble) meters.start(p => pedal.ask(p), () => state.pedal === pedal && !state.op && !isBusy() && !live.paused && !state.reconnecting && document.visibilityState === 'visible');
     setLivePanel();
     await refreshAll();
   } catch (e) {
@@ -303,7 +307,7 @@ async function connect(link) {
   } finally { if (state.mode === 'connecting') state.mode = 'off'; showStatus(); updateButtons(); }
 }
 function disconnect() {
-  live.detach(); if (state.pedal) state.pedal.close();
+  meters.stop(); live.detach(); if (state.pedal) state.pedal.close();
   for (const kind of ['amps', 'cabs']) {
     delete importTargets[kind]; delete uploadedTargets[kind]; $(libraryPrefix(kind) + '-result').hidden = true;
   }
@@ -338,7 +342,7 @@ $('demo').onclick = () => demo();
 async function exclusive(what, fn, refresh = refreshAll) {
   if (state.op || isBusy()) { toast('Another operation is running. Wait until it finishes.', 'bad'); return false; }
   state.op = what; const settling = live.pause(true); showStatus(); updateButtons();
-  await Promise.resolve(settling).catch(() => {});
+  await Promise.all([Promise.resolve(settling).catch(() => {}), meters.settle()]);
   try { await fn(); return true; }
   catch (e) { notice(`${what} failed: ${e.message || e}`); toast(`${what} failed.`, 'bad'); return false; }
   finally { state.op = null; live.pause(false); showStatus(); if (state.store) await refresh(); updateButtons(); }
@@ -605,7 +609,7 @@ $('amp-name').oninput = () => { $('amp-name').value = $('amp-name').value.replac
  *  { record, quality }; state.stopConversion() rejects it with an error marked cancelled. */
 function convertNam(nam, name, { progress = () => {}, info = () => {} } = {}) {
   const workers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
-  const w = new Worker(new URL('./convert_worker.js?v=1.18.18', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./convert_worker.js?v=1.18.19', import.meta.url), { type: 'module' });
   const t = state.train, trainAudio = t ? { x: Float32Array.from(t.x), rate: t.rate } : null;
   const cabIr = state.bakeCab ? Float32Array.from(state.bakeCab.h) : null;
   return new Promise((resolve, reject) => {
@@ -924,7 +928,7 @@ function processCab() {
 async function cabLevel(cab) {
   const out = $('cab-level'); out.hidden = true;
   if (!$('cab-autolevel').checked || !cab) return;
-  const { irLoudness, suggestVol } = await import('./level_match.js?v=1.18.18');
+  const { irLoudness, suggestVol } = await import('./level_match.js?v=1.18.19');
   if (state.cab !== cab) return;
   const s = suggestVol(irLoudness(cab.h)), db = `${s.offsetDb >= 0 ? '+' : ''}${s.offsetDb.toFixed(1)}`;
   out.textContent = s.clamped ? `Auto-level: this cabinet plays ${db} dB from the common level, more than the CAB block VOL can make up. Set VOL to ${s.vol} to come closest.`
@@ -955,7 +959,7 @@ $('cab-write').onclick = async () => {
 // then handed to the cabinet import above as a 32-bit float WAV, so it is converted and written like any other file.
 const blendIr = { a: null, b: null };
 let blendTimer = 0, blendName = '';
-const blendModule = () => import('./ir_blend.js?v=1.18.18');
+const blendModule = () => import('./ir_blend.js?v=1.18.19');
 const blendNum = (id, lo, hi) => { const v = Number($(id).value); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 0; };
 function blendOptions() {
   return { mix: blendNum('blend-mix', 0, 100), invertB: $('blend-invert').checked, delayMs: blendNum('blend-delay', -20, 20),
@@ -1002,7 +1006,7 @@ $('blend-align').onclick = async () => {
 // Pick a capture or an IR on tone3000.com and load it here (web/tone3000.js). Without a registered TONE3000 app the
 // button opens tone3000.com in a new tab: download the file there and drop it on this page.
 async function tone3000Pick(kind) {
-  const T = await import('./tone3000.js?v=1.18.18'), note = $(`${libraryPrefix(kind)}-tone3000-note`);
+  const T = await import('./tone3000.js?v=1.18.19'), note = $(`${libraryPrefix(kind)}-tone3000-note`);
   if (!T.CLIENT_ID) {
     window.open(T.SITE, '_blank', 'noopener');
     note.textContent = kind === 'cabs' ? 'TONE3000 opened in a new tab. Download an IR (.wav) there, then drop it here.'
@@ -1046,7 +1050,7 @@ const leveledRecords = new WeakMap();
 async function outRecord(r) {
   if (!$('amp-autolevel').checked) return r;
   if (!leveledRecords.has(r)) {
-    const { levelMatchFcm } = await import('./level_match.js?v=1.18.18');
+    const { levelMatchFcm } = await import('./level_match.js?v=1.18.19');
     try { leveledRecords.set(r, levelMatchFcm(r)); } catch { leveledRecords.set(r, { record: r, applied: false }); }
   }
   return leveledRecords.get(r).record;

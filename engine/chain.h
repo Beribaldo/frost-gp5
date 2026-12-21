@@ -50,26 +50,36 @@ typedef struct {
 /* 2026-12-20: tail delays (engine/metadata.h frost_ring_tail_ok, effects/delay/delay.h). After every route or preset
  * commit: with two delay-class blocks on the ring, the tail delay loses its ring pointer (its resident reset then
  * leaves the owner's header alone) and frost_ring_owner points at the owner; alone again, a delay gets
- * the ring back. A block that changes role starts empty (its reset). Admission has already checked the pair. Called
- * from frost_ovl_plan_load (release, dsp-data flash) or the route commit (other builds). */
-static inline __attribute__((always_inline)) void frost_ring_bind_tails(FrostChain *s,unsigned tail_slots)
+ * the ring back. Option 2: a DUCKVERB that frost_ring_duck_moves takes off the ring loses its ring pointer and plays
+ * from the reverb workspace (frost_duckverb_rev); the first DUCKVERB moves. A block that changes role starts empty
+ * (its reset). Admission has already checked the chain. Called from frost_ovl_plan_load (release, dsp-data flash) or
+ * the route commit (other builds). bind_slots: the slots whose type is a tail delay (frost_ring_tail_ok) or DUCKVERB,
+ * the only blocks whose ring this changes; the release planner collects them in its ANT DELAY scan. */
+/* DUCKVERB's 4,096 int16 words fit the reverb workspace's samples (int16 on the pedal, float on the host), its first
+ * member, so they are aligned and never reach the reverb's positions. */
+typedef char FrostDuckverbFitsReverb[(sizeof(((FrostReverbWorkspace *)0)->samples)>=2u*FROST_DUCKVERB_WORDS && __builtin_offsetof(FrostReverbWorkspace,samples)==0u)?1:-1];
+static inline __attribute__((always_inline)) unsigned frost_ring_bind_slot(unsigned type)
+{return frost_ring_tail_ok(type) || type==FROST_DUCKVERB;}
+static inline __attribute__((always_inline)) void frost_ring_bind_tails(FrostChain *s,unsigned bind_slots)
 {
-    unsigned i,owner=FROST_SLOTS,tail=FROST_SLOTS,delays=0;const unsigned *was=frost_ring_owner;
-    /* With neither a tail nor a previous owner, there is nothing to bind.
+    unsigned i,owner=FROST_SLOTS,tail=FROST_SLOTS,duck=FROST_SLOTS,delays=0,st=0;const unsigned *was=frost_ring_owner;
+    /* Without such a block, no previous owner and no moved DUCKVERB, there is nothing to bind.
      * A previous owner still needs its role reset if it lost its tail. */
-    if(!tail_slots && !was)return;
-    if(tail_slots)for(i=0;i<FROST_SLOTS;++i){
-        if(!frost_type_is_delay(s->slots[i].type))continue;
-        ++delays;
-        if((tail_slots&(1u<<i)) && tail==FROST_SLOTS)tail=i;
-        else owner=i;
+    if(!bind_slots && !was && !frost_duckverb_rev)return;
+    if(bind_slots){
+        for(i=0;i<FROST_SLOTS;++i)st=frost_ring_step(st,s->slots[i].type);
+        if(frost_ring_duck_moves(st))for(i=0;i<FROST_SLOTS;++i)if(s->slots[i].type==FROST_DUCKVERB){duck=i;break;}
+        for(i=0;i<FROST_SLOTS;++i){unsigned t=s->slots[i].type;
+            if(!frost_type_is_delay(t) || i==duck)continue;++delays;
+            if(frost_ring_tail_ok(t) && tail==FROST_SLOTS)tail=i;else owner=i;}
     }
     if(delays!=2u || owner==FROST_SLOTS || tail==FROST_SLOTS)tail=FROST_SLOTS;
     frost_ring_owner=0;
-    for(i=0;tail_slots;++i,tail_slots>>=1){
+    frost_duckverb_rev=duck<FROST_SLOTS && s->reverb_workspace?(int16_t *)(void *)s->reverb_workspace:0;
+    for(i=0;bind_slots;++i,bind_slots>>=1){
         FrostInstance *x=&s->slots[i];FrostDelay **ring=(FrostDelay **)(void *)&x->state;const FrostEffect *d;
-        if(!(tail_slots&1u) || !(d=frost_effect_find(x->type)))continue;
-        if(i==tail){if(*ring){*ring=0;d->reset(&x->state);}}
+        if(!(bind_slots&1u) || !(d=frost_effect_find(x->type)))continue;
+        if(i==tail || i==duck){if(*ring){*ring=0;d->reset(&x->state);}}
         else if(!*ring && s->delay_workspace){*ring=s->delay_workspace;d->reset(&x->state);}
     }
     if(tail<FROST_SLOTS)frost_ring_owner=&s->slots[owner].type;
@@ -83,7 +93,7 @@ static inline __attribute__((always_inline)) void frost_ring_bind(FrostChain *s)
 {
     unsigned i,tail_slots=0;
     for(i=0;i<FROST_SLOTS;++i)
-        if(frost_ring_tail_ok(s->slots[i].type))tail_slots|=1u<<i;
+        if(frost_ring_bind_slot(s->slots[i].type))tail_slots|=1u<<i;
     frost_ring_bind_tails(s,tail_slots);
 }
 /* Contains internal workspace pointers: never memcpy/move an initialized

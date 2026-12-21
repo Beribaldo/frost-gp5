@@ -70,9 +70,9 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD static unsigned frost_ovl_split(const
 /* Called from assembly (frost_ovl_fits_cached), which counts on it using no float register. */
 __attribute__((used)) FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD int frost_ovl_fits_split(const unsigned *types)
 {
-    unsigned i,n=0,ring=frost_ovl_ring_pair(types);FrostOvlSet seen={{0}};uint16_t size[FROST_SLOTS];
+    unsigned i,n=0,ring=frost_ovl_ring_layout(types);FrostOvlSet seen={{0}};uint16_t size[FROST_SLOTS];
     for(i=0;i<FROST_SLOTS;++i){
-        unsigned t=types[i],m=t<FROST_EFFECTS?frost_ovl_module_of(t,ring):0u;   /* 2026-12-20: a tail delay's ring part */
+        unsigned t=types[i],m=t<FROST_EFFECTS?frost_ovl_module_of(t,ring):0u;   /* 2026-12-20: a ring part where the layout runs one */
         if(!m || FROST_OVL_HAS(seen,m-1u))continue;
         FROST_OVL_ADD(seen,m-1u);size[n++]=(uint16_t)frost_ovl_span(m-1u);
     }
@@ -85,15 +85,17 @@ __attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int fros
     unsigned i,ants=0;
     for(i=0;i<FROST_SLOTS;++i)ants=frost_ring_step(ants,types[i]);   /* 2026-12-20: and the tail delays' pairing */
     if(!frost_ring_admits(ants))return 0;
-    /* need counts each type's own module; a chain with a tail delay beside an owner loads its ring part instead */
-    return (need<=FROST_OVL_POOL && !frost_ovl_ring_pair(types)) || frost_ovl_fits_split(types);
+    /* need counts each type's own module; a chain with a tail delay beside an owner, or a DUCKVERB off the ring, loads
+     * a ring part instead */
+    return (need<=FROST_OVL_POOL && !frost_ring_layout_of(ants)) || frost_ovl_fits_split(types);
 }
 /* A single TREM or DIGI change can keep the other block entries when their
  * modules stay in place. The general mapper handles repacks and aliases. */
 FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD void frost_ovl_map_route_blocks(void)
 {
-    uint32_t mask=frost_ovl_plan_cache.block_map_mask;
-    if(mask){
+    unsigned bit=frost_ovl_plan_cache.block_map_bit;
+    if(bit){
+        uint32_t mask=UINT32_C(1)<<(bit-1u);
         unsigned i;
         uint32_t other=frost_ovl_plan_cache.copy_mask.w[0]&~mask;
         for(i=1;i<FROST_OVL_MASK_WORDS;++i)other|=frost_ovl_plan_cache.copy_mask.w[i];
@@ -121,14 +123,14 @@ FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD int frost_ovl_begin_plan(cons
         frost_ovl_plan_cache.loaded_inv_high[i-2u]=inv;
     }
     if(!changed && !other)return 0;
-    uint32_t bits=(uint32_t)changed;
+    uint32_t bits=(uint32_t)changed;unsigned index=0;
     if(!other && changed==(uint64_t)bits && bits && !(bits&(bits-1u))){
-        unsigned index=(unsigned)__builtin_ctz(bits)+1u;
+        index=(unsigned)__builtin_ctz(bits)+1u;
         if(index==frost_ovl_plan_cache.index[FROST_TR2])type=FROST_TR2;
         else if(index==frost_ovl_plan_cache.index[FROST_DD3])type=FROST_DD3;
     }
-    frost_ovl_plan_cache.block_map_type=type;
-    frost_ovl_plan_cache.block_map_mask=type!=FROST_EMPTY?bits:0u;
+    frost_ovl_plan_cache.block_map_type=(uint8_t)type;
+    frost_ovl_plan_cache.block_map_bit=type!=FROST_EMPTY?(uint8_t)index:0u;
     frost_ovl_loaded_inv=low;
     return 1;
 }
@@ -142,12 +144,12 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     for(i=0;i<FROST_SLOTS;++i){
         unsigned type=c->slots[i].type;
         if(type==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
-        if(frost_ring_tail_ok(type))tail_slots|=1u<<i;
+        if(frost_ring_bind_slot(type))tail_slots|=1u<<i;
     }
-    frost_ring_bind_tails((FrostChain *)chain,tail_slots);
+    frost_ring_bind_tails((FrostChain *)chain,tail_slots);   /* 2026-12-20: tail delays and a moved DUCKVERB (engine/chain.h) */
     for(i=0;i<FROST_SLOTS;++i){
         unsigned t=c->slots[i].type,index;
-        if(t<FROST_EFFECTS && (index=frost_ovl_module_of(t,frost_ring_owner!=0))!=0u)   /* bound beside an owner: its ring part */
+        if(t<FROST_EFFECTS && (index=frost_ovl_module_of(t,(frost_ring_owner!=0)|(frost_duckverb_rev!=0)<<1))!=0u)   /* as bound: ring parts */
             FROST_OVL_ADD(want,index-1u);
     }
     if(!frost_ovl_begin_plan(&want))return;
@@ -184,7 +186,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
             FROST_OVL_ADD(used,m);FROST_OVL_ADD(fresh,m);
         }
         if(full){   /* packed fallback: rewrites the pools */
-            frost_ovl_plan_cache.block_map_mask=0;
+            frost_ovl_plan_cache.block_map_bit=0;
             uint16_t size[FROST_SLOTS];unsigned n=0,second,next[2]={0u,FROST_OVL_POOL};
             FROST_OVL_EACH(m,want.w[w_])size[n++]=(uint16_t)frost_ovl_span(m);   /* at most one per slot */
             second=frost_ovl_split(size,n);

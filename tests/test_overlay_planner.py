@@ -229,6 +229,8 @@ class OverlayKeepTest(unittest.TestCase):
         ids = {n: i for i, n in enumerate(re.findall(r"FROST_([A-Z0-9_]+)", re.sub(r"/\*.*?\*/", "", meta[meta.index("enum { FROST_GAIN"):meta.index("FROST_EFFECTS")], flags=re.S)))}
         delay_kinds = {ids[n] for n in re.findall(r"FROST_(\w+)", re.search(r"case (FROST_DELAY:[^;]*)return FROST_WORKSPACE_DELAY;", meta).group(1))}
         tail_kinds = {ids[n] for n in re.findall(r"type==FROST_(\w+)", re.search(r"frost_ring_tail_ok\(unsigned type\)\s*\{([^}]*)\}", meta).group(1))}
+        reverb_kinds = {ids[n] for n in re.findall(r"FROST_(\w+)", re.search(r"case (FROST_REVERB:[^;]*)return FROST_WORKSPACE_REVERB;", meta).group(1))}
+        duckverb = ids["DUCKVERB"]
         src = (Path(__file__).resolve().parents[1] / "engine/metadata.h").read_text()
         body = re.sub(r"/\*.*?\*/", "", src[src.index("enum { FROST_GAIN"):src.index("FROST_EFFECTS")], flags=re.S)
         names = re.findall(r"FROST_([A-Z0-9_]+)", body)
@@ -252,9 +254,14 @@ class OverlayKeepTest(unittest.TestCase):
             kinds = {k if k in own else deluxe + 4 if deluxe + 4 in own and deluxe + 4 <= k <= last_amp else deluxe if deluxe <= k <= last_amp
                      else 66 if 85 <= k <= 87 else 89 if k == 90 else k
                      for k in route if k < effects}
-            delays = [k for k in route if k in delay_kinds]
-            pair = len(delays) == 2 and any(k in tail_kinds for k in delays)
-            return {ring_of[k] if pair and k in ring_of else module_of[k] for k in kinds if k in module_of}
+            # option 2 (2026-12-20): one DUCKVERB beside another delay-class block and no reverb plays from the reverb
+            # memory (its ring part) unless it is the owner beside one tail delay (engine/metadata.h frost_ring_duck_moves)
+            ducks = sum(k == duckverb for k in route)
+            delays = [k for k in route if k in delay_kinds and k != duckverb]
+            tail = any(k in tail_kinds for k in delays)
+            moved = bool(ducks) and not any(k in reverb_kinds for k in route) and len(delays) + ducks >= 2 and not (ducks == 1 and len(delays) == 1 and tail)
+            pair = len(delays) + ducks - moved == 2 and tail
+            return {ring_of[k] if (moved if k == duckverb else pair) and k in ring_of else module_of[k] for k in kinds if k in module_of}
 
         def state():
             return layout.mask(layout.placed), layout.mask(layout.copy_mask), struct.unpack("<%dH" % count, layout.mem(layout.at, 2 * count))

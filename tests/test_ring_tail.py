@@ -51,15 +51,16 @@ class RingTailTests(unittest.TestCase):
     def test_room_and_caps(self):
         c=self.c
         self.assertEqual([c.chain_tail_start(t,0.0) for t in (SHIMMER,FREEZE,REVERSE,PITCHDLY,LOFI,DUCKVERB,VERBITY2,CLEARCOAT)],
-                         [18432,17634,16384,16384,8192,4096,20520,9728])
-        self.assertEqual([c.chain_tail_start(t,1.0) for t in (VERBITY2,CLEARCOAT)],[8736,19424])   # VERBITY2 STD, CLEARCOAT HQ
+                         [15360,17634,8192,16384,8192,4096,20520,9728])   # SHIMMER STD in 15,360, REVERSE STD in 8,192 (2026-12-20, option 1)
+        self.assertEqual([c.chain_tail_start(t,1.0) for t in (VERBITY2,CLEARCOAT,REVERSE,SHIMMER)],[8736,19424,16384,18432])   # VERBITY2 STD, CLEARCOAT HQ, REVERSE HQ, SHIMMER HQ
         ms=lambda tail,start,rate=22.05:c.chain_tail_most(tail,start)/rate
         self.assertAlmostEqual(ms(DIGI,4096),800.0,places=0)      # DUCKVERB: the full 800 ms
-        self.assertAlmostEqual(ms(DIGI,18432),165.6,places=0)     # SHIMMER: ANT DELAY's room
+        self.assertAlmostEqual(ms(DIGI,18432),165.6,places=0)     # SHIMMER HQ: ANT DELAY's room
+        self.assertAlmostEqual(ms(DIGI,15360),305.0,places=0)     # SHIMMER STD
         self.assertGreater(ms(DIGI,8736),600.0)                   # VERBITY2 STD
         self.assertGreater(ms(DIGI,9728),550.0)                   # CLEARCOAT STD
         self.assertAlmostEqual(ms(BBD,8192),300.0,places=0)       # BBD's full 300 ms in its 8,192-word ring beside LOFI
-        self.assertLess(ms(BBD,16384),200.0)                      # a 4,096-word ring beside REVERSE
+        self.assertLess(ms(BBD,16384),200.0)                      # a 4,096-word ring beside REVERSE HQ
         self.assertAlmostEqual(ms(PING,4096),400.0,places=0)
 
     def test_binding_and_role_changes(self):
@@ -87,12 +88,54 @@ class RingTailTests(unittest.TestCase):
         self.play([0.0]*SR)            # glide settled, owner cleared
         y=self.play(x);return self.echo_at(y,2400)-2000
 
+    def layout(self,*types):
+        a=(ct.c_uint*len(types))(*types);return self.c.chain_ring_layout(a,len(types))
+    def test_duckverb_moves_to_the_reverb_memory(self):
+        """2026-12-20 (option 2): with no REVERB, SPACE or SPRING, one DUCKVERB beside another delay-memory block plays
+        from the reverb workspace, unless it is the owner beside one tail delay (that pair stays as before)."""
+        REVERB,SPACE,SPRING=8,19,20
+        for other in (DELAY,SHIMMER,FREEZE,LOFI,VERBITY2,CLEARCOAT,DUALECHO,PITCHDLY,DUCKVERB):
+            self.assertEqual(self.admits(DUCKVERB,other),1,other);self.assertEqual(self.layout(DUCKVERB,other),2,other)
+            self.assertEqual(self.admits(DUCKVERB,other,REVERB),0,other)   # a reverb keeps its memory
+        for tail in (DIGI,TAPE,BBD,PING):
+            self.assertEqual(self.layout(DUCKVERB,tail),1,tail)              # the old pair, unchanged
+            self.assertEqual(self.layout(DUCKVERB,tail,SPRING),1,tail)
+            self.assertEqual(self.admits(DUCKVERB,SHIMMER,tail),1,tail);self.assertEqual(self.layout(DUCKVERB,SHIMMER,tail),3,tail)
+            self.assertEqual(self.admits(DUCKVERB,DELAY,tail),0,tail)        # DELAY is no owner
+        self.assertEqual(self.admits(DUCKVERB,SHIMMER,ANTDLY),1);self.assertEqual(self.layout(DUCKVERB,SHIMMER,ANTDLY),2)
+        self.assertEqual(self.admits(DUCKVERB,DELAY,ANTDLY),0)                # DELAY fills ANT DELAY's tail
+        self.assertEqual(self.admits(DUCKVERB,ANTDLY),1);self.assertEqual(self.layout(DUCKVERB,ANTDLY),0)
+        self.assertEqual(self.admits(DUCKVERB,DUCKVERB,DUCKVERB),0)
+        self.assertEqual(self.admits(DUCKVERB,DELAY,SHIMMER),0)
+        for alone in ((DUCKVERB,),(DUCKVERB,SPACE),(DUCKVERB,FREEZE,SPACE)):
+            self.assertEqual(self.layout(*alone),0 if len(alone)<3 else 1,alone)
+
+    def test_duckverb_on_the_reverb_memory_plays_and_leaves_the_ring_alone(self):
+        c=self.c;x=[0.0]*SR;x[1000]=0.8
+        self.configure(DUCKVERB,GAIN);self.param(0,DUCKVERB,b'MIX',60);self.param(0,DUCKVERB,b'DUCK',0)
+        a=self.play([0.0]*4096)+self.play(x)
+        self.assertEqual(c.chain_duck_rev(),0);self.assertEqual(c.chain_slot_ring(0),1)
+        self.configure(DUCKVERB,FREEZE);self.param(0,DUCKVERB,b'MIX',60);self.param(0,DUCKVERB,b'DUCK',0);self.assertEqual(c.chain_enable(1,0),1)
+        self.assertEqual(c.chain_duck_rev(),1);self.assertEqual(c.chain_slot_ring(0),0);self.assertEqual(c.chain_slot_ring(1),1)
+        b=self.play([0.0]*4096)+self.play(x)
+        self.assertGreater(max(abs(v) for v in b[4096+1200:]),0.002)           # the hall rings
+        self.assertEqual(a,b)                                                  # the same hall as on the ring
+        # a route change: REVERB in place of FREEZE gives DUCKVERB the ring back (empty again)
+        types=(ct.c_uint*9)(DUCKVERB,8,*[EMPTY]*7);order=(ct.c_uint*9)(*range(9))
+        self.assertEqual(c.chain_route(types,order,9),1);self.play([0.0]*4096)
+        self.assertEqual(c.chain_duck_rev(),0);self.assertEqual(c.chain_slot_ring(0),1)
+        types[1]=FREEZE;self.assertEqual(c.chain_route(types,order,9),1);self.play([0.0]*4096)
+        self.assertEqual(c.chain_duck_rev(),1);self.assertEqual(c.chain_slot_ring(0),0)
+        self.assertEqual(c.chain_faults(),0)
+
     def test_digi_beside_duckverb_keeps_full_time(self):
         d=self.tail_echo(DUCKVERB,DIGI,700);self.assertAlmostEqual(d/SR*1000,700,delta=2)
-    def test_digi_beside_shimmer_is_capped(self):
-        d=self.tail_echo(SHIMMER,DIGI,600);self.assertAlmostEqual(d/SR*1000,165.6,delta=2)
-    def test_bbd_beside_reverse_is_capped(self):
-        d=self.tail_echo(REVERSE,BBD,300);self.assertAlmostEqual(d/SR*1000,185.4,delta=3)   # a 4,096-word ring
+    def test_digi_beside_shimmer_follows_its_quality(self):
+        d=self.tail_echo(SHIMMER,DIGI,600);self.assertAlmostEqual(d/SR*1000,305.0,delta=2)   # STD: 15,360 words
+        d=self.tail_echo(SHIMMER,DIGI,600,lambda:self.param(0,SHIMMER,b'QUALITY',1));self.assertAlmostEqual(d/SR*1000,165.6,delta=2)   # HQ
+    def test_bbd_beside_reverse_follows_its_quality(self):
+        d=self.tail_echo(REVERSE,BBD,300);self.assertAlmostEqual(d/SR*1000,300,delta=3)     # STD: BBD's whole 8,192-word ring
+        d=self.tail_echo(REVERSE,BBD,300,lambda:self.param(0,REVERSE,b'QUALITY',1));self.assertAlmostEqual(d/SR*1000,185.4,delta=3)   # HQ: 4,096
     def test_ping_beside_lofi_keeps_its_time(self):
         d=self.tail_echo(LOFI,PING,300);self.assertAlmostEqual(d/SR*1000,300,delta=2)
     def test_tape_follows_verbity2_quality(self):
@@ -139,4 +182,4 @@ class RingTailTests(unittest.TestCase):
         meta=(ROOT/'engine/metadata.h').read_text(encoding='utf-8');fw=(ROOT/'firmware/dsp/firmware.h').read_text(encoding='utf-8')
         owners=set(re.findall(r'type==FROST_(\w+)',re.search(r'frost_ring_owner_parts\(unsigned type\)\{return ([^;]*);',meta).group(1)))
         parts=set(re.findall(r'M\(\w+_ring,FROST_(\w+),',re.search(r'#define FROST_OVL_RING_MODULES\(M\)[^\n]*',fw).group(0)))
-        self.assertEqual(owners,parts-{'DD3','DM2','TAPE','PINGPONG'})   # ring parts beyond the tail delays reset when they switch
+        self.assertEqual(owners,parts-{'DD3','DM2','TAPE','PINGPONG','DUCKVERB'})   # ring parts beyond the tail delays (and DUCKVERB's, which moves) reset when they switch

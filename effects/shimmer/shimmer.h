@@ -59,4 +59,6 @@ typedef struct { FrostDelay *ring; float lp[18],lfo,dir,lfo2,dir2,uh,ol,pl,os,sl
 void frost_shimmer_reset(FrostShimmer *s);
 float frost_shimmer_sample(FrostShimmer *s,float x,const float *p);
 void frost_shimmer_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);   /* settled block entry */
+float frost_shimmer_ring_sample(FrostShimmer *s,float x,const float *p);   /* the pedal's kernel beside a tail delay (delay.h FROST_RING_PARTS) */
+void frost_shimmer_ring_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
 #endif

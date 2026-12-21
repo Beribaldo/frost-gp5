@@ -22,11 +22,12 @@ async function attempt(identity, error = null) {
     } },
     PedalFiles: class { async who() { return identity; } },
     live: { attach: async () => { attached = true; return true; } },
+    meters: { start: () => { context.metersStarted = true; } },   // the level meters (level_meter.js): USB only
     lost() {}, setLivePanel() {}, refreshAll: async () => {},
   };
   vm.runInNewContext(notice + connect + '\nthis.run = connect; this.clear = () => notice(\'\');', context);
   await context.run();
-  return { $, state, closed, route, attached, clear: context.clear };
+  return { $, state, closed, route, attached, clear: context.clear, metersStarted: !!context.metersStarted };
 }
 
 // Stock firmware can ignore the Frost identity request. Offer the installer
@@ -53,6 +54,8 @@ const frost = await attempt({ firmware: 'frost', storage: 1 });
 assert.equal(frost.state.mode, 'frost');
 assert.equal(frost.attached, true);
 assert.equal(frost.closed, false);
+assert.equal(frost.metersStarted, true);
+assert.equal(silent.metersStarted, false);
 assert.equal(frost.route, null);
 assert.equal(frost.$('notice-firmware').hidden, true);
 
