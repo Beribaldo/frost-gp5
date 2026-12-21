@@ -60,10 +60,10 @@ static inline __attribute__((always_inline)) void frost_dr_reset(FrostDelayRate 
 /* The tail delay's words and length for this block: refreshes the view when the owner's room moved or after a reset. */
 static inline __attribute__((always_inline)) int16_t *frost_ring_view(FrostRingView *v,unsigned tail,unsigned fresh,unsigned *len)
 {
-    const unsigned *o=frost_ring_owner;const unsigned type=o[0],k=frost_ring_owner_q(type);
-    const float q=k<FROST_PARAMETERS?((const float *)(const void *)(o+FROST_RING_OWNER_TARGET))[k]:0.0f;
+    const unsigned *o=frost_ring_owner;const unsigned room=frost_ring_room(o[0]),k=room>>28;
+    const float q=k<7u?((const float *)(const void *)(o+FROST_RING_OWNER_TARGET))[k]:0.0f;
     FrostDelay *ring=*(FrostDelay *const *)(const void *)(o+FROST_RING_OWNER_STATE);
-    const unsigned start=frost_ring_tail_start(type,q);
+    const unsigned start=frost_ring_room_start(room,q);
     if((fresh && v->valid) || v->start!=start){v->start=start;v->pos=v->valid=0;frost_dr_reset(&v->rate);}   /* fresh: a reset (distance 0) since the last echo was recorded */
     *len=frost_ring_tail_len(tail,start);
     return ring->line.pcm+start;
@@ -78,7 +78,7 @@ static inline __attribute__((always_inline)) int16_t *frost_ring_view(FrostRingV
 #define FROST_RING_VIEW_FN(mod,tail) \
     FROST_HOT FROST_NOINLINE FROST_RING_COLD FROST_OVL(mod) static int16_t *frost_ring_view_##mod(FrostRingView *v,unsigned fresh,unsigned *len) \
     {return frost_ring_view(v,(tail),fresh,len);}
-/* 2026-12-20 (ring parts): on the pedal BBD, TAPE, PING, CLEARCOAT and VERBITY2 come twice. Module <mod> is main's
+/* 2026-12-20 (ring parts): on the pedal BBD, TAPE, PING, CLEARCOAT, VERBITY2, SHIMMER, REVERSE and DUCKVERB come twice. Module <mod> is main's
  * code from before tail delays, text unchanged, so it keeps main's size with any compiler (a chain that fitted still
  * fits); module <mod>_ring is the code that shares the ring, loaded only while a tail delay sits beside an owner
  * (firmware/dsp/overlay_plan.h). Host builds have only the second; FROST_RING_PARTS_TEST builds the first on the host

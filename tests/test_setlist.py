@@ -95,7 +95,7 @@ class SetlistTests(unittest.TestCase):
         c.ge_long_press();settings_nav.set_value(c,settings_nav.HOLD,1);settings_nav.leave(c);self.settle()
         self.assertEqual(c.ge_set_hold(),1);c.ge_reboot();self.settle();self.assertEqual(c.ge_set_hold(),1);self.assertEqual(c.ge_view(),15)
     def test_hold_back_on_chain_steps_to_previous_part(self):
-        """DISPLAY -> HOLD = BACK with LIST = SETLIST: a hold on the chain goes to the previous part (the view stays
+        """FOOTSWITCH -> HOLD = BACK with LIST = SETLIST: a hold on the chain goes to the previous part (the view stays
         on the chain); HOLD = TUNER opens the tuner there and leaves the part."""
         c=self.lib;self.install();c.ge_set_global(1,1)
         c.ge_foot();self.settle();c.ge_foot();self.settle();self.assertEqual((c.ge_set_order(),c.ge_set_part(),c.ge_current_preset()),(1,0,2))

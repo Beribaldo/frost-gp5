@@ -125,17 +125,6 @@ static inline __attribute__((always_inline)) float sh_apm(int16_t *b,unsigned ba
 static inline __attribute__((always_inline)) float sh_ap_modm(int16_t *b,unsigned base,unsigned t,float len,float x,float g,unsigned msk)
 {unsigned i=(unsigned)len;float f=len-(float)i,d0=sh_rdm(b,base,t,i,msk),d=d0+f*(sh_rdm(b,base,t,i+1u,msk)-d0),w=x+g*d;sh_wrm(b,base,t,w,msk);return d-g*w;}
 #define sh_ap_mod(b,base,t,len,x,g) sh_ap_modm(b,base,t,len,x,g,SH_M)
-/* QUALITY HQ, out of line (in the shimmer overlay, so STD keeps its registers and its size):
- * the same two grains, twice as long (372 ms). A longer grain crossfades half as often, so
- * the octave's seams (each one a small comb as two copies of the tail overlap) are half as
- * many and the octave's pitch holds steadier: closer to a clean pitch shifter. */
-static FROST_NOINLINE FROST_OVL(shimmer) void sh_hq_grains(const int16_t *h,unsigned t2,float *pa,float *pb)
-{
-    unsigned ga=t2&(SH_GRAIN_HQ-1u),gb=(ga+SH_GRAIN_HQ/2u)&(SH_GRAIN_HQ-1u);
-    float x=(float)(ga<SH_GRAIN_HQ/2u?ga:SH_GRAIN_HQ-ga)*(2.0f/(float)SH_GRAIN_HQ);
-    *pa=x*(1.8284f-0.8284f*x)*sh_rd(h,H_P,t2,SH_GRAIN_HQ-ga);
-    *pb=(1.0f-x)*(1.0f+0.8284f*x)*sh_rd(h,H_P,t2,SH_GRAIN_HQ-gb);
-}
 /* Triangle phase, +/-1, bent into a parabolic wave (within 0.6 dB of a sine): its slope, the
  * delay's pitch offset, glides through zero instead of holding one detune for half a cycle
  * (a held detune piles up pass after pass in the loop and beats against the dry). */
@@ -190,6 +179,211 @@ static inline __attribute__((always_inline)) float shimmer_tank(int16_t *b,float
     *ps=k->tko*(a1-b1);
     return k->tko*(a1+b1);
 }
+/* CLOUD, one half-rate step instead of the octave: the tank's output (mid w, side *sw) through
+ * the octave's own four diffusers (idle without the octave), the second one swept: about 35 ms
+ * more smear, so the plate's echoes blur into one soft wash. Allpasses: the level stays. */
+static inline __attribute__((always_inline)) float shimmer_cloud(int16_t *hd,unsigned t2,float w,float *sw,unsigned st,float l)
+{
+    w=sh_apm(hd,D_1,t2,SH_D1,w,0.6f,D_M);
+    w=sh_ap_modm(hd,D_2,t2,(float)SH_D2+(float)SH_DEXC*l,w,0.55f,D_M);
+    if(st){float d=sh_apm(hd,D_S1,t2,SH_S1,*sw,0.6f,D_M);*sw=sh_apm(hd,D_S2,t2,SH_S2,d,0.55f,D_M);}
+    return w;
+}
+/* 2026-12-20 (option 1, ring parts, effects/delay/delay.h FROST_RING_PARTS): QUALITY STD in 15,360 words, so a tail
+ * delay beside SHIMMER gets about 305 ms (was 165). The same tank, then the diffusers' 2,048-word ring, then a 5,120-word
+ * pitch ring instead of the masked 8,192: the STD grains read at most 4,096 + 1,023 (jitter) words back, so the audio is
+ * the same; the pitch pointer wraps by compare (t2 mod 5,120, and t2 itself wraps at 40,960, where every ring position
+ * wraps too). HQ keeps its layout (18,432 words). On the pedal this is module shimmer_ring, loaded only beside a tail
+ * delay; the small module after it is main's code. Host builds have only this code. */
+#define SH_PR 5120u                                /* STD pitch ring */
+#define SH_H_STD (SH_RING+D_M+1u)                 /* STD: the pitch ring after the diffusers' */
+#define SH_T2W 40960u                              /* t2's cycle: 5 x 8,192 = 8 x 5,120 */
+typedef char ShimStdFits[(SH_H_STD+SH_PR==FROST_RING_SH_STD && FROST_SHIMMER_GRAIN+(0xFFFFFFFFu>>SH_JITS)<SH_PR && SH_T2W%SH_RING==0u && SH_T2W%SH_PR==0u && (SH_T2W>>10)*205u<65536u)?1:-1];
+/* Pitch ring index d steps back from position q (q, d < SH_PR). */
+static inline __attribute__((always_inline)) unsigned sh_pi(unsigned d,unsigned q){unsigned i=d+SH_PR-q;return i>=SH_PR?i-SH_PR:i;}
+#if FROST_RING_PARTS
+#define SHIMMER_OVL FROST_OVL(shimmer_ring)
+#define frost_shimmer_block frost_shimmer_ring_block
+#define frost_shimmer_sample frost_shimmer_ring_sample
+#else
+#define SHIMMER_OVL FROST_OVL(shimmer)
+#endif
+/* QUALITY HQ, out of line (in the shimmer overlay, so STD keeps its registers and its size):
+ * the same two grains, twice as long (372 ms). A longer grain crossfades half as often, so
+ * the octave's seams (each one a small comb as two copies of the tail overlap) are half as
+ * many and the octave's pitch holds steadier: closer to a clean pitch shifter. */
+static FROST_NOINLINE SHIMMER_OVL void sh_hq_grains_r(const int16_t *h,unsigned t2,float *pa,float *pb)
+{
+    unsigned ga=t2&(SH_GRAIN_HQ-1u),gb=(ga+SH_GRAIN_HQ/2u)&(SH_GRAIN_HQ-1u);
+    float x=(float)(ga<SH_GRAIN_HQ/2u?ga:SH_GRAIN_HQ-ga)*(2.0f/(float)SH_GRAIN_HQ);
+    *pa=x*(1.8284f-0.8284f*x)*sh_rd(h,H_P,t2,SH_GRAIN_HQ-ga);
+    *pb=(1.0f-x)*(1.0f+0.8284f*x)*sh_rd(h,H_P,t2,SH_GRAIN_HQ-gb);
+}
+/* One half-rate octave step. pin: the tank's branch ends (interpolated to half rate).
+ * Writes the pitch buffer, reads it an octave up, returns the air for the output and adds
+ * the tank's share to *os. z: pre-filter, low cut, tank and air low-passes. */
+static inline __attribute__((always_inline)) float shimmer_oct_r(int16_t *h,int16_t *hd,unsigned hq,float *z,unsigned t2,float pin,const ShimK *k,float *os,unsigned st,float *sa,float l,unsigned *jt)
+{
+    float x,wa,wb,g,pa,pb;unsigned ga,gb;
+    const unsigned q=t2-SH_PR*(((t2>>10)*205u)>>10);   /* t2 mod 5,120 (t2 < SH_T2W; exact there, checked by tests/test_ring_parts.py) */
+    /* the octave: two grains reading the pitch buffer at double speed, equal-power windows
+     * (parabolic, wa^2+wb^2 ~ 1: the grains are mostly uncorrelated). The buffer's input
+     * comes from the 11 kHz tank (nothing much above 5.5 kHz); one pole at 4.5 kHz softens
+     * the interpolation's images so the octave stays under the 11 kHz Nyquist. */
+    {const float v=frost_lp(&z[0],pin,k->pre);if(hq)sh_wr(h,H_P,t2,v);else sh_wrm(h,sh_pi(0u,q),0u,v,0xFFFFu);}
+    if(hq)sh_hq_grains_r(h,t2,&pa,&pb);
+    else{
+        ga=t2&(FROST_SHIMMER_GRAIN-1u);gb=(ga+FROST_SHIMMER_GRAIN/2u)&(FROST_SHIMMER_GRAIN-1u);
+        /* each grain restarts SH_JIT * (0..1) further back, drawn when its window is at zero
+         * (a cheap LCG): the two heads no longer stay a fixed 93 ms apart, so their overlap's
+         * comb moves instead of repeating every 186 ms. jt: LCG state, offsets of a and b. */
+        if(!(ga&(FROST_SHIMMER_GRAIN/2u-1u))){jt[0]=jt[0]*1664525u+1013904223u;jt[ga?2:1]=jt[0]>>SH_JITS;}
+        x=(float)(ga<FROST_SHIMMER_GRAIN/2u?ga:FROST_SHIMMER_GRAIN-ga)*(2.0f/(float)FROST_SHIMMER_GRAIN);
+        wa=x*(1.8284f-0.8284f*x);wb=(1.0f-x)*(1.0f+0.8284f*x);
+        pa=wa*sh_rdm(h,sh_pi(FROST_SHIMMER_GRAIN-ga+jt[1],q),0u,0u,0xFFFFu);pb=wb*sh_rdm(h,sh_pi(FROST_SHIMMER_GRAIN-gb+jt[2],q),0u,0u,0xFFFFu);
+    }
+    g=pa+pb;
+    g-=frost_lp(&z[1],g,k->lo);
+    /* diffusion: the grains' seams and the octave's sparse partials smeared over ~35 ms,
+     * the second allpass slowly swept, before the octave is heard or fed back */
+    g=sh_apm(hd,D_1,t2,SH_D1,g,0.6f,D_M);
+    g=sh_ap_modm(hd,D_2,t2,(float)SH_D2+(float)SH_DEXC*l,g,0.55f,D_M);
+    /* STEREO: the two grains are uncorrelated, so their difference (low-cut, diffused by
+     * two other allpasses and low-passed like the octave) spreads the octave left and
+     * right; left + right is still the mono octave */
+    if(st){float d=k->air*(pa-pb);d-=frost_lp(&z[4],d,k->lo);d=sh_apm(hd,D_S1,t2,SH_S1,d,0.6f,D_M);
+           *sa=frost_lp(&z[5],sh_apm(hd,D_S2,t2,SH_S2,d,0.55f,D_M),k->hia);}
+    /* to the output: up to TONE; to the tank: that, again under 3.5 kHz (two poles before
+     * it drops to 11 kHz) */
+    g=frost_lp(&z[3],g,k->hia);
+    *os+=frost_lp(&z[2],g,k->hit);
+    return k->air*g;
+}
+FROST_HOT FROST_NOINLINE SHIMMER_OVL void frost_shimmer_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
+{
+    FrostShimmer *s=(FrostShimmer *)state;FrostDelay *m=s->ring;unsigned i;ShimK k;
+    const float mix=p[2]*0.01f,size=0.55f+0.0045f*p[4],shr=p[1]*0.01f;
+    const unsigned st=frost_side_on();   /* stereo output: also write the side (engine/stereo.h) */
+    const unsigned hq=p[6]>0.5f;         /* QUALITY: 0 STD, 1 HQ */
+    const unsigned cl=p[7]>0.5f;         /* CLOUD: no octave; deeper movement, more diffusion */
+    const unsigned md=hq|cl<<1;          /* both, as one mode word (s->hq): a change clears the rings */
+    (void)p_start;
+    /* DECAY: tank gain 0.45 at 0, 0.92 at 78, 0.96 at 100 (a curve, so most of the knob
+     * is in the long, pad-like range). SHIMMER, the whole knob: the plain reverb stays the
+     * body (down to SH_TKO at most), the octave climbs from inside the loop (SH_FB, and the
+     * tank gives SH_DCOMP back so it stays under unity) and only a halo of it (SH_AIR) is
+     * heard directly. */
+    k.dec=(0.45f+p[0]*(0.009045f-0.00003945f*p[0]))*(1.0f-SH_DCOMP*shr);
+    k.sh=0.5f*SH_FB*shr;            /* the sum of two half-rate octave steps per tank step */
+    k.air=SH_AIR*shr;
+    k.tko=SH_TAPG*(1.0f-SH_TKO*shr);   /* per-tap gain */
+    k.exc=(float)SH_EXC;k.gi1=0.7f;k.gi2=0.625f;
+    if(cl){k.sh=k.air=0.0f;k.tko=SH_TAPG;k.exc=(float)SH_CEX0+(float)SH_CEXK*shr;k.gi1=0.75f;k.gi2=0.7f;}   /* SHIMMER: how far it drifts */
+    k.damp=SH_QPOLE(frost_onepole(1200.0f+40.0f*p[3]));
+    k.ain=SH_HPOLE(frost_onepole(SH_AIN));
+    k.pre=SH_HPOLE(frost_onepole(SH_PRE));
+    k.img=SH_HPOLE(frost_onepole(SH_IMG));
+    k.dc=SH_QPOLE(frost_onepole(SH_DCF));
+    k.lo=SH_HPOLE(frost_onepole(300.0f));
+    k.hit=SH_HPOLE(frost_onepole(SH_HIT));
+    k.hia=SH_HPOLE(frost_onepole(SH_HIA0+SH_HIA1*p[3]));
+    k.la1=(unsigned)(size*(float)SH_DA1);k.la2=(unsigned)(size*(float)SH_DA2);
+    k.lb1=(unsigned)(size*(float)SH_DB1);k.lb2=(unsigned)(size*(float)SH_DB2);
+    /* output taps as base + delay (one subtract and one mask each per step), in 1/64ths */
+    k.tp[0]=B_DB1+((k.lb1*45u)>>6);   /* left:  +DB1 .70  -AB .72  +DB2 .63  -DA1 .55 */
+    k.tp[1]=B_AB+((SH_AB*46u)>>6);
+    k.tp[2]=B_DB2+((k.lb2*40u)>>6);
+    k.tp[3]=B_DA1+((k.la1*35u)>>6);
+    k.tp[4]=B_DB1+((k.lb1*29u)>>6);   /*        +DB1 .45  -AA .30  -DA2 .30 */
+    k.tp[5]=B_AA+((SH_AA*19u)>>6);
+    k.tp[6]=B_DA2+((k.la2*19u)>>6);
+    k.tp[7]=B_DA1+((k.la1*52u)>>6);   /* right: +DA1 .81  -AA .69  +DA2 .72  -DB1 .58 */
+    k.tp[8]=B_AA+((SH_AA*44u)>>6);
+    k.tp[9]=B_DA2+((k.la2*46u)>>6);
+    k.tp[10]=B_DB1+((k.lb1*37u)>>6);
+    k.tp[11]=B_DA1+((k.la1*26u)>>6);  /*        +DA1 .41  -AB .30  -DB2 .25 */
+    k.tp[12]=B_AB+((SH_AB*19u)>>6);
+    k.tp[13]=B_DB2+((k.lb2*16u)>>6);
+    /* After a reset the ring holds another effect's words: clear both rings in pieces over
+     * the first 1,024 samples (16 blocks, 23 ms; 11 32-bit words per sample, so the block
+     * and sample entries finish together), silent wet meanwhile. */
+    if(md!=s->hq){s->hq=md;s->clear=0;}   /* QUALITY or CLOUD changed: clear again (23 ms without wet) */
+    if(s->clear<1024u){
+        uint32_t *w=(uint32_t *)(void *)m->line.pcm;unsigned c=s->clear+n,b,e;
+        if(c>1024u)c=1024u;
+        b=s->clear*11u;e=c*11u;if(e>(hq?SH_WORDS:FROST_RING_SH_STD)/2u)e=(hq?SH_WORDS:FROST_RING_SH_STD)/2u;   /* STD: the compact layout */
+        for(i=b;i<e;++i)w[i]=0u;
+        s->clear=c;
+        for(i=0;i<n;++i){y[i]=x[i]-mix*x[i];if(st)frost_side_write(0.0f);}
+        return;
+    }
+    /* Half rate (22,050 Hz, frost_dr_*): the octave runs every step; the tank every second
+     * step on the pair's mean, its output and branch ends interpolated linearly back. */
+    {float z[4],zo[6],zi[6],za0=s->lp[9],za1=s->lp[10],lfo[4],uh=s->uh,ol=s->ol,pl=s->pl,os=s->os,sl=s->sl,sw=s->sw,sv=s->sv;unsigned t=s->n,t2=s->n2,ph=s->ph,j,jt[3];
+     int16_t *b=m->line.pcm,*h=m->line.pcm+(hq?SH_RING:SH_H_STD),*hd=m->line.pcm+(hq?D_OFF:SH_RING);FrostDelayRate rt=m->rate;
+     float *sd=frost_side,sp=rt.b[0];unsigned sq=frost_side_pos;
+    for(j=0;j<3u;++j)z[j]=s->lp[j];
+    z[3]=s->lp[17];
+    for(j=0;j<6u;++j)zo[j]=s->lp[3u+j];
+    for(j=0;j<6u;++j)zi[j]=s->lp[11u+j];
+    lfo[0]=s->lfo;lfo[1]=s->dir;lfo[2]=s->lfo2;lfo[3]=s->dir2;
+    jt[0]=s->jit[0];jt[1]=s->jit[1];jt[2]=s->jit[2];
+    for(i=0;i<n;++i){
+        float u=0.0f,wet=0.0f,xi=x[i];unsigned odd=frost_dr_in(&rt,xi,&u);
+        if(odd){
+            float pin;
+            /* anti-alias before the tank's pair mean (11,025 Hz): two poles at 5 kHz, so the
+             * guitar's 5.5..11 kHz no longer folds back as inharmonic ringing */
+            za0+=k.ain*(u-za0);za1+=k.ain*(za0-za1);u=za1;
+            if(ph){float pn,ps,o=shimmer_tank(b,z,lfo,t,0.5f*(uh+u),k.sh*os,&k,&pn,&ps);++t;os=0.0f;
+                   wet=0.5f*(ol+o);ol=o;pin=0.5f*(pl+pn);pl=pn;sw=0.5f*(sl+ps);sl=ps;}
+            else{wet=ol;uh=u;pin=pl;sw=sl;}
+            ph^=1u;
+            /* the tank comes back from 11,025 Hz by linear interpolation, which leaves images
+             * of everything at 11,025 Hz - f: inharmonic, the cymbal-like edge. SH_IMGN
+             * poles at SH_IMG hold them down (the tank has little above 4 kHz anyway). */
+            for(j=0;j<SH_IMGN;++j)wet=frost_lp(&zi[j],wet,k.img);
+            if(st)for(j=0;j<SH_IMGN;++j)sw=frost_lp(&zi[3u+j],sw,k.img);
+            if(cl){wet=shimmer_cloud(hd,t2,wet,&sw,st,sh_par(lfo[2]));sv=sw;}
+            else{wet+=shimmer_oct_r(h,hd,hq,zo,t2,pin,&k,&os,st,&sv,sh_par(lfo[2]),jt);
+                 sv+=sw;}
+            if(++t2>=SH_T2W)t2=0u;   /* wraps where every ring position does (8,192, 5,120, 4,096, 2,048) */
+        }
+        wet=frost_dr_out(rt.a,wet,odd);
+        y[i]=xi+mix*(wet-xi);
+        /* side (STEREO only): band-limited by the tank (under 5.5 kHz), so linear
+         * interpolation to 44.1 kHz is enough; left + right stays the mono output */
+        if(st){float v=odd?0.5f*(sp+sv):sv;sp=sv;sd[sq&(FROST_SIDE_BLOCK-1u)]=mix*v;++sq;}
+    }
+    if(st){frost_side_pos=sq;frost_side_used=1;}rt.b[0]=sp;
+    m->rate=rt;s->n=t;s->n2=t2;s->ph=ph;s->uh=uh;s->ol=ol;s->pl=pl;s->os=os;s->sl=sl;s->sw=sw;s->sv=sv;
+    s->lfo=lfo[0];s->dir=lfo[1];s->lfo2=lfo[2];s->dir2=lfo[3];s->jit[0]=jt[0];s->jit[1]=jt[1];s->jit[2]=jt[2];
+    for(j=0;j<3u;++j)s->lp[j]=z[j];
+    s->lp[17]=z[3];
+    for(j=0;j<6u;++j)s->lp[3u+j]=zo[j];
+    for(j=0;j<6u;++j)s->lp[11u+j]=zi[j];
+    s->lp[9]=za0;s->lp[10]=za1;}
+}
+FROST_NOINLINE SHIMMER_OVL float frost_shimmer_sample(FrostShimmer *s,float x,const float *p)
+{float y;frost_shimmer_block(s,&x,&y,1u,p,0);return y;}
+
+#undef SHIMMER_OVL
+#undef frost_shimmer_block
+#undef frost_shimmer_sample
+
+/* The small module: main's code, text unchanged (tests/test_ring_parts.py compares the two). */
+#if FROST_RING_PARTS
+/* QUALITY HQ, out of line (in the shimmer overlay, so STD keeps its registers and its size):
+ * the same two grains, twice as long (372 ms). A longer grain crossfades half as often, so
+ * the octave's seams (each one a small comb as two copies of the tail overlap) are half as
+ * many and the octave's pitch holds steadier: closer to a clean pitch shifter. */
+static FROST_NOINLINE FROST_OVL(shimmer) void sh_hq_grains(const int16_t *h,unsigned t2,float *pa,float *pb)
+{
+    unsigned ga=t2&(SH_GRAIN_HQ-1u),gb=(ga+SH_GRAIN_HQ/2u)&(SH_GRAIN_HQ-1u);
+    float x=(float)(ga<SH_GRAIN_HQ/2u?ga:SH_GRAIN_HQ-ga)*(2.0f/(float)SH_GRAIN_HQ);
+    *pa=x*(1.8284f-0.8284f*x)*sh_rd(h,H_P,t2,SH_GRAIN_HQ-ga);
+    *pb=(1.0f-x)*(1.0f+0.8284f*x)*sh_rd(h,H_P,t2,SH_GRAIN_HQ-gb);
+}
 /* One half-rate octave step. pin: the tank's branch ends (interpolated to half rate).
  * Writes the pitch buffer, reads it an octave up, returns the air for the output and adds
  * the tank's share to *os. z: pre-filter, low cut, tank and air low-passes. */
@@ -228,16 +422,6 @@ static inline __attribute__((always_inline)) float shimmer_oct(int16_t *h,int16_
     g=frost_lp(&z[3],g,k->hia);
     *os+=frost_lp(&z[2],g,k->hit);
     return k->air*g;
-}
-/* CLOUD, one half-rate step instead of the octave: the tank's output (mid w, side *sw) through
- * the octave's own four diffusers (idle without the octave), the second one swept: about 35 ms
- * more smear, so the plate's echoes blur into one soft wash. Allpasses: the level stays. */
-static inline __attribute__((always_inline)) float shimmer_cloud(int16_t *hd,unsigned t2,float w,float *sw,unsigned st,float l)
-{
-    w=sh_apm(hd,D_1,t2,SH_D1,w,0.6f,D_M);
-    w=sh_ap_modm(hd,D_2,t2,(float)SH_D2+(float)SH_DEXC*l,w,0.55f,D_M);
-    if(st){float d=sh_apm(hd,D_S1,t2,SH_S1,*sw,0.6f,D_M);*sw=sh_apm(hd,D_S2,t2,SH_S2,d,0.55f,D_M);}
-    return w;
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start)
 {
@@ -347,4 +531,5 @@ FROST_HOT FROST_NOINLINE FROST_OVL(shimmer) void frost_shimmer_block(void *state
 FROST_NOINLINE FROST_OVL(shimmer) float frost_shimmer_sample(FrostShimmer *s,float x,const float *p)
 {float y;frost_shimmer_block(s,&x,&y,1u,p,0);return y;}
 
+#endif
 #include "../../engine/overlay_far_off.h"

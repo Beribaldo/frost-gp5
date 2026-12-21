@@ -338,6 +338,9 @@ html[data-palette="poster"]:has(#view-live:not([hidden]) > #live-panel:not([hidd
 html[data-palette="poster"] .skinpick option, html[data-palette="poster"] .lang option { color: #0E0E0E; background: #fff; }
 /* the board's own line in its top left corner stays clear of them */
 html[data-palette="poster"] .rig .rigbar { padding-right: 520px; }
+/* the level meters (level_meter.js) clear the GP-5 logo, fixed in the same corner */
+html[data-palette="poster"] .rig .rigbar .levels { margin-left: 72px; }
+html[data-palette="poster"] .rig .lvlmeter { color: #ffffffb3; }
 
 
 /* ---- Editor, top of the board: the GP-5 logo in the left corner and the pills in the right one, all 32px tall ---- */

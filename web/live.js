@@ -2,20 +2,22 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.18';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.18';
-import { keepName } from './i18n.js?v=1.18.18';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.18';
-import { addCost, costList, costText, loadedCost, percent, refusal, roomFor } from './dsp_cost.js?v=1.18.18';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.18';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.18';
-import { ICONS } from './color_icons.js?v=1.18.18';
-import { tempo as globalTempo } from './tempo.js?v=1.18.18';
-import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.18.18';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, namCells } from './gear.js?v=1.18.19';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, SCREEN_COLORS, hqFirst } from './color.js?v=1.18.19';
+import { keepName } from './i18n.js?v=1.18.19';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.18.19';
+import { addCost, costList, costText, loadedCost, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.18.19';
+import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.18.19';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.18.19';
+import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.18.19';
+import { ICONS } from './color_icons.js?v=1.18.19';
+import { tempo as globalTempo } from './tempo.js?v=1.18.19';
+import { effectInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.18.19';
 /** "SQUASH on" (Color skins: "Squash on"; short codes such as NR or DST stay as they are). */
 const workbench = () => typeof document !== 'undefined' && document.documentElement?.dataset?.skin === 'frost';
 const stateText = (eff, on) => workbench() ? (on ? 'ON' : 'OFF') : `${eff.short.length > 3 ? niceName(eff.short) : eff.short} ${on ? 'on' : 'off'}`;
 const EMPTY = 255;
+const LANE_TIPS = { A: 'Path A: the blocks before the SPLIT', B: 'Path B: the blocks after the SPLIT, from the clean guitar', 'A+B': 'Joins paths A and B: the blocks after it play on both' };
 const SPLIT = 84, RAINSEL = 79;   // effects/split: the first RAINSEL after a SPLIT joins its two paths (engine/effect.c frost_split_join)
 /** 1 when block `slot` comes after a SPLIT that no RAINSEL has joined yet (order[position] = slot), whatever the block is. */
 export function splitOpen(types, order, slot) {
@@ -68,7 +70,8 @@ export class LiveChain {
    *  the 3 s this used to wait) says nothing about the effect: the chain is read instead of reporting a refusal, and
    *  the time a lost reply took is not counted against `timeout`, which only bounds a pedal that keeps answering
    *  "busy". 7E 17 is safe to send again while the block still holds the old effect.
-   *  On false, `why` says the cause (typeRefusalText): busy, limit (DSP LIMIT), memory (CHAIN TOO BIG), link (the
+   *  On false, `why` says the cause (typeRefusalText): busy, limit (DSP LIMIT), memory (CHAIN TOO BIG), shared (MEMORY
+   *  IN USE: a block in the chain holds the memory it needs), link (the
    *  replies kept going missing) or other (the block holds something else: another controller changed it). */
   async setType(s, type, { timeout = 6000, delay = ms => new Promise(r => setTimeout(r, ms)), lostMax = 4 } = {}) {
     this.why = null; if (this.cabSeen) delete this.cabSeen[s];
@@ -95,7 +98,9 @@ export class LiveChain {
       }
       if (!c) break;
       if (c.types[s] === type) return true;
-      if (seen != null && c.refusals != null && c.refusals !== seen && c.refused) { this.why = c.refused === 2 ? 'limit' : 'memory'; return false; }
+      // A new refusal with no DSP LIMIT / CHAIN TOO BIG code is the MEMORY IN USE popup (editor error 6, which the 7E 18
+      // reply leaves at 0): another block holds the delay, reverb or modulation memory the effect needs.
+      if (seen != null && c.refusals != null && c.refusals !== seen) { this.why = c.refused === 2 ? 'limit' : c.refused ? 'memory' : 'shared'; return false; }
       if (accepted || sends >= 3) { this.why = accepted ? 'other' : busy ? 'busy' : 'link'; return false; }
     }
     this.why = lost >= lostMax ? 'link' : 'busy';
@@ -164,6 +169,7 @@ export function typeRefusalText(why) {
   switch (why) {
     case 'limit': return 'The pedal refused that effect: with it the chain would overload the audio processor (DSP LIMIT). Remove or change a heavy block first.';
     case 'memory': return 'The pedal refused that effect: it does not fit in the effect memory next to the other blocks (CHAIN TOO BIG). Remove a large block first.';
+    case 'shared': return 'The pedal refused that effect: another block in the chain already uses the memory it needs (MEMORY IN USE). Replace that block first.';
     case 'busy': return 'The pedal stayed busy (a preset loading, the tuner or another edit) and did not take that effect. Try again in a moment.';
     case 'link': return 'The pedal did not answer in time, so the website could not confirm the new effect (USB or Bluetooth replies went missing). The chain was read again; check the block and the connection.';
     case 'other': return 'The pedal did not keep that effect in this block: the block holds something else now (another edit may have changed it). Try again.';
@@ -411,6 +417,7 @@ export class LiveView extends EventTarget {
       for (const b of blocks) { b.style.removeProperty('width'); b.style.removeProperty('height'); b.style.removeProperty('--bw'); }
       row.style.removeProperty('--gap'); strip.style.removeProperty('--gap');
       row.querySelector?.(':scope > svg.cables')?.remove();
+      this.drawPaths();
       return;
     }
     const st = typeof getComputedStyle === 'function' ? getComputedStyle(row) : null;
@@ -441,6 +448,49 @@ export class LiveView extends EventTarget {
       stage.style.setProperty('--pp-board-h', `${Math.ceil(ph)}px`);
       stage.style.setProperty('--pp-board-y', `${Math.round(y)}px`);
     }
+    this.drawPaths();
+  }
+  /** The routes of SPLIT, RAINSEL and LINESEL under the blocks (chain_paths.js): rails from INPUT, between blocks and
+   *  to OUTPUT, drawn in the board's padding (made deep enough for them), scrolling with the row. */
+  drawPaths() {
+    const strip = this.strip, row = strip.parentElement;
+    if (!row?.getBoundingClientRect || typeof document === 'undefined' || !document.createElementNS) return;
+    row.querySelector?.(':scope > svg.paths')?.remove();
+    const p = this.paths, els = (p?.slots || []).map(s => strip.querySelector?.(`.block[data-slot="${s}"]`));
+    if (!p?.arcs.length || els.some(e => !e || e.hidden || !e.offsetParent)) {
+      if (row.dataset.padB != null) { row.style.removeProperty('padding-bottom'); delete row.dataset.padB; }
+      return;
+    }
+    const levels = railLevels(p.arcs, els.length), STEP = 13, rails = Math.max(...levels) + 1;
+    if (row.dataset.padB == null) row.dataset.padB = String(parseFloat(getComputedStyle(row).paddingBottom) || 0);
+    const pad = `${Number(row.dataset.padB) + rails * STEP + 8}px`;
+    if (row.style.paddingBottom !== pad) row.style.paddingBottom = pad;
+    const rr = row.getBoundingClientRect(), sx = row.scrollLeft, sy = row.scrollTop;
+    // A block's bottom includes what hangs under it (the Poster skins' tag row), so the rails pass below that.
+    const bottom = e => Math.max(e.getBoundingClientRect().bottom, ...[...e.querySelectorAll(':scope > *')].filter(k => k.offsetParent && !k.classList.contains('gear-halo')).map(k => k.getBoundingClientRect().bottom));
+    const box = e => { const r = e.getBoundingClientRect(); return { l: r.left - rr.left + sx, r: r.right - rr.left + sx, b: bottom(e) - rr.top + sy, cx: (r.left + r.right) / 2 - rr.left + sx }; };
+    const shown = e => e && e.offsetParent && e.getBoundingClientRect().width > 0;
+    const blocks = els.map(box), low = Math.max(...blocks.map(b => b.b));
+    const inEl = row.querySelector(':scope > .chainin'), outEl = row.querySelector(':scope > .chainout');
+    const inB = shown(inEl) ? box(inEl) : null, outB = shown(outEl) ? box(outEl) : null, last = blocks[blocks.length - 1];
+    // A rail leaves a block right of its centre and arrives left of it, so two routes at one block do not overlap.
+    const end = (i, arrive) => i === IN ? (inB ? { x: inB.cx, y: inB.b } : { x: blocks[0].l - 8, y: low })
+      : i === OUT ? (outB ? { x: outB.cx, y: outB.b } : { x: last.r + 8, y: low })
+      : { x: blocks[i].cx + (arrive ? -10 : 10), y: blocks[i].b };
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'paths'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', row.scrollWidth); svg.setAttribute('height', row.scrollHeight);
+    const TIPS = { clean: 'Path B starts again from the clean guitar', a: 'Path A goes round path B and joins it', dry: 'The clean guitar to the RAIN SELECTOR (DRY)', out: 'The LINE SELECTOR\'s send straight to the output (OUT LEVEL)' };
+    p.arcs.forEach((a, k) => {
+      const s = end(a.from, false), d = end(a.to, true), y = low + 9 + levels[k] * STEP;
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', `route ${a.kind}`);
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M${s.x} ${s.y + 1}V${y}H${d.x}V${d.y + 3}M${d.x - 3.5} ${d.y + 8}L${d.x} ${d.y + 3}L${d.x + 3.5} ${d.y + 8}`);
+      const label = document.createElementNS(NS, 'text'); label.setAttribute('x', Math.min(s.x, d.x) + 6); label.setAttribute('y', y - 3); label.textContent = a.label;
+      const title = document.createElementNS(NS, 'title'); title.textContent = TIPS[a.kind];
+      g.append(title, path, label); svg.append(g);
+    });
+    row.prepend(svg);
   }
   get attached() { return !!this.live; }
   async attach(ask) {
@@ -521,6 +571,7 @@ export class LiveView extends EventTarget {
       this.vals[s] = d;
     }
     this.loadedAt = Date.now();
+    this.syncCaps();   // an owner's QUALITY read from the pedal moves a tail delay's cap
     this.emitHistory();   // the edit tools follow the values read (All BASS / All GTR)
   }
   /** The controls laid over a pedal's art: knobs on the recessed panel (labels under them), two-way switches under it.
@@ -562,7 +613,7 @@ export class LiveView extends EventTarget {
       if (c.up !== undefined) f.classList.add(c.up ? 'label-up' : 'label-down');
       place(f, c.x, c.y - c.k / 2, c.k);
       if (pi === lay.display && F.display) {   // the tap tempo control (delay time, modulation rate) on the pedal's display follows its knob
-        const box = el('div', 'colordisplay'), inp = f.querySelector?.('input'), out = f.querySelector?.('output'), show = () => { box.innerHTML = displaySvg(inp?.value ?? p.initial, p); };
+        const box = el('div', 'colordisplay'), inp = f.querySelector?.('input'), out = f.querySelector?.('output'), show = () => { const cap = inp && this.timeCap(s, pi, Number(inp.value)); box.innerHTML = displaySvg(cap ? cap.ms : inp?.value ?? p.initial, p); box.title = cap ? cap.why : ''; };   // a tail delay past its room: the time it plays
         show();
         if (out && typeof MutationObserver === 'function') new MutationObserver(show).observe(out, { childList: true, characterData: true, subtree: true });
         const D = F.display; box.style.left = `${D.x * u}cqw`; box.style.top = `${D.y * u}cqw`; box.style.width = `${D.w * u}cqw`; box.style.height = `${D.h * u}cqw`; kit.append(box);
@@ -777,6 +828,8 @@ export class LiveView extends EventTarget {
       : isPoster() ? [...c.order.filter(s => catalog.effects[c.types[s]]), ...c.order.filter(s => !catalog.effects[c.types[s]])] : c.order;
     if (workbench() && !shown.includes(this.selected)) this.selected = shown[0];
     this.shownOrder = shown;
+    // The routes the selectors make (chain_paths.js): the loaded blocks in signal order; empty ones pass the sound through.
+    { const slots = shown.filter(s => catalog.effects[c.types[s]]), r = chainPaths(slots.map(s => c.types[s])); this.paths = { slots, ...r }; this.lanes = new Map(slots.map((s, i) => [s, r.lanes[i]])); }
     if (this.ui.tuner?.shown) this.strip.append(this.ui.tuner.element());   // before the chain; not one of its blocks
     shown.forEach(s => {
       const pos = workbench() ? shown.indexOf(s) : c.order.indexOf(s);
@@ -791,6 +844,8 @@ export class LiveView extends EventTarget {
       b.setAttribute('aria-label', `Block ${pos + 1}: ${empty ? 'empty' : `${eff.name}, ${on ? 'on' : 'off'}`}`);
       const art = el('span', 'gear-art'); if (!workbench()) art.innerHTML = gearSvg(type, eff, empty ? '' : catalog.colors[eff.category], on, { bare: true });
       b.append(el('span', 'gear-halo'), art);
+      const lane = this.lanes.get(s);
+      if (lane) { const tag = el('span', `block-path ${lane === 'A+B' ? 'ab' : lane.toLowerCase()}`, lane); tag.title = LANE_TIPS[lane]; b.append(tag); b.dataset.lane = lane; }
       if (workbench()) {
         const meta = el('div', 'workbench-meta');
         const family = empty ? '+' : kind === 'cab' ? 'CAB' : kind === 'capture' ? 'NAM' : kind === 'amp' ? 'AMP' : WORKBENCH_FAMILY[eff.category] || 'FX';
@@ -978,7 +1033,7 @@ export class LiveView extends EventTarget {
     if (from === t) return;
     this.fxResults.setAttribute('aria-busy', 'true');
     const before = this.snap(s, from), no = refusal(catalog, this.chainState.types, this.vals, s, t);
-    try { if (await this.act(() => this.live.setType(s, t), 'effect', true, no && this.refusalText(no, t))) { this.record({ kind: 'type', s, p: 0, from, to: t, before }); this.joinLevels(s); } } finally { this.fxResults.removeAttribute('aria-busy'); }
+    try { if (await this.act(() => this.live.setType(s, t), 'effect', true, no && this.refusalText(no, t, undefined, s))) { this.record({ kind: 'type', s, p: 0, from, to: t, before }); this.joinLevels(s); } } finally { this.fxResults.removeAttribute('aria-busy'); }
   }
   /** A RAINSEL just put after an open SPLIT joins its two paths: DRY (path A) and WET (path B) go to 100, so joining keeps
    *  SPLIT's levels (the pedal does the same when the RAINSEL is picked on it). */
@@ -1205,8 +1260,8 @@ export class LiveView extends EventTarget {
       b.ondragend=()=>this.clearDrag();
       const art=el('span','fx-mini');art.setAttribute('aria-hidden','true');art.innerHTML=gearSvg(t,e,catalog.colors[e.category],true);
       const info=el('span','fx-info');info.append(el('strong','',niceName(e.name)),el('small','',catalog.categories[e.category]));
-      const cost=costText(catalog,e),no=refusal(catalog,c.types,this.vals,s,t),why=no&&this.refusalText(no,t,room);
-      if(cost){const load=el('span','fx-load',no?.kind==='shared'?`Shares with ${catalog.effects[no.with].short}`:no?.kind==='memory'?'No memory left':cost);if(no)load.classList.add('tight');info.append(load);}
+      const cost=costText(catalog,e),no=refusal(catalog,c.types,this.vals,s,t),why=no&&this.refusalText(no,t,room,s);
+      if(cost){const load=el('span','fx-load',no?.kind==='shared'||no?.kind==='tail'?`Shares with ${catalog.effects[no.with].short}`:no?.kind==='memory'?'No memory left':cost);if(no)load.classList.add('tight');info.append(load);}
       if(no)b.classList.add('wontfit');
       const star=el('button','fx-star',isFav?'★':'☆');star.type='button';star.setAttribute('aria-pressed',isFav);
       star.setAttribute('aria-label',`${isFav?'Remove':'Add'} ${niceName(e.name)} ${isFav?'from':'to'} favorites`);
@@ -1238,15 +1293,37 @@ export class LiveView extends EventTarget {
     b.onclick=()=>{this.closeLibrary();if(!t.shown)t.add();else t.start();};
     return b;
   }
+  /** A tail delay's TIME past the room beside its owner (dsp_cost.js tailCap): the pedal plays at most cap.ms and shows
+   *  "165MAX"; the knob keeps its value. { text, short, why } for the knob's readout, or null. */
+  timeCap(s, i, x) {
+    const c = tailCap(catalog, this.chainState?.types, this.vals, s);
+    if (!c || c.p !== i || !(x > c.ms)) return null;
+    const p = catalog.effects[this.chainState.types[s]].params[i], max = formatValue(p, c.ms);
+    return { text: `${max} MAX`, short: `${c.ms}MAX`,
+      why: `${p.name} plays at most ${max} here: beside ${niceName(catalog.effects[c.owner].name)} the delay memory has room for no more. The knob keeps ${formatValue(p, x)}.` };
+  }
+  /** Redraw the TIME of a tail delay after the chain or its owner's QUALITY changed. */
+  syncCaps() {
+    if (typeof Event !== 'function') return;
+    for (const root of [this.strip, this.inspector]) for (const inp of root?.querySelectorAll?.('[data-ring-time]') || []) inp.dispatchEvent(new Event('sync'));
+  }
   /** Why the pedal would not take effect t here (dsp_cost.js refusal), in words. */
-  refusalText(no,t,room=roomFor(catalog,this.chainState.types,this.vals,this.selected)) {
+  refusalText(no,t,room=roomFor(catalog,this.chainState.types,this.vals,this.selected),skip=this.selected) {
+    const name=u=>niceName(catalog.effects[u].name),types=this.chainState?.types||[];
     if(no.kind==='shared'){
-      const other=niceName(catalog.effects[no.with].name),n=catalog.rooms[catalog.effects[t].room];
-      if(catalog.effects[t].room===2)return `It uses the same delay memory as ${other}. Two of these fit together only as DIGI, TAPE, BBD or PING beside SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT or PITCHDLY (the delay's TIME then stops at the room left), and without ANT DELAY. Replace ${other} to use it.`;
+      const other=name(no.with),n=catalog.rooms[catalog.effects[t].room];
+      if(catalog.effects[t].room===2){   // the delay memory: a tail delay beside an owner (dsp_cost.js ringAdmits)
+        const on=types.filter((u,i)=>i!==skip && catalog.effects[u]?.room===2);
+        if(on.length>=2)return `The delay memory already holds ${name(on[0])} and ${name(on[1])}, the most it can share. Replace ${other} to use it.`;
+        return `It uses the same delay memory as ${other}. Two effects share it only as DIGI, TAPE, BBD or PING beside SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT or PITCHDLY (the delay's TIME then stops at the room left). Replace ${other} to use it.`;
+      }
       return n===1||n===undefined?`It uses the same memory as ${other}, and the pedal has room for only one of them. Replace ${other} to use it.`:`The pedal has room for ${n} effects of this kind, and the chain has them already.`;
     }
-    if(no.kind==='tail'){const other=niceName(catalog.effects[no.with].name);
-      return `ANT DELAY uses the free end of the delay memory, and ${other} needs all of it. ANT DELAY works beside SHIMMER, FREEZE, REVERSE, LOFI, DUCKVERB or PITCHDLY. Replace ${other} to use it.`;}
+    if(no.kind==='tail'){   // ANT DELAY and a block that fills the delay memory's free end; name that block, not ANT DELAY
+      const other=name(no.with),filler=catalog.effects[t].ringTail?no.with:Number(t);
+      const owner=catalog.effects[filler]?.tailDelay?types.find((u,i)=>i!==skip && catalog.effects[u]?.tailOwner):undefined;
+      if(owner!==undefined)return `ANT DELAY and ${name(filler)} would both play in the free end of the delay memory beside ${name(owner)}, and it holds only one of them. Replace ${other} to use it.`;
+      return `ANT DELAY uses the free end of the delay memory, and ${name(filler)} needs all of it. ANT DELAY works beside SHIMMER, FREEZE, REVERSE, LOFI, DUCKVERB or PITCHDLY. Replace ${other} to use it.`;}
     if(no.kind==='memory')return 'It does not fit in the effect memory beside the rest of this chain. Replace one of the larger effects first.';
     return `Probably too heavy for this chain: the pedal needs ≈${percent(catalog,addCost(t,catalog.effects[t]))}% DSP free to add it, and ≈${room.left}% is left.`;
   }
@@ -1617,9 +1694,11 @@ export class LiveView extends EventTarget {
     knob.innerHTML = workbench() ? workbenchKnobSvg() : knobSvg(); knob.title = `${p.name}: drag up or down, or scroll (Shift: fine). Double-click: default.`;
     const pointer = knob.querySelector?.('.knob-pointer');
     const span = p.max - p.min || 1;
+    if (RING.tails[this.chainState?.types?.[s]] === i) inp.dataset.ringTime = '1';   // a tail delay's TIME: syncCaps redraws it
     const show = () => {
-      const x = Number(inp.value), t = formatValue(p, x), pct = (x - p.min) / span;
-      out.textContent = mini ? compactValue(p, x) : t; if (mini) out.title = `${p.name}: ${t}`; inp.setAttribute('aria-valuetext', t);
+      const x = Number(inp.value), cap = this.timeCap(s, i, x), t = cap ? cap.text : formatValue(p, x), pct = (x - p.min) / span;
+      out.textContent = mini ? (cap ? cap.short : compactValue(p, x)) : t; if (mini) out.title = `${p.name}: ${t}`; inp.setAttribute('aria-valuetext', t);
+      out.classList?.toggle('capped', !!cap); if (cap) out.title = cap.why; else if (!mini) out.removeAttribute?.('title');
       knob.style.setProperty('--pct', pct.toFixed(4));
       pointer?.setAttribute('transform', `rotate(${(-135 + 270 * pct).toFixed(1)} 60 60)`);
     };
@@ -1711,6 +1790,7 @@ export class LiveView extends EventTarget {
     const d = this.vals?.[s];
     if (d) { const was = d.values[p]; if (record && was !== undefined && was !== v) this.record({ kind: 'param', s, p, from: was, to: v }); d.values[p] = v; }
     if (catalog?.effects[d?.type]?.loadBy?.param === p) this.paintDsp(this.strip.querySelector?.(`[data-slot="${s}"]`), s);
+    if (catalog?.effects[d?.type]?.room === 2) this.syncCaps();   // a ring owner's QUALITY or TAPE's moves a tail delay's cap
     this.mirror(s, p, v);
     this.pending.set(`${s}:${p}`, v);
     if (this.paramWork) return;

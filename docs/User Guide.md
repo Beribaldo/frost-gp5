@@ -81,7 +81,7 @@ edit. It does not save the override.
 | PARA hold on a home screen | Open Global settings |
 | Footswitch tap on a home screen | Bypass the selected block (or toggle assigned effects in CTL mode, or swap two presets in A/B mode), advance a preset, or advance a setlist part, depending on the home screen. The block switches when you lift your foot |
 | Footswitch tap in a menu | Go back one level (same as **BACK**) |
-| Footswitch hold on a home screen | DISPLAY → **HOLD** chooses: **TUNER** (default) opens the tuner; **BACK** goes one step back in the LIST: the previous preset, or the previous song part when LIST is SETLIST. The same on the chain, Stomp and the LIST screen. With TAP TEMPO → TAP TEMPO ON, on a tempo effect (Chain or Stomp view): a tap sets the tempo and a hold switches the effect on/off |
+| Footswitch hold on a home screen | FOOTSWITCH → **HOLD** chooses: **TUNER** (default) opens the tuner; **BACK** goes one step back in the LIST: the previous preset, or the previous song part when LIST is SETLIST. The same on the chain, Stomp and the LIST screen. With TAP TEMPO → TAP TEMPO ON, on a tempo effect (Chain or Stomp view): a tap sets the tempo and a hold switches the effect on/off |
 
 In parameter menus, turn to select a row, press to edit it, turn to change its
 value, then press again to leave the value edit. Use **BACK** or tap the
@@ -100,7 +100,7 @@ Some effects have their own momentary footswitch behavior on home screens.
 
 ### Control several effects with CTL
 
-In GLOBAL SETTINGS → DISPLAY → **FOOTSW**, choose **BLOCK** (default),
+In GLOBAL SETTINGS → FOOTSWITCH → **FOOTSW**, choose **BLOCK** (default),
 **CTL** or **A/B** (next section). BLOCK keeps the usual selected-block footswitch behavior. CTL lets a
 footswitch tap on the chain toggle several effects in the current preset; on
 STOMP the footswitch always switches the selected block.
@@ -132,7 +132,7 @@ you switch it off. With no previous preset yet, the first tap goes to the next
 stored preset. The footswitch light shows which side you are on: the LED ON
 colour on the lower-numbered preset of the pair (A), the LED OFF colour on the
 other one (B). As with any preset change, knob changes you did not save are
-lost. A hold keeps its DISPLAY → HOLD function.
+lost. A hold keeps its FOOTSWITCH → HOLD function.
 
 ### Tap tempo with the footswitch
 
@@ -174,10 +174,10 @@ works as usual. A MIDI controller can also tap the global tempo; see
 [Tap tempo and MIDI Clock](MIDI%20Command.md#tap-tempo-and-midi-clock).
 
 While a tempo effect is on, the footswitch light flashes **yellow** on the
-beat: on its usual DISPLAY → LED ON colour, or on blue while the TAP TEMPO
+beat: on its usual FOOTSWITCH → LED ON colour, or on blue while the TAP TEMPO
 screen is open. An effect that is off keeps its LED OFF colour. GLOBAL SETTINGS → TAP TEMPO → **TEMPO LIGHT**
 turns the flashing off. On any other effect the footswitch works as usual (a
-press switches it, a hold opens the tuner or goes back, as DISPLAY → HOLD sets);
+press switches it, a hold opens the tuner or goes back, as FOOTSWITCH → HOLD sets);
 select a non-tempo block first to use the hold.
 DIGI with FOOT=HOLD, WARBLE with MODE=UNLATCH and FREEZE with FOOT=LATCH or
 MOMENT (and the momentary effects) keep their own footswitch behavior.
@@ -287,27 +287,37 @@ effect leaves free, so its longest TIME depends on that effect:
 | Beside | Longest TIME (DIGI, TAPE) |
 |---|---|
 | DUCKVERB | 800 ms (all of it) |
-| LOFI | about 630 ms |
+| LOFI, REVERSE in QUALITY STD | about 630 ms |
 | VERBITY2 / CLEARCOAT in QUALITY STD | about 605 / 560 ms |
-| REVERSE, PITCHDLY | about 258 ms |
+| SHIMMER in QUALITY STD | about 305 ms |
+| REVERSE in QUALITY HQ, PITCHDLY | about 258 ms |
 | FREEZE | about 200 ms |
-| SHIMMER | about 165 ms |
+| SHIMMER in QUALITY HQ | about 165 ms |
 | CLEARCOAT / VERBITY2 in QUALITY HQ | about 120 / 70 ms |
 
 PING's longest TIME is half of these (its memory holds two hops, at most 400 ms), BBD
-keeps its full 300 ms beside DUCKVERB, LOFI and the STD reverbs, and TAPE in QUALITY
+keeps its full 300 ms beside DUCKVERB, LOFI, SHIMMER STD, REVERSE STD and the STD reverbs, and TAPE in QUALITY
 STD reaches twice the time. TIME keeps its full range and its stored value: when it
 is set past the room, the screen shows the longest time with MAX (for example
 165MAX) and the delay plays that; with the other effect removed it plays the stored
 time again. A tap tempo that does not fit is halved (a quarter becomes an eighth) so
-the echoes stay on the beat. Switching VERBITY2 or CLEARCOAT between STD and HQ
-changes the room and restarts the delay empty, and VERBITY2 or CLEARCOAT itself starts empty when a
+the echoes stay on the beat. Switching VERBITY2, CLEARCOAT, SHIMMER or REVERSE between STD and HQ
+changes the room and restarts the delay empty, and the effect itself starts empty when a
 delay joins or leaves it. ANT DELAY cannot join such a pair,
 and two delays still do not share the memory. A block the pedal refuses for this
 shows **MEMORY IN USE** with the block in the way (SHARES WITH SHIMMER).
 
+**DUCKVERB** can also move to the reverb memory. When no REVERB, SPACE or SPRING is in
+the chain, a DUCKVERB beside another effect that uses the delay memory plays from the
+reverb memory instead, with the same sound, so it fits beside DELAY, SHIMMER, FREEZE,
+LOFI, VERBITY2, CLEARCOAT and the others, and beside a pair such as SHIMMER and DIGI.
+It starts empty (about 12 ms of dry) when it moves. With DIGI, TAPE, BBD or PING alone it
+stays in the delay memory as before. Adding REVERB, SPACE or SPRING to such a chain is
+refused with MEMORY IN USE (SHARES WITH DUCKVERB), because DUCKVERB needs that memory.
+
 Only a delay and a reverb that share the memory load the larger code that lets
-them share it (BBD, TAPE, PING, CLEARCOAT and VERBITY2 have two sizes). Any other chain
+them share it (BBD, TAPE, PING, CLEARCOAT, VERBITY2, SHIMMER and REVERSE have two sizes),
+and only a DUCKVERB on the reverb memory loads its larger code. Any other chain
 loads the smaller code these effects had before, so every chain that fitted the
 pedal's effect memory before still fits it.
 
@@ -322,7 +332,7 @@ feeds more octave back into the reverb, so it climbs octave by octave while the
 plain reverb stays the body, with a soft halo of the octave on top), **MIX** the balance between
 the guitar and the reverb (100 = reverb only), **TONE** how bright the tail stays (lower keeps the rising octaves
 soft), **SIZE** the size of the room. It uses the delay memory: DELAY cannot
-share a chain with it, and DIGI, TAPE, BBD or PING can, with TIME up to about 165 ms
+share a chain with it, and DIGI, TAPE, BBD or PING can, with TIME up to about 305 ms (165 ms in QUALITY HQ)
 (see A delay beside a reverb that uses the delay memory; ANT DELAY, a short
 slapback, fits beside it too); it costs about 1.5 times
 TAPE's DSP. It starts about 23 ms after you switch it on (it clears its memory first). The octave
@@ -366,13 +376,13 @@ the CHAIN or STOMP screen:
 
 | FOOT | Footswitch |
 |---|---|
-| BYPASS | The usual tap: switches FREEZE on and off (a hold opens the tuner or goes back, as DISPLAY → HOLD sets) |
+| BYPASS | The usual tap: switches FREEZE on and off (a hold opens the tuner or goes back, as FOOTSWITCH → HOLD sets) |
 | LATCH (default) | A press sets HOLD to ON, the next press sets it to OFF, however long you hold it. The footswitch does not open the tuner or go back |
 | MOMENT | HOLD is ON while you keep the footswitch down and OFF when you let go (the hold does nothing else) |
 
 With LATCH or MOMENT, freezing a FREEZE that is switched off also switches it
 on, and the footswitch light is on while the pad is held. CTL mode (GLOBAL
-SETTINGS → DISPLAY → FOOTSWITCH = CTL) takes priority on the CHAIN screen.
+SETTINGS → FOOTSWITCH → FOOTSW = CTL) takes priority on the CHAIN screen.
 FREEZE uses the delay memory, so it cannot share a chain with SHIMMER or
 DELAY; DIGI, TAPE, BBD or PING can share it, with TIME up to about 200 ms.
 
@@ -875,6 +885,14 @@ resonant low-pass that opens with your attack. **SENS** is how far it opens,
 self-oscillates), **DECAY** how long it takes to close again and **BLEND**
 mixes the dry bass with the filter (100 = filter only).
 
+**BASSEQ** (DYNAMICS / EQ, BASS GRAPHIC EQ) is a seven-band graphic EQ for
+bass with the bands of the Boss GEB-7: **50** and **120** Hz for the low end,
+**400**, **500** and **800** Hz for the mids, **4.5K** for the attack of
+fingers and pick and **10K** for the top. Each band is ±15 dB (0 = flat) and
+**LEVEL** is the output, ±15 dB, so it also works as a boost or a cut. The
+three mids are narrower than the other bands, so they stay apart. It needs no
+delay or modulation memory.
+
 ### Guitar pedals on bass (INSTR)
 
 Many guitar models have a last setting, **INSTR**, with two values. **GTR**
@@ -888,8 +906,8 @@ tune, and only the mids and highs are driven, filtered or modulated.
   OCTAVIA, CLEARDRV): the drive works above about 160 to 200 Hz and the clean
   lows are mixed back under it at the effect's LEVEL. The fuzzes and high-gain
   models also soften the fizz above about 5 kHz.
-- **Modulation** (PHASE, LADY, JET, VIBE, WARBLE, FOXY, ROTARY, ENSEMBLE,
-  FLUTTER): the sweep works above about 100 to 150 Hz, so the low notes keep
+- **Modulation** (PHASE, LADY, JET, VIBE, WARBLE, FOXY, ROTARY, CHORUS, WARM,
+  ENSEMBLE, FLUTTER): the sweep works above about 100 to 150 Hz, so the low notes keep
   their level and pitch. PHASE and VIBE also sweep an octave lower, into the
   bass's range. WARBLE and FLUTTER keep the lows at the vibrato's centre delay,
   and ROTARY keeps the lowest notes out of the drum's swirl.
@@ -1250,7 +1268,7 @@ The song card shows the song name in a band and the current part below it
 (refer to [Pedal Screens](Pedal%20Screens.md#songs)). Tap the footswitch to advance a part. From a song's last part, the next tap
 loads the next song's first part. It stops at the end of the setlist.
 
-A footswitch hold goes to the previous part when DISPLAY → **HOLD** is **BACK**
+A footswitch hold goes to the previous part when FOOTSWITCH → **HOLD** is **BACK**
 (on the song card and on the chain); with **TUNER** (default) it opens the tuner.
 Previous part crosses song boundaries and stops at the beginning. Press PARA
 for the next song; turn PARA to go back to the chain. With LIST set to SETLIST,
@@ -1279,7 +1297,7 @@ open a menu or edit a setting; turn to change the value and press again.
 and exits.
 
 <table><tr>
-<td align="center"><img src="../assets/docs/screen-settings.png" alt="GLOBAL SETTINGS: AUDIO, DISPLAY, TAP TEMPO (turn on for SYSTEM)" width="330"><br><sub>GLOBAL SETTINGS: AUDIO, DISPLAY, TAP TEMPO; turn on for SYSTEM</sub></td>
+<td align="center"><img src="../assets/docs/screen-settings.png" alt="GLOBAL SETTINGS: AUDIO, DISPLAY, FOOTSWITCH (turn on for TAP TEMPO and SYSTEM)" width="330"><br><sub>GLOBAL SETTINGS: AUDIO, DISPLAY, FOOTSWITCH; turn on for TAP TEMPO and SYSTEM</sub></td>
 <td align="center"><img src="../assets/docs/screen-settings-tap-tempo.png" alt="TAP TEMPO: on/off, note and target; turn on for TEMPO LED" width="330"><br><sub>TAP TEMPO: on/off, note and target; turn on for TEMPO LED</sub></td>
 </tr></table>
 
@@ -1297,10 +1315,10 @@ and exits.
 | DISPLAY | **LIST** | PRESETS (default), SETLIST | What the LIST screen before block 1 shows: the preset card or the song card. With SETLIST the pedal starts on the song card |
 | DISPLAY | **CHAIN** (signal chain size) | SMALL, MEDIUM (default), LARGE | Size of the CHAIN home screen. SMALL: every block in a 3×3 grid. MEDIUM (default): the 2×3 grid; with more than six blocks, turning PARA past the last block shows the next page (dots at the bottom right). LARGE: the selected block large in the centre with its category, its neighbours either side and a dot per block below. PARA and the footswitch work the same in all three |
 | DISPLAY | **BRIGHT** | 0–100% in steps of 10, default 100% | Screen brightness |
-| DISPLAY | **HOLD** | TUNER (default), BACK | What a footswitch hold does on every home screen (chain, Stomp, LIST screen). TUNER: open the tuner. BACK: the previous preset, or the previous song part when LIST is SETLIST; the screen stays |
-| DISPLAY | **FOOTSW** | BLOCK (selected block, default), CTL, A/B | Shown while HOME is CHAIN. BLOCK: the footswitch switches the selected block. CTL: a tap toggles the current preset’s CTL-enabled effects on the chain (Stomp always switches the selected block). A/B: a tap swaps the current preset and the one before it |
-| DISPLAY | **LED ON** | EFFECT (default), MINT, GREEN, BLUE, ICE, PURPLE, PINK, RED, ORANGE, YELLOW, WHITE | Footswitch light while the selected effect is on. EFFECT uses the colour of the selected effect's category. The footswitch shows the colour while you choose it |
-| DISPLAY | **LED OFF** | DARK (default), RED, BLUE, WHITE, EFFECT (all dim) | Footswitch light while the selected effect is off. Both can also be chosen on the website's Controller page |
+| FOOTSWITCH | **FOOTSW** | BLOCK (selected block, default), CTL, A/B | Shown while HOME is CHAIN. BLOCK: the footswitch switches the selected block. CTL: a tap toggles the current preset’s CTL-enabled effects on the chain (Stomp always switches the selected block). A/B: a tap swaps the current preset and the one before it |
+| FOOTSWITCH | **HOLD** | TUNER (default), BACK | What a footswitch hold does on every home screen (chain, Stomp, LIST screen). TUNER: open the tuner. BACK: the previous preset, or the previous song part when LIST is SETLIST; the screen stays |
+| FOOTSWITCH | **LED ON** | EFFECT (default), MINT, GREEN, BLUE, ICE, PURPLE, PINK, RED, ORANGE, YELLOW, WHITE | Footswitch light while the selected effect is on. EFFECT uses the colour of the selected effect's category. The footswitch shows the colour while you choose it |
+| FOOTSWITCH | **LED OFF** | DARK (default), RED, BLUE, WHITE, EFFECT (all dim) | Footswitch light while the selected effect is off. Both can also be chosen on the website's Controller page |
 | TAP TEMPO | **TAP TEMPO** | OFF (default), ON | OFF: usual footswitch. ON: on a delay or modulation effect, taps set the tempo and a hold switches it on/off; the light flashes on the beat |
 | TAP TEMPO | **NOTE** (tap note) | 1/4 (default), 1/8 DOT, 1/8 | The note a tap sets. Also applies to MIDI tap and MIDI Clock |
 | TAP TEMPO | **TARGET** (tap target) | BLOCK (default), ALL | BLOCK: a footswitch tap sets the selected effect. ALL: it sets every tempo effect in the chain (GLOBAL TAP) |
@@ -1316,7 +1334,7 @@ the same when switching presets. It also remains active during MIDI global
 bypass, as an output correction. Flat global EQ skips its audio processing.
 Leave GLOBAL SETTINGS with BACK to save it with the other settings.
 
-To use the tuner, set DISPLAY → HOLD to TUNER (the default) and hold the
+To use the tuner, set FOOTSWITCH → HOLD to TUNER (the default) and hold the
 footswitch on a home screen. Holding never switches the selected block: bypass
 happens only when a short tap is released. Tap the
 footswitch to exit. In the tuner, press PARA to unlock reference adjustment,
@@ -1392,7 +1410,7 @@ the [Effects list](Effects%20list.md).
 4. Save to an unused preset using PRESETS → destination → SAVE.
 5. Turn PARA back from block 1 to the preset card and tap the footswitch to
    step through saved sounds.
-6. Hold the footswitch to tune (DISPLAY → HOLD = TUNER), then tap it to return.
+6. Hold the footswitch to tune (FOOTSWITCH → HOLD = TUNER), then tap it to return.
 7. Back up the saved bank from the website before making larger changes.
 
 More detail: [Website Guide](Website%20Guide.md) ·

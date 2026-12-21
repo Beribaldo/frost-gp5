@@ -71,8 +71,26 @@ class InputTests(unittest.TestCase):
         a=(ct.c_uint8*49)();ptr=ct.cast(ct.byref(a,1),ct.POINTER(ct.c_uint8))
         for i,b in enumerate(p):ptr[i]=b
         c.input_inplace(ptr,12);self.assertEqual(bytes(a)[1:],first)
-        for p,status in [(p[:-1],2),(struct.pack('<HHII',0x7f36,12,2,1),3),(struct.pack('<HHII',0x7f36,12,1,0),4),(p+b'0',2)]:
+        for p,status in [(p[:-1],2),(struct.pack('<HHII',0x7f36,12,3,1),3),(struct.pack('<HHII',0x7f36,12,1,0),4),(p+b'0',2)]:
             raw=self.exchange(c,p);v=struct.unpack('<HH11I',raw);self.assertEqual(v[4],status);self.assertFalse(any(v[5:]))
+    def test_version_two_reads_the_peak_since_the_last_window_and_version_one_keeps_the_boot_peak(self):
+        # The website's level meters (web/live.js): version 2 windows the peak; version 1 is unchanged.
+        c=self.libs[1];c.input_empty()
+        def window(cmd,token):
+            v=struct.unpack('<HH11I',self.exchange(c,struct.pack('<HHII',cmd,12,2,token)))
+            self.assertEqual((v[0],v[1],v[2],v[3],v[4]),(cmd,48,2,token,0));return v
+        def block(level):
+            samples=(ct.c_int32*64)(*([level]*64));self.assertEqual(c.input_audio(samples,1),1)
+        block(1<<29);v=window(0x7f36,5);self.assertEqual(v[8],1<<29)
+        out=window(0x7f35,6);self.assertGreater(struct.unpack('<f',struct.pack('<I',out[6]))[0],0.)
+        block(1<<27);v=window(0x7f36,7);self.assertEqual(v[8],1<<27)
+        out=window(0x7f35,8);quiet=struct.unpack('<f',struct.pack('<I',out[6]))[0]
+        self.assertEqual(window(0x7f36,9)[8],0)                       # nothing since the last window
+        self.assertEqual(struct.unpack('<f',struct.pack('<I',window(0x7f35,10)[6]))[0],0.)
+        r=self.read(c);self.assertEqual(r['absolute_peak'],1<<29)    # the boot peak survives the windows
+        o=output_meter.read(lambda p:self.exchange(c,p));self.assertGreater(o['peak'],quiet)
+        c.protocol_init();self.assertEqual(self.read(c)['absolute_peak'],0)
+        self.assertEqual(output_meter.read(lambda p:self.exchange(c,p))['peak'],0.)
     def test_decoder_rejects_corrupt_ranges_counters_source_and_tokens(self):
         c=self.libs[1];c.input_sample(123);raw=self.exchange(c,input_meter.request())
         for offset,value in [(8,2),(20,124),(28,1),(32,2),(40,2),(44,0)]:

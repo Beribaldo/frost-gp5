@@ -75,6 +75,7 @@
 #include "../effects/grain/grain.h"
 #include "../effects/pad/pad.h"
 #include "../effects/harmny/harmny.h"
+#include "../effects/basseq/basseq.h"
 #include "../effects/antdly/antdly.h"
 #include "../effects/hlpf/hlpf.h"
 #include "../effects/gain/gain.h"
@@ -98,6 +99,7 @@ typedef union {
     struct { FrostIR *ir; float cut[FROST_IR_CUT_STATE]; } ir_cut;
     FrostDelay *delay; /* separate caller-owned large workspace */
     FrostModulation *modulation;
+    FrostChorusState chorus;  /* CHORUS: the same ring pointer first, then INSTR BASS's split (effects/chorus) */
     FrostReverbWorkspace *reverb;
     /* Appended pedal-inspired models. Large histories stay in the exclusive
      * class workspaces; only filters/LFOs/envelopes live per slot. */
@@ -185,6 +187,7 @@ typedef union {
     FrostGrain grain;         /* effects/grain (ring first: the delay ring, as TAPE) */
     FrostPad pad;             /* effects/pad (ring first: the delay ring, as TAPE) */
     FrostHarmny harmny;       /* effects/harmny (ring first: the modulation ring) */
+    FrostBassEq basseq;       /* effects/basseq */
 
 } FrostEffectState;
 #if defined(__arm__)

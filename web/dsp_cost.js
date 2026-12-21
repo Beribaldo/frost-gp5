@@ -45,18 +45,57 @@ export function roomFor(catalog, types, vals, s) {
     fits: (type, eff) => addCost(type, eff) <= left };
 }
 /**
+ * The delay memory's rule for a whole chain, as engine/metadata.h frost_ring_step / frost_ring_admits /
+ * frost_ring_layout_of: { ok, pair, moved }. Two delay-memory effects (room 2) share it only as a tail delay (DIGI,
+ * TAPE, BBD, PING) beside an owner that leaves room, and without ANT DELAY; ANT DELAY (ringTail) joins at most one
+ * that leaves its tail free. 2026-12-20 (option 2): one DUCKVERB (duckMoves) plays from the reverb memory instead when
+ * no reverb (room 4) is on the board, beside another delay-memory effect, unless it is the owner beside one tail delay.
+ */
+export function ringRule(catalog, types) {
+  let a = 0, d = 0, k = 0, tail = false, owner = false, fills = false, rev = false;
+  for (const t of types) {
+    const e = catalog.effects[t];
+    if (!e) continue;
+    if (e.ringTail) a++;
+    if (e.room === 4) rev = true;
+    if (e.room !== 2) continue;
+    if (e.duckMoves) { k++; continue; }
+    d++;
+    if (e.tailDelay) tail = true;
+    if (e.tailOwner) owner = true;
+    if (!e.leavesTail) fills = true;
+  }
+  const moved = k > 0 && !rev && d + k >= 2 && !(k === 1 && d === 1 && tail) ? 1 : 0, users = d + k - moved;
+  const ok = a <= 1 && (users <= 1 ? !(a && fills) : users === 2 && !a && tail && (owner || k > moved));
+  return { ok, pair: users === 2, moved: moved === 1 };
+}
+/**
  * Whether the types' code fits the pedal's effect memory: effects with the same code (the amp heads) are counted once.
  * With a second pool (codePool2) the code may be shared out between the two, and no effect crosses from one to the other.
  */
 function codeFits(catalog, types) {
-  // 2026-12-20: a tail delay beside an owner (two delay-memory effects) runs a bigger copy of its code, ringCode
-  // (firmware.h FROST_OVL_RING_MODULES); every other chain counts each effect's own code, as before tail delays.
-  const pair = types.filter(t => catalog.effects[t]?.room === 2).length === 2;
-  const code = t => (pair && catalog.effects[t]?.ringCode) || catalog.effects[t]?.code;
+  // 2026-12-20: a tail delay beside an owner runs a bigger copy of its code, ringCode (firmware.h
+  // FROST_OVL_RING_MODULES), and so does a DUCKVERB on the reverb memory; every other chain counts each effect's own code.
+  const { pair, moved } = ringRule(catalog, types);
+  const code = t => ((catalog.effects[t]?.duckMoves ? moved : pair) && catalog.effects[t]?.ringCode) || catalog.effects[t]?.code;
   const sizes = [...new Map(types.map(code).filter(Boolean)).values()], total = sizes.reduce((a, b) => a + b, 0);
   let first = new Set([0]);   // every amount the first pool can be filled to
   for (const n of sizes) first = new Set([...first, ...[...first].map(u => u + n).filter(u => u <= catalog.codePool)]);
   return total - Math.max(...first) <= (catalog.codePool2 || 0);
+}
+/** Whether these types may share the delay memory (ringRule). */
+export const ringAdmits = (catalog, types) => ringRule(catalog, types).ok;
+const onRing = e => e?.room === 2 || !!e?.ringTail;
+/**
+ * The block the pedal names in its MEMORY IN USE popup when `type` cannot join the delay memory beside `others` (in
+ * slot order), as firmware/controller/editor_client.h editor_holder: the first that cannot share it with `type`
+ * alone, else the first one on it (only all of them together refuse). A reverb is refused by the DUCKVERB that plays
+ * from its memory.
+ */
+function ringHolder(catalog, others, type) {
+  if (!onRing(catalog.effects[type])) return others.find(t => catalog.effects[t]?.duckMoves);
+  const on = others.filter(t => onRing(catalog.effects[t]));
+  return on.find(u => !ringAdmits(catalog, [type, u])) ?? on[0];
 }
 /**
  * Why the pedal would refuse effect `type` in slot s, or null. The same checks as the firmware's route admission
@@ -64,24 +103,53 @@ function codeFits(catalog, types) {
  *  { kind: 'shared', with } the effect `with` (a type on the board) already uses the memory both need,
  *  { kind: 'tail', with } ANT DELAY and `with` cannot share the delay memory (ANT DELAY needs its free end),
  *  { kind: 'memory' } the chain's effect code would not fit (CHAIN TOO BIG), { kind: 'dsp' } too heavy (DSP LIMIT).
+ * `with` is the block the pedal's MEMORY IN USE popup names.
  */
 export function refusal(catalog, types, vals, s, type) {
   const eff = catalog?.effects[type], others = types.filter((t, i) => i !== s && t !== EMPTY);
   if (!eff || types[s] === Number(type)) return null;
-  const same = eff.room ? others.filter(t => catalog.effects[t]?.room === eff.room) : [];
+  const same = eff.room && eff.room !== 2 ? others.filter(t => catalog.effects[t]?.room === eff.room) : [];
   if (eff.room && catalog.rooms && same.length >= catalog.rooms[eff.room]) return { kind: 'shared', with: same[0] };
-  // 2026-12-20: two delay-memory effects (room 2) share it only as a tail delay (DIGI, TAPE, BBD, PING) beside an owner
-  // that leaves room (engine/metadata.h frost_ring_step), and without ANT DELAY.
-  if (eff.room === 2 && same.length) {
-    const o = catalog.effects[same[0]], pair = (eff.tailDelay && o?.tailOwner) || (eff.tailOwner && o?.tailDelay);
-    if (!pair || others.some(t => catalog.effects[t]?.ringTail)) return { kind: 'shared', with: same[0] };
+  // The delay memory's rule (ringRule); a reverb (room 4) also counts, as it keeps DUCKVERB on the delay memory.
+  if ((onRing(eff) || eff.room === 4) && !ringAdmits(catalog, [...others, Number(type)])) {
+    const u = ringHolder(catalog, others, Number(type)), ant = onRing(eff) && !!eff.ringTail !== !!catalog.effects[u]?.ringTail;
+    return { kind: ant ? 'tail' : 'shared', with: u };
   }
-  // ANT DELAY takes the delay memory's tail (engine/metadata.h frost_antdly_step): one of it, beside no delay-room
-  // effect (room 2) but those that leave the tail free. { kind: 'tail', with } names the one in the way.
-  const ant = others.find(t => catalog.effects[t]?.ringTail), fills = t => catalog.effects[t]?.room === 2 && !catalog.effects[t]?.leavesTail;
-  if (eff.ringTail && ant !== undefined) return { kind: 'shared', with: ant };
-  if (eff.ringTail && others.some(fills)) return { kind: 'tail', with: others.find(fills) };
-  if (ant !== undefined && fills(Number(type))) return { kind: 'tail', with: ant };
   if (catalog.codePool && !codeFits(catalog, [...others, Number(type)])) return { kind: 'memory' };
   return roomFor(catalog, types, vals, s)?.fits(type, eff) === false ? { kind: 'dsp' } : null;
+}
+/*
+ * A tail delay's longest TIME beside its owner (engine/metadata.h frost_ring_tail_start, _tail_len, _tail_most and
+ * firmware/controller/slot_editor.h tail_cap_ms, which shows it as "165MAX"). Ring words each owner keeps from the
+ * start, by type; SHIMMER, REVERSE, VERBITY2 and CLEARCOAT by their QUALITY [parameter, words at 0, words at 1].
+ */
+export const RING = {
+  words: 22088, tails: { 17: 2, 18: 0, 42: 0, 60: 0 },   // DIGI, BBD, TAPE, PING: the TIME parameter
+  start: { 70: 17634, 96: 16384, 72: 8192, 74: 4096 },   // FREEZE, PITCHDLY, LOFI, DUCKVERB
+  byQuality: { 68: [6, 15360, 18432], 71: [4, 8192, 16384], 73: [5, 20520, 8736], 75: [3, 9728, 19424] },   // SHIMMER, REVERSE (0 STD, 1 HQ), VERBITY2 (0 HQ, 1 STD), CLEARCOAT (0 STD, 1 HQ)
+};
+const BBD = 18, TAPE = 42, PING = 60;
+/**
+ * { p, ms, owner } when the delay in slot s is a tail delay beside an owner and its TIME (parameter p) stops at ms
+ * there, or null. TIME keeps its range and its value; the pedal plays at most ms (a tap halves to fit).
+ */
+export function tailCap(catalog, types, vals, s) {
+  const t = types?.[s], p = RING.tails[t];
+  if (p === undefined || !catalog?.effects[t]) return null;
+  let ring = types.map((u, i) => [u, i]).filter(([u]) => catalog.effects[u]?.room === 2);
+  if (ringRule(catalog, types).moved) { const d = ring.find(([u]) => catalog.effects[u].duckMoves); ring = ring.filter(r => r !== d); }   // it plays from the reverb memory
+  if (ring.length !== 2) return null;
+  const [owner, o] = ring.find(([, i]) => i !== s) ?? [];
+  const value = (slot, type, k) => (vals?.[slot]?.type === type ? vals[slot].values?.[k] : undefined) ?? catalog.effects[type]?.params[k]?.initial ?? 0;
+  const q = RING.byQuality[owner];
+  const start = q ? (value(o, owner, q[0]) > 0.5 ? q[2] : q[1]) : RING.start[owner];
+  if (start === undefined) return null;
+  let len = Math.max(0, RING.words - start);
+  if (t === BBD) { let m = 8192; while (m > len) m >>= 1; len = m; }
+  let most = len > 3 ? len - 3 : 0;
+  if (t === PING) most >>= 1;
+  if (t === BBD) most -= Math.floor(most / 512);
+  most = Math.min(most, t === PING ? 8820 : t === BBD ? 6615 : 17640);
+  const ms = Math.floor(most * (t === TAPE && value(s, t, 7) === 1 ? 40 : 20) / 441);
+  return ms < catalog.effects[t].params[p].max ? { p, ms, owner } : null;
 }

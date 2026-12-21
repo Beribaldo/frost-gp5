@@ -83,7 +83,7 @@ class OutputTests(unittest.TestCase):
         with self.assertRaises(ValueError):output_meter.decode(raw[:-1],74)
 
     def test_malformed_and_unaligned_inplace_readback(self):
-        for p,status in [(request()[:-1],2),(request(version=2),3),(request(token=0),4),(b'\0'*12,2),(request()+b'\0',2)]:
+        for p,status in [(request()[:-1],2),(request(version=3),3),(request(token=0),4),(b'\0'*12,2),(request()+b'\0',2)]:
             r=self.send(p);self.assertEqual(r['status'],status)
             self.assertTrue(all(r[k]==0 for k in ('frames','peak','outside','rails','invalid','faults','mute','source')))
         p=request(71);a=(ct.c_uint8*49)();ptr=ct.cast(ct.byref(a,1),ct.POINTER(ct.c_uint8))

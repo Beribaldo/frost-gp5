@@ -9,7 +9,7 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 # The overlay modules, in dsp-data order; firmware/dsp/firmware.h FROST_OVL_MODULES has the same ones.
-OVERLAYS=['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto', 'timmy', 'deess', 'stutter', 'tapestop', 'glitch', 'fracture', 'autopan', 'pitchdly', 'ricochet', 'filtramp', 'havoc', 'bassdrv', 'freqout', 'point', 'gatelope', 'powersag', 'nasty', 'ensemble', 'flutter', 'formant', 'antdly', 'bassamp', 'suboct', 'basswah', 'exciter', 'ampleads', 'steps', 'synth', 'whammy', 'grain', 'pad', 'harmny', 'dm2_ring', 'tape_ring', 'pingpong_ring', 'clearcoat_ring', 'verbity2_ring']
+OVERLAYS=['ts', 'bd2', 'klon', 'bb', 'ocd', 'rat', 'distplus', 'dynacomp', 'compplus', 'ge9', 'ns2', 'phase90', 'univibe', 'tr2', 'mistress', 'm117', 'vb2', 'dd3', 'dm2', 'pog', 'fcm', 'drop', 'ns1x', 'multiband', 'hlpf', 'autowah', 'treble_boost', 'foxx', 'tape', 'vintage_fuzz', 'acoustic', 'ampheads', 'rotary', 'ringmod', 'crusher', 'harmtrem', 'muff', 'swell', 'cali_eq', 'pingpong', 'sl100', 'sd1', 'mt2', 'hm2', 'fz2', 'bass', 'wah', 'shimmer', 'tapesat', 'freeze', 'reverse', 'lofi', 'verbity2', 'duckverb', 'clearcoat', 'clipper', 'doubler', 'dualecho', 'octavia', 'slicer', 'opto', 'timmy', 'deess', 'stutter', 'tapestop', 'glitch', 'fracture', 'autopan', 'pitchdly', 'ricochet', 'filtramp', 'havoc', 'bassdrv', 'freqout', 'point', 'gatelope', 'powersag', 'nasty', 'ensemble', 'flutter', 'formant', 'antdly', 'bassamp', 'suboct', 'basswah', 'exciter', 'ampleads', 'steps', 'synth', 'whammy', 'grain', 'pad', 'harmny', 'basseq', 'dm2_ring', 'tape_ring', 'pingpong_ring', 'clearcoat_ring', 'verbity2_ring', 'duckverb_ring', 'shimmer_ring', 'reverse_ring']
 def stage(platform,destination,controller='generic',bank=None,audio_input='synthetic',audio_output='muted',cab_ir=None,hot_ram=False,service_window_cycles=None,control_scheduler=False,cab_ir_taps=128,large_code=False,dsp_64k=False,flash_hash=False,xflash=False,overlays=False,reverb_int16=False,dsp_usage=False,fcm_bench=False,ir_link=False,media_platform=None,channel='release',beta_number=1,controller_delay=False):
     from version import build_version,staged_header
     release_version=build_version(ROOT,channel,beta_number)
@@ -235,7 +235,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
                        'ASSERT(%s >= __ovl_%s_start && %s < __ovl_%s_end && %s + 1 - __ovl_%s_start < 65536, "overlay %s: entry")\n'
                        %(i,i,i,i,i,i,fn,i,fn,i,fn,i,i) for i,fn in rows)
         if ir_link and media_platform is not None:
-            checks+='ASSERT(__frost_ram_last_start == 0x1001CBE0, "frost_ovl_pool2 moved: see `unused` in FrostOvlPlanCache")\n'
+            checks+='ASSERT(__frost_ram_last_start == 0x1001CBE0, "frost_ovl_pool2 moved: FrostOvlPlanCache (1252 bytes) has no room left")\n'
         link.write_text(link.read_text()+checks)
         builder=destination/'platform/dsp/build.py';btext=builder.read_text();n5='"--only-section=.lcode", str(elf), str(xbin)'
         if btext.count(n5)!=1:raise ValueError('Pinned dsp-data objcopy mismatch')
@@ -265,7 +265,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
             '            f = l.split()\n'
             '            if len(f) == 3 and f[2] in pinned: seen.setdefault(f[2], []).append(int(f[0], 16))\n'
             '        moved = {n: [hex(x) for x in seen.get(n, [])] for n, a in pinned.items() if seen.get(n) != [a]}\n'
-            '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache.unused, FROST_OVL_POOL): {moved}")\n'
+            '        if moved: raise SystemExit(f"pinned LARGE addresses moved (FrostOvlPlanCache, FROST_OVL_POOL): {moved}")\n'
             '        print("DSP pinned LARGE addresses: %%d OK" %% len(pinned))\n'%pinned+needle))
     if overlays:
         # 2026-12-19: a module runs from its copy in the LARGE pool, so a PC-relative branch out of it (VERBITY2's

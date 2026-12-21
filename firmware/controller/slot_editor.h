@@ -78,7 +78,7 @@ static FrostCaptureClient capture_client;
 static FrostFcmClient fcm_client;
 static FrostGlobalClient global_client;
 static FrostTunerClient tuner_client;
-/* Stage 2c: footswitch hold on a home screen opens the tuner, or steps back with DISPLAY -> HOLD = BACK (docs/User%20Guide.md). */
+/* Stage 2c: footswitch hold on a home screen opens the tuner, or steps back with FOOTSWITCH -> HOLD = BACK (docs/User%20Guide.md). */
 static unsigned foot_down,foot_long,foot_pending,tuner_ref_dirty,tuner_ref_unlocked;
 static uint32_t foot_down_ms;
 static unsigned tuner_home;                      /* the home view to return to */
@@ -86,7 +86,7 @@ static unsigned tuner_home;                      /* the home view to return to *
 enum { SET_IN_GAIN, SET_OUT_LEVEL, SET_OUT_MODE, SET_CAB, SET_BRIGHT, SET_HOME, SET_HOLD, SET_VERSION, SET_RESET, SET_FACTORY, SET_EQ_BASS, SET_EQ_MIDDLE, SET_EQ_TREBLE, SET_TAP_NOTE, SET_TEMPO_LIGHT, SET_TAP_TEMPO, SET_TAP_TARGET, SET_BACK, SET_FOOTSWITCH, SET_FIRMWARE, SET_DIRECT_MONITOR, SET_BLUETOOTH, SET_LED_ON, SET_LED_OFF, SET_CHAIN, SET_LIST, SET_USB_REC, SET_INSTRUMENT, SET_ROWS };
 #define FROST_LONG_PRESS_MS 700u
 #define FROST_HOME_RETURN_MS 15000u
-/* DISPLAY -> LED ON / LED OFF (global_settings.h FROST_LED_*): names on screen and colours (0..32 per channel).
+/* FOOTSWITCH -> LED ON / LED OFF (global_settings.h FROST_LED_*): names on screen and colours (0..32 per channel).
  * MINT and DIM RED are the platform's own on/bypass light; EFFECT uses the category colour of the selected effect. */
 static const char *const led_on_names[FROST_LED_ON_CHOICES]={"MINT","GREEN","BLUE","ICE","PURPLE","PINK","RED","ORANGE","YELLOW","WHITE","EFFECT"};
 static const uint32_t led_on_rgb[FROST_LED_ON_CHOICES]={1u,GP5_LED(0,32,0),GP5_LED(0,6,32),GP5_LED(6,22,32),GP5_LED(18,0,32),GP5_LED(32,3,16),GP5_LED(32,0,0),GP5_LED(32,9,0),GP5_LED(32,26,0),GP5_LED(28,32,32),0u};
@@ -95,26 +95,29 @@ static const uint32_t led_off_rgb[FROST_LED_OFF_CHOICES]={0u,GP5_LED(0,0,0),GP5_
 /* 32k: Global settings is a menu tree. Entries are SET_* rows (leaves),
  * SET_BACK (one level up; saves and leaves at the top) or a submenu. The
  * highlighted leaf stays in settings_row, so editing is unchanged. */
-enum { SM_TOP, SM_AUDIO, SM_DISPLAY, SM_SYSTEM, SM_EQ, SM_TAP, SM_MENUS };
-enum { SE_AUDIO=32, SE_DISPLAY, SE_SYSTEM, SE_EQ, SE_TAP };
+/* 2026-12-19: the footswitch settings (what a tap does, HOLD, LED ON, LED OFF) have their own FOOTSWITCH menu, out of
+ * DISPLAY. Only the menus moved: the settings and their storage are unchanged. */
+enum { SM_TOP, SM_AUDIO, SM_DISPLAY, SM_SYSTEM, SM_EQ, SM_TAP, SM_FOOT, SM_MENUS };
+enum { SE_AUDIO=32, SE_DISPLAY, SE_SYSTEM, SE_EQ, SE_TAP, SE_FOOT };
 static const uint8_t settings_menus[SM_MENUS][9]={
-    {SE_AUDIO,SE_DISPLAY,SE_TAP,SE_SYSTEM,SET_BACK,255,255,255,255},
+    {SE_AUDIO,SE_DISPLAY,SE_FOOT,SE_TAP,SE_SYSTEM,SET_BACK,255,255,255},
 #ifdef FROST_USB_AUDIO
     {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_DIRECT_MONITOR,SET_USB_REC,SET_INSTRUMENT,SET_BACK},
 #else
     {SET_IN_GAIN,SET_OUT_LEVEL,SET_OUT_MODE,SET_CAB,SE_EQ,SET_INSTRUMENT,SET_BACK,255,255},
 #endif
-    {SET_HOME,SET_CHAIN,SET_FOOTSWITCH,SET_LIST,SET_BRIGHT,SET_HOLD,SET_LED_ON,SET_LED_OFF,SET_BACK},
+    {SET_HOME,SET_CHAIN,SET_LIST,SET_BRIGHT,SET_BACK,255,255,255,255},
 #ifdef FROST_USB_AUDIO
     {SET_FIRMWARE,SET_VERSION,SET_BLUETOOTH,SET_RESET,SET_FACTORY,SET_BACK,255,255,255},
 #else
     {SET_FIRMWARE,SET_VERSION,SET_RESET,SET_FACTORY,SET_BACK,255,255,255,255},
 #endif
     {SET_EQ_BASS,SET_EQ_MIDDLE,SET_EQ_TREBLE,SET_BACK,255,255,255,255,255},
-    {SET_TAP_TEMPO,SET_TAP_NOTE,SET_TAP_TARGET,SET_TEMPO_LIGHT,SET_BACK,255,255,255,255}};
+    {SET_TAP_TEMPO,SET_TAP_NOTE,SET_TAP_TARGET,SET_TEMPO_LIGHT,SET_BACK,255,255,255,255},
+    {SET_FOOTSWITCH,SET_HOLD,SET_LED_ON,SET_LED_OFF,SET_BACK,255,255,255,255}};
 /* Submenu entry SE_* <-> menu SM_*: SE_AUDIO..SE_SYSTEM map in order. */
-static unsigned settings_submenu(unsigned entry){return entry==SE_EQ?SM_EQ:entry==SE_TAP?SM_TAP:SM_AUDIO+entry-SE_AUDIO;}
-static unsigned settings_menu_entry(unsigned menu){return menu==SM_EQ?SE_EQ:menu==SM_TAP?SE_TAP:SE_AUDIO+menu-SM_AUDIO;}
+static unsigned settings_submenu(unsigned entry){return entry==SE_EQ?SM_EQ:entry==SE_TAP?SM_TAP:entry==SE_FOOT?SM_FOOT:SM_AUDIO+entry-SE_AUDIO;}
+static unsigned settings_menu_entry(unsigned menu){return menu==SM_EQ?SE_EQ:menu==SM_TAP?SE_TAP:menu==SM_FOOT?SE_FOOT:SE_AUDIO+menu-SM_AUDIO;}
 static unsigned settings_menu,settings_pos;
 static unsigned factory_stage,settings_row,settings_dirty,settings_confirm,para_down,para_long,current_preset,last_preset_dirty,boot_load_done;
 /* The website's looper (CC 42 on channel 16, midi_control.h): while the page keeps sending it, the footswitch light
@@ -326,9 +329,14 @@ static int tap_param(unsigned type)
  * range and the stored value; the screen shows the cap with MAX, and a tap halves to fit. */
 static unsigned tail_cap_ms(unsigned slot)
 {
-    unsigned i,t=editor.types[slot],o=FROST_SLOT_COUNT,delays=0,q,most,ms;float qv=0.0f;const FrostControlEffect *e;
+    unsigned i,t=editor.types[slot],o=FROST_SLOT_COUNT,delays=0,q,most,ms,st=0,duck=0;float qv=0.0f;const FrostControlEffect *e;
     if(slot>=FROST_SLOT_COUNT || !frost_ring_tail_ok(t))return 0;
-    for(i=0;i<FROST_SLOT_COUNT;++i)if(frost_type_is_delay(editor.types[i])){++delays;if(i!=slot)o=i;}
+    /* option 2: a DUCKVERB that plays from the reverb memory is not on the ring (engine/chain.h frost_ring_bind) */
+    for(i=0;i<FROST_SLOT_COUNT;++i)st=frost_ring_step(st,editor.types[i]);
+    duck=frost_ring_duck_moves(st);
+    for(i=0;i<FROST_SLOT_COUNT;++i)if(frost_type_is_delay(editor.types[i])){
+        if(duck && editor.types[i]==FROST_DUCKVERB){duck=0;continue;}
+        ++delays;if(i!=slot)o=i;}
     if(delays!=2u || o==FROST_SLOT_COUNT || !frost_ring_owner_ok(editor.types[o]))return 0;
     q=frost_ring_owner_q(editor.types[o]);if(q<FROST_PARAMETERS)qv=(float)editor_integer(&editor,o,q);
     most=frost_ring_tail_most(t,frost_ring_tail_len(t,frost_ring_tail_start(editor.types[o],qv)));
@@ -630,8 +638,8 @@ static uint16_t part_color(const char *name,unsigned index)
 static void render_stage2b(const char *message)
 {
     static const char *const labels[SET_ROWS]={"INPUT GAIN","OUTPUT LEVEL","OUTPUT MODE","CAB OVERRIDE","BRIGHTNESS","HOME SCREEN","FOOTSWITCH HOLD","VERSION","RESET SETTINGS","FACTORY RESET","GLOBAL BASS","GLOBAL MIDDLE","GLOBAL TREBLE","TAP NOTE","TEMPO LIGHT","TAP TEMPO","TAP TARGET","BACK","FOOTSWITCH","FIRMWARE","DIRECT MONITORING","BLUETOOTH","LED ON","LED OFF","SIGNAL CHAIN","LIST","USB RECORDING","INSTRUMENT"};
-    static const char *const menus[]={"AUDIO","DISPLAY","SYSTEM","GLOBAL EQ","TAP TEMPO"};
-    static const char *const titles[SM_MENUS]={"GLOBAL SETTINGS","AUDIO","DISPLAY","SYSTEM","AUDIO / GLOBAL EQ","TAP TEMPO"};
+    static const char *const menus[]={"AUDIO","DISPLAY","SYSTEM","GLOBAL EQ","TAP TEMPO","FOOTSWITCH"};
+    static const char *const titles[SM_MENUS]={"GLOBAL SETTINGS","AUDIO","DISPLAY","SYSTEM","AUDIO / GLOBAL EQ","TAP TEMPO","FOOTSWITCH"};
     unsigned i;char value[24];
     if(view==SETTINGS || view==SETTINGS_VALUE){
         /* three big rows, no hint line; the labels short for the screen (the settings are unchanged) */
@@ -1058,7 +1066,7 @@ return 0;
  * (TEMPO LIGHT), on a Frost-blue base while TAP mode is open. */
 #define FROST_LED_YELLOW GP5_LED(32,26,0)
 #define FROST_LED_BLUE GP5_LED(5,20,32)
-/* The light of an effect that is on / off, in the colours chosen in DISPLAY -> LED ON / LED OFF. While one of
+/* The light of an effect that is on / off, in the colours chosen in FOOTSWITCH -> LED ON / LED OFF. While one of
  * those two values is being changed, the footswitch shows it, whatever the effect is doing. */
 static unsigned led_colour(unsigned on)
 {
@@ -1530,7 +1538,7 @@ static void foot_press(uint32_t now)
     if(tap_tempo_on() && !mode && (view==CHAIN || view==STOMP) && tap_param(editor.types[selected])>=0){
         foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;tap_pending=1;tap_press_ms=now;return;   /* 32v: tap on release, on/off on hold */
     }
-    if(is_home_view(view) && !(view!=PRESET_HOME && held)){        /* hold: tuner or back (DISPLAY -> HOLD) */
+    if(is_home_view(view) && !(view!=PRESET_HOME && held)){        /* hold: tuner or back (FOOTSWITCH -> HOLD) */
         foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;
         if(view==PRESET_HOME)return;                                  /* next preset on release */
         foot_pending=1u+selected;                                     /* toggled on a short release; a hold (tuner or back) cancels it */
@@ -1541,7 +1549,7 @@ static void foot_press(uint32_t now)
     if(mode==4){if(freeze_hold(selected,1)){foot_held=1+selected;changed=1;++generation;}return;}
     if(editor_queue_enable(&editor,selected,!editor.desired_enabled[selected])){changed=1;++generation;}
 }
-/* DISPLAY -> FOOTSWITCH = A/B: a tap goes to the preset loaded before this one, however it was loaded, and the next
+/* FOOTSWITCH -> FOOTSW = A/B: a tap goes to the preset loaded before this one, however it was loaded, and the next
  * tap comes back. With none yet (or erased since), the next stored preset. A tap while a preset waits to load
  * cancels it: back to the one playing. */
 static unsigned ab_target(void)
@@ -1549,7 +1557,7 @@ static unsigned ab_target(void)
     if(midi_preset<FROST_PRESETS)return current_preset;
     return ab_preset<FROST_PRESETS && ab_preset!=current_preset && store_preset(ab_preset)?ab_preset:preset_step(current_preset,1);
 }
-/* DISPLAY -> HOLD = BACK: a footswitch hold on any home screen steps back once in the LIST: the previous
+/* FOOTSWITCH -> HOLD = BACK: a footswitch hold on any home screen steps back once in the LIST: the previous
  * song part when LIST is SETLIST (or on the song card), else the previous stored preset. The view stays. At the
  * first part of the setlist, or with nothing stored, the hold does nothing (like a tap at the last part). */
 static void foot_hold_back(void)

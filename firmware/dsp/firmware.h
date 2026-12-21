@@ -142,6 +142,13 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_run(const float *dry,flo
 #endif
 static FrostOutputMeter frost_output_meter;
 static FrostInputMeter frost_input_meter;
+/* 2026-12-19, the website's level meters: the peak since boot that version 1 of the input and output reads
+ * reports, kept while version 2 reads windows (frost_meter_read). With overlays (the release image) the 8 bytes
+ * are FrostOvlPlanCache.meter, the cache's last unused words, so no pinned LARGE address moves (2026-12-21). */
+typedef struct {uint32_t input;float output;} FrostMeterHeld;
+#ifndef FROST_OVERLAYS
+static FrostMeterHeld frost_meter_held;
+#endif
 static FrostLinkRx frost_link_rx;
 #ifdef GP5_LARGE
 #ifndef FROST_CONTROLLER_DELAY
@@ -255,12 +262,13 @@ static inline __attribute__((always_inline)) uint8_t *frost_ovl_at(unsigned offs
     M(swell,FROST_SWELL,frost_swell_sample) \
     M(cali_eq,FROST_CALI_EQ,frost_cali_eq_sample) \
     M(pingpong,FROST_PINGPONG,frost_pingpong_sample) \
-    M(sl100,FROST_SL100,frost_sl100_sample)     M(sd1,FROST_SD1,frost_sd1_sample)     M(mt2,FROST_MT2,frost_mt2_sample)     M(hm2,FROST_HM2,frost_hm2_sample)     M(fz2,FROST_FZ2,frost_fz2_sample)     M(bass,FROST_BASS,frost_bass_sample)     M(wah,FROST_WAH,frost_wah_sample)     M(shimmer,FROST_SHIMMER,frost_shimmer_sample)     M(tapesat,FROST_TAPESAT,frost_tapesat_sample)     M(freeze,FROST_FREEZE,frost_freeze_sample)     M(reverse,FROST_REVERSE,frost_reverse_sample)     M(lofi,FROST_LOFI,frost_lofi_sample)     M(verbity2,FROST_VERBITY2,frost_verbity2_sample)     M(duckverb,FROST_DUCKVERB,frost_duckverb_sample) M(clearcoat,FROST_CLEARCOAT,frost_clearcoat_sample) M(clipper,FROST_CLIPPER,frost_clipper_sample) M(doubler,FROST_DOUBLER,frost_doubler_sample) M(dualecho,FROST_DUALECHO,frost_dualecho_sample) M(octavia,FROST_OCTAVIA,frost_octavia_sample) M(slicer,FROST_SLICER,frost_slicer_sample) M(opto,FROST_OPTO,frost_opto_sample)     M(timmy,FROST_TIMMY,frost_timmy_sample)     M(deess,FROST_DEESS,frost_deess_sample)     M(stutter,FROST_STUTTER,frost_stutter_sample)     M(tapestop,FROST_TAPESTOP,frost_tapestop_sample)     M(glitch,FROST_GLITCH,frost_glitch_sample)     M(fracture,FROST_FRACTURE,frost_fracture_sample)     M(autopan,FROST_AUTOPAN,frost_autopan_sample)     M(pitchdly,FROST_PITCHDLY,frost_pitchdly_sample)     M(ricochet,FROST_RICOCHET,frost_ricochet_sample)     M(filtramp,FROST_FILTRAMP,frost_filtramp_sample)     M(havoc,FROST_HAVOC,frost_havoc_sample)     M(bassdrv,FROST_BASSDRV,frost_bassdrv_sample)     M(freqout,FROST_FREQOUT,frost_freqout_sample)     M(point,FROST_POINT,frost_point_sample)     M(gatelope,FROST_GATELOPE,frost_gatelope_sample)     M(powersag,FROST_POWERSAG,frost_powersag_sample)     M(nasty,FROST_NASTY,frost_nasty_sample)     M(ensemble,FROST_ENSEMBLE,frost_ensemble_sample)     M(flutter,FROST_FLUTTER,frost_flutter_sample)     M(formant,FROST_FORMANT,frost_formant_sample) M(antdly,FROST_ANTDLY,frost_antdly_sample) M(bassamp,FROST_BASSAMP,frost_bassamp_sample) M(suboct,FROST_SUBOCT,frost_suboct_sample) M(basswah,FROST_BASSWAH,frost_basswah_sample) M(exciter,FROST_EXCITER,frost_exciter_sample) M(ampleads,FROST_JCM800,frost_amplead_sample) M(steps,FROST_STEPS,frost_steps_sample) M(synth,FROST_SYNTH,frost_synth_sample) M(whammy,FROST_WHAMMY,frost_whammy_sample) M(grain,FROST_GRAIN,frost_grain_sample) M(pad,FROST_PAD,frost_pad_sample) M(harmny,FROST_HARMNY,frost_harmny_sample)
+    M(sl100,FROST_SL100,frost_sl100_sample)     M(sd1,FROST_SD1,frost_sd1_sample)     M(mt2,FROST_MT2,frost_mt2_sample)     M(hm2,FROST_HM2,frost_hm2_sample)     M(fz2,FROST_FZ2,frost_fz2_sample)     M(bass,FROST_BASS,frost_bass_sample)     M(wah,FROST_WAH,frost_wah_sample)     M(shimmer,FROST_SHIMMER,frost_shimmer_sample)     M(tapesat,FROST_TAPESAT,frost_tapesat_sample)     M(freeze,FROST_FREEZE,frost_freeze_sample)     M(reverse,FROST_REVERSE,frost_reverse_sample)     M(lofi,FROST_LOFI,frost_lofi_sample)     M(verbity2,FROST_VERBITY2,frost_verbity2_sample)     M(duckverb,FROST_DUCKVERB,frost_duckverb_sample) M(clearcoat,FROST_CLEARCOAT,frost_clearcoat_sample) M(clipper,FROST_CLIPPER,frost_clipper_sample) M(doubler,FROST_DOUBLER,frost_doubler_sample) M(dualecho,FROST_DUALECHO,frost_dualecho_sample) M(octavia,FROST_OCTAVIA,frost_octavia_sample) M(slicer,FROST_SLICER,frost_slicer_sample) M(opto,FROST_OPTO,frost_opto_sample)     M(timmy,FROST_TIMMY,frost_timmy_sample)     M(deess,FROST_DEESS,frost_deess_sample)     M(stutter,FROST_STUTTER,frost_stutter_sample)     M(tapestop,FROST_TAPESTOP,frost_tapestop_sample)     M(glitch,FROST_GLITCH,frost_glitch_sample)     M(fracture,FROST_FRACTURE,frost_fracture_sample)     M(autopan,FROST_AUTOPAN,frost_autopan_sample)     M(pitchdly,FROST_PITCHDLY,frost_pitchdly_sample)     M(ricochet,FROST_RICOCHET,frost_ricochet_sample)     M(filtramp,FROST_FILTRAMP,frost_filtramp_sample)     M(havoc,FROST_HAVOC,frost_havoc_sample)     M(bassdrv,FROST_BASSDRV,frost_bassdrv_sample)     M(freqout,FROST_FREQOUT,frost_freqout_sample)     M(point,FROST_POINT,frost_point_sample)     M(gatelope,FROST_GATELOPE,frost_gatelope_sample)     M(powersag,FROST_POWERSAG,frost_powersag_sample)     M(nasty,FROST_NASTY,frost_nasty_sample)     M(ensemble,FROST_ENSEMBLE,frost_ensemble_sample)     M(flutter,FROST_FLUTTER,frost_flutter_sample)     M(formant,FROST_FORMANT,frost_formant_sample) M(antdly,FROST_ANTDLY,frost_antdly_sample) M(bassamp,FROST_BASSAMP,frost_bassamp_sample) M(suboct,FROST_SUBOCT,frost_suboct_sample) M(basswah,FROST_BASSWAH,frost_basswah_sample) M(exciter,FROST_EXCITER,frost_exciter_sample) M(ampleads,FROST_JCM800,frost_amplead_sample) M(steps,FROST_STEPS,frost_steps_sample) M(synth,FROST_SYNTH,frost_synth_sample) M(whammy,FROST_WHAMMY,frost_whammy_sample) M(grain,FROST_GRAIN,frost_grain_sample) M(pad,FROST_PAD,frost_pad_sample) M(harmny,FROST_HARMNY,frost_harmny_sample) M(basseq,FROST_BASSEQ,frost_basseq_sample)
 /* 2026-12-20 (ring parts, effects/delay/delay.h FROST_RING_PARTS): the tail delays' kernels with the tail path, and
- * CLEARCOAT's and VERBITY2's that leave them room, after every other module. A chain loads one of them instead of the type's own
+ * CLEARCOAT's, VERBITY2's, SHIMMER's and REVERSE's that leave them room, after every other module. A chain loads one of them instead of the type's own
  * module only while a tail delay shares the ring with an owner (frost_ovl_module_of); every other chain loads the
- * small modules, the sizes of before tail delays. */
-#define FROST_OVL_RING_MODULES(M) M(dm2_ring,FROST_DM2,frost_dm2_ring_sample) M(tape_ring,FROST_TAPE,frost_tape_ring_sample) M(pingpong_ring,FROST_PINGPONG,frost_pingpong_ring_sample) M(clearcoat_ring,FROST_CLEARCOAT,frost_clearcoat_ring_sample) M(verbity2_ring,FROST_VERBITY2,frost_verbity2_ring_sample)
+ * small modules, the sizes of before tail delays. 2026-12-20 (option 2): DUCKVERB's part plays from the reverb
+ * workspace too; a chain loads it only while frost_ring_duck_moves takes a DUCKVERB off the ring. */
+#define FROST_OVL_RING_MODULES(M) M(dm2_ring,FROST_DM2,frost_dm2_ring_sample) M(tape_ring,FROST_TAPE,frost_tape_ring_sample) M(pingpong_ring,FROST_PINGPONG,frost_pingpong_ring_sample) M(clearcoat_ring,FROST_CLEARCOAT,frost_clearcoat_ring_sample) M(verbity2_ring,FROST_VERBITY2,frost_verbity2_ring_sample) M(duckverb_ring,FROST_DUCKVERB,frost_duckverb_ring_sample) M(shimmer_ring,FROST_SHIMMER,frost_shimmer_ring_sample) M(reverse_ring,FROST_REVERSE,frost_reverse_ring_sample)
 typedef char frost_side_block_matches[(GP5_BLOCK==FROST_SIDE_BLOCK)?1:-1];
 #define FROST_OVL_EXTERN(id,type,fn) extern char __ovl_##id##_start[],__ovl_##id##_end[];
 FROST_OVL_MODULES(FROST_OVL_EXTERN)
@@ -295,24 +303,29 @@ typedef struct {uint8_t index[FROST_EFFECT_CAPACITY];FrostOvlRow modules[FROST_M
     FrostOvlSet placed,copy_mask;           /* modules intact in the pool; modules the current copy writes */
     uint32_t loaded_inv_high[FROST_OVL_MASK_WORDS-2u];   /* frost_ovl_loaded_inv goes on here: VARS does not grow */
     uint16_t at[FROST_MODULE_CAPACITY];     /* pool offset of each placed module */
-    uint32_t unused[2];                     /* keeps preset_transfer and all after it, frost_ovl_pool2 included, in place. 2026-12-16: was 72;
-                                              * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module) */
+    FrostMeterHeld meter;                   /* the level meters' held peaks (frost_meter_held). Was uint32_t unused[2], which keeps
+                                              * preset_transfer and all after it, frost_ovl_pool2 included, in place: 2026-12-16 was 72;
+                                              * the 280 bytes went to modules[] and at[] (FROST_MODULE_CAPACITY 80 -> 108, 10 bytes a module);
+                                              * 2026-12-21 the last 8 to the meters. No room is left here. */
 } FrostOvlPlanCache;
 /* The size is pinned: preset_transfer (0x1001C7E0) and frost_ovl_pool2 (0x1001CBE0) follow this object in LARGE. */
 typedef char FrostOvlPlanCacheSize[(sizeof(FrostOvlPlanCache)==1252u)?1:-1];
 extern FrostOvlPlanCache frost_ovl_plan_cache;
-/* The module of type t (1-based, 0: none) in a chain where ring says whether a tail delay shares the ring with an
- * owner: then the pair's types run their ring parts where they have one (FROST_OVL_RING_MODULES), else every type
- * its own module. */
-static inline __attribute__((always_inline)) unsigned frost_ovl_module_of(unsigned t,unsigned ring)
+#define frost_meter_held (frost_ovl_plan_cache.meter)   /* the level meters' held peaks: see FrostMeterHeld */
+/* The module of type t (1-based, 0: none) in a chain whose ring layout is `layout` (engine/metadata.h
+ * frost_ring_layout): bit 0, a tail delay shares the ring with an owner, and the pair's types run their ring parts where
+ * they have one (FROST_OVL_RING_MODULES); bit 1, a DUCKVERB plays from the reverb workspace, and DUCKVERB runs its part.
+ * Else every type its own module. */
+static inline __attribute__((always_inline)) unsigned frost_ovl_module_of(unsigned t,unsigned layout)
 {
     unsigned i,m=frost_ovl_plan_cache.index[t];
-    if(ring && frost_type_is_delay(t))for(i=FROST_OVL_RING_FIRST;i<FROST_OVL_MODULE_COUNT;++i)if(frost_ovl_plan_cache.modules[i].type==t){m=i+1u;break;}
+    if(t==FROST_DUCKVERB?(layout&2u):(layout&1u) && frost_type_is_delay(t))
+        for(i=FROST_OVL_RING_FIRST;i<FROST_OVL_MODULE_COUNT;++i)if(frost_ovl_plan_cache.modules[i].type==t){m=i+1u;break;}
     return m;
 }
-/* Whether the chain's types pair a tail delay with an owner: two delay-class blocks (admission allows no other pair). */
-static inline __attribute__((always_inline)) unsigned frost_ovl_ring_pair(const unsigned *types)
-{unsigned i,d=0;for(i=0;i<FROST_SLOTS;++i)d+=types[i]<FROST_EFFECTS && frost_type_is_delay(types[i]);return d==2u;}
+/* The ring layout of the chain's types (admission has already checked them). */
+static inline __attribute__((always_inline)) unsigned frost_ovl_ring_layout(const unsigned *types)
+{return frost_ring_layout(types,FROST_SLOTS);}
 void frost_ovl_plan_load(const void *chain);
 void frost_ovl_plan_init(void);
 void frost_ovl_plan_copy_start(void);
@@ -381,8 +394,8 @@ FROST_COLD int frost_ovl_fits(const unsigned *types)
 /* 9-slot work: block entries of overlay types. A block entry lives in the same module as
  * the type's sample entry, so its loaded copy is at the loaded sample entry plus the
  * same distance. Dsp-data flash (runs once per route change; DSP code flash is full). */
-#define FROST_OVL_BLOCKS(B) B(FROST_DELUXE,frost_amphead_sample,frost_amphead_block) B(FROST_JCM800,frost_amplead_sample,frost_amplead_block) B(FROST_BD2,frost_bd2_sample,frost_bd2_block) B(FROST_KLON,frost_klon_sample,frost_klon_block) B(FROST_BLUESBREAKER,frost_bluesbreaker_sample,frost_bluesbreaker_block) B(FROST_RAT,frost_rat_sample,frost_rat_block) B(FROST_DISTPLUS,frost_distplus_sample,frost_distplus_block) B(FROST_TS,frost_ts_sample,frost_ts_block) B(FROST_DD3,frost_dd3_sample,frost_dd3_block) B(FROST_GE9,frost_ge9_sample,frost_ge9_block) B(FROST_OCD,frost_ocd_sample,frost_ocd_block) B(FROST_CALI_EQ,frost_cali_eq_sample,frost_cali_eq_block) B(FROST_SD1,frost_sd1_sample,frost_sd1_block) B(FROST_MT2,frost_mt2_sample,frost_mt2_block) B(FROST_HM2,frost_hm2_sample,frost_hm2_block) B(FROST_FZ2,frost_fz2_sample,frost_fz2_block) B(FROST_TAPE,frost_tape_sample,frost_tape_block) B(FROST_DM2,frost_dm2_sample,frost_dm2_block) B(FROST_WAH,frost_wah_sample,frost_wah_block) B(FROST_SHIMMER,frost_shimmer_sample,frost_shimmer_block) B(FROST_TAPESAT,frost_tapesat_sample,frost_tapesat_block) B(FROST_FREEZE,frost_freeze_sample,frost_freeze_block) B(FROST_REVERSE,frost_reverse_sample,frost_reverse_block) B(FROST_LOFI,frost_lofi_sample,frost_lofi_block) B(FROST_VERBITY2,frost_verbity2_sample,frost_verbity2_block) B(FROST_DUCKVERB,frost_duckverb_sample,frost_duckverb_block) B(FROST_CLEARCOAT,frost_clearcoat_sample,frost_clearcoat_block) B(FROST_CLIPPER,frost_clipper_sample,frost_clipper_block) B(FROST_DOUBLER,frost_doubler_sample,frost_doubler_block) B(FROST_DUALECHO,frost_dualecho_sample,frost_dualecho_block) B(FROST_OCTAVIA,frost_octavia_sample,frost_octavia_block) B(FROST_SLICER,frost_slicer_sample,frost_slicer_block) B(FROST_OPTO,frost_opto_sample,frost_opto_block) B(FROST_POG,frost_octave_sample,frost_octave_block) B(FROST_DROP,frost_drop_sample,frost_drop_block) B(FROST_ACOUSTIC,frost_acoustic_sample,frost_acoustic_block) B(FROST_VINTAGE_FUZZ,frost_vintage_fuzz_sample,frost_vintage_fuzz_block) B(FROST_UNIVIBE,frost_univibe_sample,frost_univibe_block) B(FROST_MUFF,frost_muff_sample,frost_muff_block) B(FROST_BASSAMP,frost_bassamp_sample,frost_bassamp_block) B(FROST_SUBOCT,frost_suboct_sample,frost_suboct_block) B(FROST_BASSWAH,frost_basswah_sample,frost_basswah_block) B(FROST_HLPF,frost_hlpf_sample,frost_hlpf_block) B(FROST_TIMMY,frost_timmy_sample,frost_timmy_block) B(FROST_DEESS,frost_deess_sample,frost_deess_block) B(FROST_EXCITER,frost_exciter_sample,frost_exciter_block) B(FROST_STUTTER,frost_stutter_sample,frost_stutter_block) B(FROST_TAPESTOP,frost_tapestop_sample,frost_tapestop_block) B(FROST_GLITCH,frost_glitch_sample,frost_glitch_block) B(FROST_FRACTURE,frost_fracture_sample,frost_fracture_block) B(FROST_AUTOPAN,frost_autopan_sample,frost_autopan_block) B(FROST_PITCHDLY,frost_pitchdly_sample,frost_pitchdly_block)     B(FROST_RICOCHET,frost_ricochet_sample,frost_ricochet_block) B(FROST_FILTRAMP,frost_filtramp_sample,frost_filtramp_block) B(FROST_FORMANT,frost_formant_sample,frost_formant_block) B(FROST_HAVOC,frost_havoc_sample,frost_havoc_block) B(FROST_BASSDRV,frost_bassdrv_sample,frost_bassdrv_block) B(FROST_PHASE90,frost_phase90_sample,frost_phase90_block) B(FROST_TR2,frost_tr2_sample,frost_tr2_block) B(FROST_MISTRESS,frost_mistress_sample,frost_mistress_block) B(FROST_M117,frost_m117_sample,frost_m117_block) B(FROST_VB2,frost_vb2_sample,frost_vb2_block) B(FROST_NS1X,frost_ns1x_sample,frost_ns1x_block) B(FROST_MULTIBAND,frost_multiband_sample,frost_multiband_block) B(FROST_AUTOWAH,frost_autowah_sample,frost_autowah_block) B(FROST_FOXX,frost_foxx_sample,frost_foxx_block) B(FROST_ROTARY,frost_rotary_sample,frost_rotary_block) B(FROST_RINGMOD,frost_ringmod_sample,frost_ringmod_block) B(FROST_HARMTREM,frost_harmtrem_sample,frost_harmtrem_block) B(FROST_SWELL,frost_swell_sample,frost_swell_block) B(FROST_FREQOUT,frost_freqout_sample,frost_freqout_block) B(FROST_POINT,frost_point_sample,frost_point_block) B(FROST_GATELOPE,frost_gatelope_sample,frost_gatelope_block) B(FROST_POWERSAG,frost_powersag_sample,frost_powersag_block) B(FROST_NASTY,frost_nasty_sample,frost_nasty_block) B(FROST_ENSEMBLE,frost_ensemble_sample,frost_ensemble_block) B(FROST_FLUTTER,frost_flutter_sample,frost_flutter_block) B(FROST_ANTDLY,frost_antdly_sample,frost_antdly_block) B(FROST_STEPS,frost_steps_sample,frost_steps_block) B(FROST_SYNTH,frost_synth_sample,frost_synth_block) B(FROST_WHAMMY,frost_whammy_sample,frost_whammy_block) B(FROST_GRAIN,frost_grain_sample,frost_grain_block) B(FROST_PAD,frost_pad_sample,frost_pad_block) B(FROST_HARMNY,frost_harmny_sample,frost_harmny_block)
-#define FROST_OVL_RING_BLOCKS(B) B(FROST_DM2,frost_dm2_ring_sample,frost_dm2_ring_block) B(FROST_TAPE,frost_tape_ring_sample,frost_tape_ring_block) B(FROST_CLEARCOAT,frost_clearcoat_ring_sample,frost_clearcoat_ring_block) B(FROST_VERBITY2,frost_verbity2_ring_sample,frost_verbity2_ring_block)   /* the ring parts' (PING has no block entry) */
+#define FROST_OVL_BLOCKS(B) B(FROST_DELUXE,frost_amphead_sample,frost_amphead_block) B(FROST_JCM800,frost_amplead_sample,frost_amplead_block) B(FROST_BD2,frost_bd2_sample,frost_bd2_block) B(FROST_KLON,frost_klon_sample,frost_klon_block) B(FROST_BLUESBREAKER,frost_bluesbreaker_sample,frost_bluesbreaker_block) B(FROST_RAT,frost_rat_sample,frost_rat_block) B(FROST_DISTPLUS,frost_distplus_sample,frost_distplus_block) B(FROST_TS,frost_ts_sample,frost_ts_block) B(FROST_DD3,frost_dd3_sample,frost_dd3_block) B(FROST_GE9,frost_ge9_sample,frost_ge9_block) B(FROST_OCD,frost_ocd_sample,frost_ocd_block) B(FROST_CALI_EQ,frost_cali_eq_sample,frost_cali_eq_block) B(FROST_SD1,frost_sd1_sample,frost_sd1_block) B(FROST_MT2,frost_mt2_sample,frost_mt2_block) B(FROST_HM2,frost_hm2_sample,frost_hm2_block) B(FROST_FZ2,frost_fz2_sample,frost_fz2_block) B(FROST_TAPE,frost_tape_sample,frost_tape_block) B(FROST_DM2,frost_dm2_sample,frost_dm2_block) B(FROST_WAH,frost_wah_sample,frost_wah_block) B(FROST_SHIMMER,frost_shimmer_sample,frost_shimmer_block) B(FROST_TAPESAT,frost_tapesat_sample,frost_tapesat_block) B(FROST_FREEZE,frost_freeze_sample,frost_freeze_block) B(FROST_REVERSE,frost_reverse_sample,frost_reverse_block) B(FROST_LOFI,frost_lofi_sample,frost_lofi_block) B(FROST_VERBITY2,frost_verbity2_sample,frost_verbity2_block) B(FROST_DUCKVERB,frost_duckverb_sample,frost_duckverb_block) B(FROST_CLEARCOAT,frost_clearcoat_sample,frost_clearcoat_block) B(FROST_CLIPPER,frost_clipper_sample,frost_clipper_block) B(FROST_DOUBLER,frost_doubler_sample,frost_doubler_block) B(FROST_DUALECHO,frost_dualecho_sample,frost_dualecho_block) B(FROST_OCTAVIA,frost_octavia_sample,frost_octavia_block) B(FROST_SLICER,frost_slicer_sample,frost_slicer_block) B(FROST_OPTO,frost_opto_sample,frost_opto_block) B(FROST_POG,frost_octave_sample,frost_octave_block) B(FROST_DROP,frost_drop_sample,frost_drop_block) B(FROST_ACOUSTIC,frost_acoustic_sample,frost_acoustic_block) B(FROST_VINTAGE_FUZZ,frost_vintage_fuzz_sample,frost_vintage_fuzz_block) B(FROST_UNIVIBE,frost_univibe_sample,frost_univibe_block) B(FROST_MUFF,frost_muff_sample,frost_muff_block) B(FROST_BASSAMP,frost_bassamp_sample,frost_bassamp_block) B(FROST_SUBOCT,frost_suboct_sample,frost_suboct_block) B(FROST_BASSWAH,frost_basswah_sample,frost_basswah_block) B(FROST_HLPF,frost_hlpf_sample,frost_hlpf_block) B(FROST_TIMMY,frost_timmy_sample,frost_timmy_block) B(FROST_DEESS,frost_deess_sample,frost_deess_block) B(FROST_EXCITER,frost_exciter_sample,frost_exciter_block) B(FROST_STUTTER,frost_stutter_sample,frost_stutter_block) B(FROST_TAPESTOP,frost_tapestop_sample,frost_tapestop_block) B(FROST_GLITCH,frost_glitch_sample,frost_glitch_block) B(FROST_FRACTURE,frost_fracture_sample,frost_fracture_block) B(FROST_AUTOPAN,frost_autopan_sample,frost_autopan_block) B(FROST_PITCHDLY,frost_pitchdly_sample,frost_pitchdly_block)     B(FROST_RICOCHET,frost_ricochet_sample,frost_ricochet_block) B(FROST_FILTRAMP,frost_filtramp_sample,frost_filtramp_block) B(FROST_FORMANT,frost_formant_sample,frost_formant_block) B(FROST_HAVOC,frost_havoc_sample,frost_havoc_block) B(FROST_BASSDRV,frost_bassdrv_sample,frost_bassdrv_block) B(FROST_PHASE90,frost_phase90_sample,frost_phase90_block) B(FROST_TR2,frost_tr2_sample,frost_tr2_block) B(FROST_MISTRESS,frost_mistress_sample,frost_mistress_block) B(FROST_M117,frost_m117_sample,frost_m117_block) B(FROST_VB2,frost_vb2_sample,frost_vb2_block) B(FROST_NS1X,frost_ns1x_sample,frost_ns1x_block) B(FROST_MULTIBAND,frost_multiband_sample,frost_multiband_block) B(FROST_AUTOWAH,frost_autowah_sample,frost_autowah_block) B(FROST_FOXX,frost_foxx_sample,frost_foxx_block) B(FROST_ROTARY,frost_rotary_sample,frost_rotary_block) B(FROST_RINGMOD,frost_ringmod_sample,frost_ringmod_block) B(FROST_HARMTREM,frost_harmtrem_sample,frost_harmtrem_block) B(FROST_SWELL,frost_swell_sample,frost_swell_block) B(FROST_FREQOUT,frost_freqout_sample,frost_freqout_block) B(FROST_POINT,frost_point_sample,frost_point_block) B(FROST_GATELOPE,frost_gatelope_sample,frost_gatelope_block) B(FROST_POWERSAG,frost_powersag_sample,frost_powersag_block) B(FROST_NASTY,frost_nasty_sample,frost_nasty_block) B(FROST_ENSEMBLE,frost_ensemble_sample,frost_ensemble_block) B(FROST_FLUTTER,frost_flutter_sample,frost_flutter_block) B(FROST_ANTDLY,frost_antdly_sample,frost_antdly_block) B(FROST_STEPS,frost_steps_sample,frost_steps_block) B(FROST_SYNTH,frost_synth_sample,frost_synth_block) B(FROST_WHAMMY,frost_whammy_sample,frost_whammy_block) B(FROST_GRAIN,frost_grain_sample,frost_grain_block) B(FROST_PAD,frost_pad_sample,frost_pad_block) B(FROST_HARMNY,frost_harmny_sample,frost_harmny_block) B(FROST_BASSEQ,frost_basseq_sample,frost_basseq_block)
+#define FROST_OVL_RING_BLOCKS(B) B(FROST_DM2,frost_dm2_ring_sample,frost_dm2_ring_block) B(FROST_TAPE,frost_tape_ring_sample,frost_tape_ring_block) B(FROST_CLEARCOAT,frost_clearcoat_ring_sample,frost_clearcoat_ring_block) B(FROST_VERBITY2,frost_verbity2_ring_sample,frost_verbity2_ring_block) B(FROST_DUCKVERB,frost_duckverb_ring_sample,frost_duckverb_ring_block) B(FROST_SHIMMER,frost_shimmer_ring_sample,frost_shimmer_ring_block) B(FROST_REVERSE,frost_reverse_ring_sample,frost_reverse_ring_block)   /* the ring parts' (PING has no block entry) */
 typedef struct {unsigned type;const void *sample,*block;} FrostOvlBlockRow;
 #define FROST_OVL_BLOCK_ROW(type,sample,block) {type,(const void *)sample,(const void *)block},
 static const FrostOvlBlockRow frost_ovl_block_rows[] FROST_XDATA={FROST_OVL_BLOCKS(FROST_OVL_BLOCK_ROW)};
@@ -396,10 +409,11 @@ FROST_XCODE void frost_ovl_map_blocks(void)
         const FrostOvlBlockRow *r=&frost_ovl_block_rows[i];FrostOvlKernel k=frost_ovl_kernel[r->type];
         if(k)frost_ovl_block[r->type]=(FrostBlockFn)((uintptr_t)k+((uintptr_t)r->block-(uintptr_t)r->sample));
     }
-    /* A tail delay beside an owner runs its ring part (frost_ovl_plan_load loaded it): that module's block entry. */
-    if(frost_ring_owner)for(i=0;i<sizeof frost_ovl_ring_block_rows/sizeof frost_ovl_ring_block_rows[0];++i){
+    /* A tail delay beside an owner, or a DUCKVERB off the ring, runs its ring part (frost_ovl_plan_load loaded it):
+     * that module's block entry. */
+    for(i=0;i<sizeof frost_ovl_ring_block_rows/sizeof frost_ovl_ring_block_rows[0];++i){
         const FrostOvlBlockRow *r=&frost_ovl_ring_block_rows[i];FrostOvlKernel k=frost_ovl_kernel[r->type];
-        if(k)frost_ovl_block[r->type]=(FrostBlockFn)((uintptr_t)k+((uintptr_t)r->block-(uintptr_t)r->sample));
+        if(k && (r->type==FROST_DUCKVERB?frost_duckverb_rev!=0:frost_ring_owner!=0))frost_ovl_block[r->type]=(FrostBlockFn)((uintptr_t)k+((uintptr_t)r->block-(uintptr_t)r->sample));
     }
     frost_ts_block_kernel=frost_ovl_block[FROST_TS];frost_dd3_block_kernel=frost_ovl_block[FROST_DD3];   /* keeps the VARS placeholders */
 }
@@ -634,7 +648,7 @@ FROST_COLD static void fw_init(void)
 #endif
 #endif
     frost_timing_init(&frost_timing);
-    unsigned i;frost_tx_init(&frost_link_tx);frost_rx_init(&frost_link_rx);frost_input_init(&frost_input_meter);frost_output_init(&frost_output_meter);frost_chain_init(&frost_chain);rejected=commands=sample_number=0;
+    unsigned i;frost_tx_init(&frost_link_tx);frost_rx_init(&frost_link_rx);frost_input_init(&frost_input_meter);frost_output_init(&frost_output_meter);frost_meter_held.input=0u;frost_meter_held.output=0.0f;frost_chain_init(&frost_chain);rejected=commands=sample_number=0;
 #if !(defined(FROST_IR_LINK) && defined(GP5_LARGE))
 #ifdef FROST_IR_FFT_SPLIT_SPECTRUM
     frost_ir_fft_workspace.spectrum=frost_ir_fft_spectrum;
@@ -868,6 +882,35 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_tuner_ring_back(void)
     line_output.gain=0u;   /* safety net: the master output ramps back up from silence over ~370 ms (frost_line_render) */
 #endif
 }
+/* The input (0x7f36) and output (0x7f35) meters. Version 1 reads the peak since boot, as before. Version 2
+ * (2026-12-19, the website's level meters, web/live.js) reads the peak since the previous version-2 read and
+ * starts the next window; its reply is version 1's layout with version 2 in it. The window's peak is folded
+ * into frost_meter_held first, so version-1 readers (tools/probe_input.py, the audible monitor) see no change.
+ * Cold tail code, called far: the audio path and every existing flash function stay as they were. */
+void frost_meter_read(uint32_t cmd,const uint8_t *p,unsigned n,uint8_t *reply);
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE void frost_meter_read(uint32_t cmd,const uint8_t *p,unsigned n,uint8_t *reply)
+{
+    uint8_t q[12];unsigned i,window=p && n==12u && frost_wire_get32(p+4)==2u;
+    if(window){for(i=0;i<12u;++i)q[i]=p[i];q[4]=1u;p=q;}   /* answered by the version-1 reader, then marked 2 */
+    if(cmd==FROST_INPUT_COMMAND){
+        FrostInputMeter m=frost_input_meter;
+        if(!window && frost_meter_held.input>m.peak)m.peak=frost_meter_held.input;
+        frost_input_read(&m,frost_bench_mute,p,n,reply);
+        if(window && frost_wire_get32(reply+12)==FROST_SLOT_APPLIED){
+            if(frost_input_meter.peak>frost_meter_held.input)frost_meter_held.input=frost_input_meter.peak;
+            frost_input_meter.peak=0u;
+        }
+    }else{
+        FrostOutputMeter m=frost_output_meter;
+        if(!window && frost_meter_held.output>m.peak)m.peak=frost_meter_held.output;
+        frost_output_read(&m,frost_chain.faults,frost_bench_mute,FROST_AUDIO_SOURCE,p,n,reply);
+        if(window && frost_wire_get32(reply+12)==FROST_SLOT_APPLIED){
+            if(frost_output_meter.peak>frost_meter_held.output)frost_meter_held.output=frost_output_meter.peak;
+            frost_output_meter.peak=0.0f;
+        }
+    }
+    if(window)frost_wire_put32(reply+4,2u);
+}
 static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
 {
     unsigned i,b;
@@ -935,14 +978,9 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
         frost_rx_read(&frost_link_rx,FROST_AUDIO_SOURCE,p,n,reply);
         gp5_reply(reply,sizeof(reply));return 1;
     }
-    if(cmd==FROST_INPUT_COMMAND){
+    if(cmd==FROST_INPUT_COMMAND || cmd==FROST_OUTPUT_COMMAND){
         uint8_t reply[FROST_INPUT_REPLY_BYTES];
-        frost_input_read(&frost_input_meter,frost_bench_mute,p,n,reply);
-        gp5_reply(reply,sizeof(reply));return 1;
-    }
-    if(cmd==FROST_OUTPUT_COMMAND){
-        uint8_t reply[FROST_OUTPUT_REPLY_BYTES];
-        frost_output_read(&frost_output_meter,frost_chain.faults,frost_bench_mute,FROST_AUDIO_SOURCE,p,n,reply);
+        FROST_FAR(frost_meter_read)(cmd,p,n,reply);
         gp5_reply(reply,sizeof(reply));return 1;
     }
     if(cmd==FROST_POLICY_COMMAND){

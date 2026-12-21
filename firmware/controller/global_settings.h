@@ -24,7 +24,7 @@ enum { LIST_PRESETS, LIST_SETLIST, LISTS };
 /* Setlists share the unused tail of glb-0. No extra storage sector. */
 static uint32_t globals_record(void)
 {uint32_t d=store_group(FROST_GLB_FIRM,"glb-0",FROST_GLOBAL_GROUP_BYTES);return d?d:store_group(FROST_GLB_FIRM,"glb-0",FROST_GLB_BYTES);}
-enum { FOOT_BLOCK, FOOT_CTL, FOOT_AB };   /* DISPLAY -> FOOTSWITCH: what a tap does on the CHAIN home */
+enum { FOOT_BLOCK, FOOT_CTL, FOOT_AB };   /* FOOTSWITCH -> FOOTSW: what a tap does on the CHAIN home */
 typedef struct {
     int eq_db[3];                    /* output BASS/MIDDLE/TREBLE, -12..12 dB */
     int in_gain_db;                  /* -20..+20 */
@@ -35,7 +35,7 @@ typedef struct {
     unsigned home;                   /* HOME_* */
     unsigned last_preset;            /* 0..59, 255 = none */
     unsigned tuner_ref;              /* tuner reference A4, 425..450 Hz */
-    unsigned foot_hold;              /* DISPLAY -> HOLD, a footswitch hold on any home screen: 0 tuner, 1 back (previous preset / song part) */
+    unsigned foot_hold;              /* FOOTSWITCH -> HOLD, a footswitch hold on any home screen: 0 tuner, 1 back (previous preset / song part) */
     unsigned factory_state;          /* 0 fresh, 1 initialized/skipped, 2 seeding */
     unsigned tap_note;               /* 32t: 0 quarter, 1 dotted eighth, 2 eighth */
     unsigned tempo_light;            /* 32t: 1 = footswitch LED flashes the tempo */
@@ -52,7 +52,7 @@ typedef struct {
     unsigned ab_preset;              /* FOOTSWITCH = A/B: the other preset of the pair, as last written, 255 = none */
     unsigned bass_input;             /* AUDIO -> INSTRUMENT: the INSTR a newly added effect starts with, 0 GTR (default), 1 BASS (slot_editor.h arm_new_effect) */
 } FrostGlobals;
-/* DISPLAY -> LED ON / LED OFF choices (slot_editor.h led_colour). EFFECT follows the selected effect's category colour. */
+/* FOOTSWITCH -> LED ON / LED OFF choices (slot_editor.h led_colour). EFFECT follows the selected effect's category colour. */
 enum { FROST_LED_ON_MINT, FROST_LED_ON_GREEN, FROST_LED_ON_BLUE, FROST_LED_ON_ICE, FROST_LED_ON_PURPLE, FROST_LED_ON_PINK, FROST_LED_ON_RED, FROST_LED_ON_ORANGE, FROST_LED_ON_YELLOW, FROST_LED_ON_WHITE, FROST_LED_ON_EFFECT, FROST_LED_ON_CHOICES };
 enum { FROST_LED_OFF_DIM_RED, FROST_LED_OFF_DARK, FROST_LED_OFF_DIM_BLUE, FROST_LED_OFF_DIM_WHITE, FROST_LED_OFF_DIM_EFFECT, FROST_LED_OFF_CHOICES };
 static FrostGlobals globals;
