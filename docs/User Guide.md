@@ -251,7 +251,7 @@ costs measured for each effect while playing guitar. A chain estimated above
 about 83% of the DSP is refused with **DSP LIMIT**, so it does not overload,
 crackle or mute. The rest is kept for the work around the effects and for
 knob edits: on a fuller chain, turning a knob could make the cabinet IR drop out. The heaviest effects are
-REVERB (about 29% in STD, the default, or 42% in HQ), OCTAVE (about 40%), WHAMMY and HARMNY (see below),
+REVERB (about 31% in STD, the default, or 42% in HQ), OCTAVE (about 40%), WHAMMY and HARMNY (see below),
 NAM capture (about 29% at ENHANCED, 16% at STANDARD) and the UK-800, CALI and BROWN heads (about 25%).
 Some effects cost more or less by one of their settings: SPACE by MODE (ROOM and HALL about 11%, PLATE 14%, MOD 17%),
 WHAMMY by INTERVAL (OCT UP, the default, about 34%, 2OCT UP 45%, the others 26%), HARMNY by VOICE (3RD UP, the

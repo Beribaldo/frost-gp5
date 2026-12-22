@@ -77,7 +77,10 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * 6 dB 2,787). Rounded up. The old blocks measured 3,700 + 7,900 and 12,800 + 12,100 on the pedal.
       * GAIN on the pedal (2026-12-16, beta.13, slot-load meter, alone in slot 1, silent): 20,044, BRIGHT on
       * 20,625, so 21,100 (silent max +2%); the emulator's 5,900 was 3.6x low. */
-     7100,  7500,  6300, 12400, 10400, 22500,   /*  0.. 5 */
+     /* 2026-12-22 pedal (main, image 4b315b37, alone in slot 1, silent, settled windows after start-up, max +2%):
+      * GAIN 0 (settled as one block): 8,166 with BRIGHT, 7,334 cut, so 8,400 (the default setting alone: 7,100);
+      * EQ-9 31, all bands +15 dB: 34,299 in its slot; the block total over the empty chain gave 36,500, kept. */
+     8400,  7500,  6300, 12400, 10400, 22500,   /*  0.. 5 */
      /* 6 CHORUS, 9 TS, 17 DIGI: block entries (B4, 2026-12-01). Pedal, no-limit test image, quiet
       * block total with the block removed from GATE BOOST TS EQ IR CHORUS DIGI SPACE (base 183.5k,
       * two runs): TS 22,200 (was 33,300), CHORUS 17,000 (22,600), DIGI 20,000 (35,400); +100. */
@@ -230,7 +233,7 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * instructions (mono 21,805) against TAPE's 8,321: 28,200 x 22,455 / 8,321
       * = 76,101, rounded up. Replace with the slot-load meter while playing. */
      /* CLEARCOAT pedal 2026-12-17 (1541 HALL, MIX 100, TAIL on, silent): HQ 49,935, STD 31,457; silent
-      * max +2% (frost_load_clearcoat_quality). */
+      * max +2% (frost_load_clearcoat_quality). 2026-12-22 (silent, SELECT 16): HQ 51,230, under the 52,400 kept. */
      52400,
      /* 76 CLIPPER (effects/clipper): three ADAA1 clippers, no workspace. NOT pedal-measured:
       * ARM emulator (tools/shimmer_arm_bench.py, 2026-12-11) block maximum TANH 6,642 (its
@@ -413,7 +416,8 @@ static const uint32_t frost_load_shimmer_quality[2] FROST_XDATA={34400,40900};
  * Cortex-M4, settled 64-sample blocks): STD max 22,565 vs HQ max 37,793
  * instructions/block (0.597x), so STD = 111,700 x 0.597 rounded up: the
  * pre-FDN cost, as it happens. NOT yet measured on the pedal. */
-static const uint32_t frost_load_reverb_quality[2] FROST_XDATA={80300,116000};
+/* 2026-12-22 pedal (silent, settled, +2%): STD 85,577 -> 87,300; the scaled 80,300 was low. */
+static const uint32_t frost_load_reverb_quality[2] FROST_XDATA={87300,116000};
 /* REVERSE by QUALITY 0 = STD (core at 11,025 Hz, twelve taps), 1 = HQ (22,050 Hz, sixteen
  * taps). ARM emulator (tools/shimmer_arm_bench.py, 2026-12-10): block maximum STD 5,103,
  * HQ 9,563 instructions against TAPE's 8,266 = 28,200 cycles. Not yet measured on the pedal. */
@@ -434,6 +438,7 @@ static const uint32_t frost_load_dualecho_quality[2] FROST_XDATA={22100,26900};
  * (tools/verbity2_arm_bench.py, 2026-12-11): STEREO block maximum HQ 19,834, STD 8,896
  * (mono 18,958 / 8,042) against TAPE's 8,317 =
  * 28,200 cycles, rounded up. NOT pedal-measured. */
+/* 2026-12-22 pedal (main, silent, slot alone): STD 23,643. The block total over the empty chain is higher and kept. */
 static const uint32_t frost_load_verbity2_quality[2] FROST_XDATA={61500,35300};
 /* LOFI by QUALITY 0 = STD (C1..C3 in effects/lofi/lofi.c), 1 = HQ (the full tank, LFOs every 16
  * steps). ARM emulator (tools/shimmer_arm_bench.py, 2026-12-10), STEREO block maximum (the
@@ -444,6 +449,7 @@ static const uint32_t frost_load_lofi_quality[2] FROST_XDATA={22200,23900};
  * ARM emulator (tools/shimmer_arm_bench.py, 2026-12-11), STEREO block maximum: STD 13,202, HQ 22,455
  * (mono 12,296 / 21,805) against TAPE's 8,321 = 28,200 cycles: STD 28,200 x 13,202 / 8,321 = 44,742,
  * HQ 76,101, rounded up. NOT pedal-measured. */
+/* 2026-12-22 pedal (main, silent, SELECT 16, slot alone): STD 32,076, HQ 51,230, both under the costs kept here. */
 static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={34100,52400};
 /* GRAIN by QUALITY 0 = ECO (22,050 Hz), 1 = HQ (44,100 Hz) shares DUALECHO's two numbers (STD 22,100, HQ 23,000):
  * the LARGE estimator code (frost_load_mode_cost) is at its pinned size, and a table of its own, or a RAM copy
