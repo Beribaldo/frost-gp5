@@ -1306,6 +1306,43 @@ FROST_NOINLINE FROST_HOT FROST_XCODE unsigned frost_spring_settled(FrostInstance
  * only by these LARGE-resident loops; frost_signal_valid is unchanged. */
 static inline __attribute__((always_inline)) int settled_valid(float x)
 {union {float f;uint32_t u;} v;v.f=x;return (v.u&0x7fffffffu)<=0x41800000u;}
+/* A settled GAIN block repeats the same one-frame gain calculation. Keep
+ * the validity check at each frame so the history stops on the fault. */
+#if defined(FROST_OVERLAYS) && defined(FROST_LARGE_CODE) && defined(__arm__) && defined(GP5_FIRMWARE)
+FROST_NOINLINE FROST_HOT FROST_XCODE_TAIL_APPEND static unsigned gain_settled_block(FrostInstance *s,float *x,unsigned count,float wet)
+#else
+FROST_NOINLINE FROST_HOT FROST_CORE FROST_AUDIO_RAM static unsigned gain_settled(FrostInstance *s,float *x,unsigned count,float wet)
+#endif
+{
+    const float base=frost_db_to_gain(s->current[0]);
+    const float gain=base+(base-base);
+    const float bright=frost_gainboost_brightness(s->current[1]);
+    const float lift=0.6f*bright;
+    float history=s->state.gainboost.bright;
+    unsigned n;
+    for(n=0;n<count;++n){
+        const float in=x[n];
+        const float v=bright>0.001f?frost_gainboost_lift(&history,in,lift):in;
+        float y=v*gain;
+        FROST_OPAQUE(y);
+        x[n]=in+wet*(y-in);
+        if(!settled_valid(x[n]))break;
+    }
+    s->state.gainboost.bright=history;
+    return n;
+}
+#if defined(FROST_OVERLAYS) && defined(FROST_LARGE_CODE) && defined(__arm__) && defined(GP5_FIRMWARE)
+FROST_NOINLINE FROST_HOT FROST_CORE FROST_AUDIO_RAM static unsigned gain_settled(FrostInstance *s,float *x,unsigned count,float wet)
+{
+    if(!count){
+        /* Keep the previous LARGE footprint. The dispatcher handles empty
+         * blocks before selecting this path. */
+        __asm__ volatile(".rept 40\n\tnop\n\t.endr");
+        return 0;
+    }
+    return gain_settled_block(s,x,count,wet);
+}
+#endif
 #define FROST_SETTLED_LOOP(name,expr) \
 FROST_NOINLINE FROST_HOT FROST_CORE FROST_AUDIO_RAM static unsigned name##_settled(FrostInstance *s,float *x,unsigned count,float wet) \
 { \
@@ -1680,10 +1717,7 @@ FROST_HOT FROST_CORE FROST_AUDIO_RAM unsigned frost_instance_process(FrostInstan
 #ifdef frost_active_spring_block
         case FROST_SPRING:return frost_spring_settled(s,x,count,wet);
 #endif
-        /* 2026-12-22: GAIN through its block entry, one call a block. frost_gainboost_block is in
-         * flash; the per-sample loop reached it 64 times a block through a veneer (pedal 21,100
-         * against the emulator's ~6,000). Bit-identical: settled, the gain ramp step is 0. */
-        case FROST_GAIN:return fcm_settled(s,x,count,wet,frost_gainboost_block);
+        case FROST_GAIN:return gain_settled(s,x,count,wet);
         case FROST_GATE:return gate_settled(s,x,count,wet);
         case FROST_EQ:return eq_settled(s,x,count,wet);
         case FROST_DS1:return ds1_settled(s,x,count,wet);

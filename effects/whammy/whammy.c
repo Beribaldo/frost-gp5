@@ -66,7 +66,7 @@ FROST_HOT FROST_NOINLINE FROST_COLD FROST_OVL(whammy) void frost_whammy_block(vo
              if(raising)s->head.best=0;   /* a new note: the raising search starts again from the minimum jump */
              else if(s->head.d>WH_DOWN_MIN+32.0f)frost_ps_jump(&s->head,WH_DOWN_MIN,48u);
          }
-         if(wet>0.0f){c->ratio=ratio;v=whammy_ps_splice(&s->head,h,c,raising || !h->hold);}
+         if(wet>0.0f){c->ratio=ratio;if(raising && target<=2.5f)c->every=frost_ps_up_every(ratio);v=whammy_ps_splice(&s->head,h,c,raising || !h->hold);}
          else frost_ps_splicer_reset(&s->head,WH_DOWN_MIN);   /* at the heel: dry, the head waits at its shortest delay */
         }
         v=in+wet*(v-in);

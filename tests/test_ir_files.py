@@ -123,6 +123,45 @@ class IrFilesTests(unittest.TestCase):
                 self.assertGreater(c.ge_ir_taps(4),1)
                 self.assertNotAlmostEqual(c.ge_ir_coefficient(4,0),1.0)
                 self.assertEqual(c.irf_busy(),0)
+    def test_builtin_clear_advances_one_chunk_per_commit(self):
+        c=self.lib
+        self.put()
+        c.irf_cab(3,1)
+        self.pump()
+        c.irf_cab(3,0)
+        self.pump()
+        builtin=[c.ge_ir_coefficient(3,i) for i in range(512)]
+        c.irf_cab(3,1)
+        self.pump()
+        custom=[c.ge_ir_coefficient(3,i) for i in range(512)]
+        self.assertNotEqual(builtin,custom)
+        token=2000
+
+        def command(op):
+            nonlocal token
+            token+=1
+            request=(ct.c_uint8*32).from_buffer_copy(struct.pack("<HH7I",0x7f4c,32,1,token,op,3,0,0,0))
+            reply=(ct.c_uint8*32)()
+            self.assertEqual(c.irf_command(request,32,reply),32)
+            return struct.unpack_from("<5I",reply,12)
+
+        self.assertEqual(command(3)[:2],(15,1))
+        c.ge_audio(8)
+        self.assertEqual(command(3),(0,5,3,0,0))
+        self.assertEqual([c.ge_ir_coefficient(3,i) for i in range(512)],custom)
+        for chunk in range(1,9):
+            end=64*chunk
+            self.assertEqual(command(2),(0,5 if chunk<8 else 6,3,0,0))
+            self.assertEqual(c.ge_dsp_global(1),1)
+            self.assertEqual([c.ge_ir_coefficient(3,i) for i in range(512)],builtin[:end]+custom[end:])
+            if chunk==3:
+                self.assertEqual(command(3),(0,5,3,0,0))
+        for _ in range(16):
+            result=command(2)
+            c.ge_audio(8)
+            if result[1]==0:break
+        self.assertEqual(result[:2],(0,0))
+        self.assertEqual(c.ge_dsp_global(1),0)
     def test_legacy_quiet_ir_is_calibrated_without_rewriting_stored_record(self):
         c=self.lib;r=self.convert();rec=bytearray.fromhex(r['record'])
         scale=struct.unpack_from('<f',rec,16)[0];struct.pack_into('<f',rec,16,scale/8)

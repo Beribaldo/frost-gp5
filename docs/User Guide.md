@@ -250,15 +250,15 @@ The pedal also estimates the processing load of a chain before it plays, from
 costs measured for each effect while playing guitar. A chain estimated above
 about 83% of the DSP is refused with **DSP LIMIT**, so it does not overload,
 crackle or mute. The rest is kept for the work around the effects and for
-knob edits: on a fuller chain, turning a knob could make the cabinet IR drop out. The heaviest effects are OCTAVE (about 43% on its own), NAM
-capture (about 28% at ENHANCED), the UK-800, CALI and BROWN heads (about 29%) and the
-reverbs (REVERB about 24% in STD or 40% in HQ, SPRING 15%). SPACE depends on its MODE: ROOM and HALL
-about 15%, PLATE 19% and MOD 25%. Changing SPACE to a costlier
-MODE on a full chain is refused with DSP LIMIT and the old mode keeps
-playing. NAM's QUALITY and REVERB's QUALITY work the same way: STANDARD
-costs about 15%, REVERB STD (the default) about 24% against HQ's 40%,
-REVERSE STD (the default) about 6% against HQ's 12%, TAPE HQ (the default) about 10% against
-STD's 7%, and switching back to the costlier setting on a full chain is refused. Both refusals appear as a popup for about 2.5 seconds.
+knob edits: on a fuller chain, turning a knob could make the cabinet IR drop out. The heaviest effects are
+REVERB (about 31% in STD, the default, or 42% in HQ), OCTAVE (about 40%), WHAMMY and HARMNY (see below),
+NAM capture (about 29% at ENHANCED, 16% at STANDARD) and the UK-800, CALI and BROWN heads (about 25%).
+Some effects cost more or less by one of their settings: SPACE by MODE (ROOM and HALL about 11%, PLATE 14%, MOD 17%),
+WHAMMY by INTERVAL (OCT UP, the default, about 34%, 2OCT UP 45%, the others 26%), HARMNY by VOICE (3RD UP, the
+default, about 33%, 5TH UP 37%, 6TH UP and OCT UP 42%, the lower voices 30%) and others by QUALITY (REVERSE STD, the
+default, about 6% against HQ's 11%; TAPE HQ, the default, about 12% against STD's 9%). Changing such a setting to a
+costlier one on a full chain is refused with DSP LIMIT and the old setting keeps
+playing. Both refusals appear as a popup for about 2.5 seconds.
 
 ### Delay and reverb tails
 
@@ -1127,6 +1127,10 @@ does not replace an amp head. Place IR after the amp for a typical direct tone.
 Presets saved before these controls existed load with both cuts off and sound
 unchanged. LOW CUT and HIGH CUT act on the cabinet sound before VOL and the
 bypass fade.
+
+Selecting the built-in cabinet briefly bypasses cabinet processing while the
+coefficients load in steps. The pedal restores the previous bypass setting
+when setup finishes.
 
 Cutoff changes glide to their new settings. Returning HIGH CUT to **20000 HZ**
 turns that filter off when the glide settles; the lowest active LOW CUT and

@@ -53,7 +53,7 @@ FCMI_FN static void fcmi_cascade(const FcmiBiquad *q,float (*z)[2],unsigned sect
         z[k][0]=z1;z[k][1]=z2;
     }
 }
-FCMI_FN static void fcmi_clear_os(FcmiState *s)
+FCMI_COLD_FN static void fcmi_clear_os(FcmiState *s)
 {
     unsigned i,j;
     for(i=0;i<FCMI_STAGES;++i){
@@ -68,7 +68,7 @@ FCMI_COLD_FN void fcmi_reset(FcmiState *s,const FcmiModel *m)
     for(i=0;i<FCMI_MAX_SOS;++i){s->zpre[i][0]=s->zpre[i][1]=s->zmid[i][0]=s->zmid[i][1]=s->zpost[i][0]=s->zpost[i][1]=0.0f;}
     fcmi_clear_os(s);
 }
-FCMI_FN void fcmi_set_lite(FcmiState *s,unsigned lite)
+FCMI_COLD_FN void fcmi_set_lite(FcmiState *s,unsigned lite)
 {
     unsigned i;lite=lite!=0u;if(lite==s->lite)return;
     if(!lite)fcmi_clear_os(s);
@@ -133,7 +133,7 @@ FCMI_FN __attribute__((noinline)) static void fcmi_lite_stage(FcmiState *s,unsig
     }
     s->adaa_x[i]=a0;s->adaa_F[i]=F0;s->adaa_v[i]=v0;
 }
-FCMI_FN static void fcmi_stage(FcmiState *s,unsigned i,float *u,unsigned n)
+FCMI_FN static void fcmi_stage(FcmiState *s,unsigned i,float *u,unsigned n,const float *env,float k)
 {
     const FcmiModel *m=s->m;const float Ap=m->Ap[i],An=m->An[i],Kp=m->Kp[i],Kn=m->Kn[i],*h=m->aa;
     unsigned f,j;
@@ -145,7 +145,8 @@ FCMI_FN static void fcmi_stage(FcmiState *s,unsigned i,float *u,unsigned n)
     const unsigned symmetric=o0==e9 && o1==e8 && o2==e7 && o3==e6 && o4==e5 && o5==e4 && o6==e3 && o7==e2 && o8==e1 && o9==e0;
     if(symmetric){
         const float c0=e0+e9,c1=e1+e8,c2=e2+e7,c3=e3+e6,c4=e4+e5,d0=e0-e9,d1=e1-e8,d2=e2-e7,d3=e3-e6,d4=e4-e5;
-        for(f=0;f<n;++f)uc[f]=u[f];
+        if(env)for(f=0;f<n;++f)uc[f]=u[f]-k*env[f];
+        else for(f=0;f<n;++f)uc[f]=u[f];
         for(f=0;f<n;++f){
             const float *q=uc+f;float S,D,a0,a1;
             S=c0*(q[0]+q[-9])+c1*(q[-1]+q[-8])+c2*(q[-2]+q[-7])+c3*(q[-3]+q[-6])+c4*(q[-4]+q[-5]);
@@ -154,7 +155,8 @@ FCMI_FN static void fcmi_stage(FcmiState *s,unsigned i,float *u,unsigned n)
             vc[2u*f]=FCMI_SAT(a0,Ap,An,Kp,Kn);vc[2u*f+1u]=FCMI_SAT(a1,Ap,An,Kp,Kn);
         }
     }else{
-        for(f=0;f<n;++f)uc[f]=2.0f*u[f];
+        if(env)for(f=0;f<n;++f)uc[f]=2.0f*(u[f]-k*env[f]);
+        else for(f=0;f<n;++f)uc[f]=2.0f*u[f];
         /* No converted model takes this path (the converter's filter is symmetric):
          * a rolled loop with the same accumulation order keeps the module small. */
         for(f=0;f<n;++f){
@@ -178,8 +180,7 @@ FCMI_FN void fcmi_process(FcmiState *s,const float *x,float *y,unsigned n)
     if(m->env_a!=0.0f){float v=s->env;for(f=0;f<n;++f){v+=m->env_a*((y[f]<0.0f?-y[f]:y[f])-v);e[f]=v;}s->env=v;}
     for(i=0;i<FCMI_STAGES;++i){
         if(s->lite){fcmi_lite_stage(s,i,y,n,m->env_a!=0.0f?e:0,m->env_k[i]);}
-        else{if(m->env_a!=0.0f)for(f=0;f<n;++f)y[f]-=m->env_k[i]*e[f];
-            fcmi_stage(s,i,y,n);}
+        else fcmi_stage(s,i,y,n,m->env_a!=0.0f?e:0,m->env_k[i]);
         if(i==0)fcmi_cascade(m->mid,s->zmid,m->n_mid,y,n,1.0f);
     }
     fcmi_cascade(m->post,s->zpost,m->n_post,y,n,1.0f);

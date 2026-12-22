@@ -98,6 +98,12 @@ FROST_HOT FROST_NOINLINE FROST_OVL(sl100) FROST_AMP_CLIP_OPT void frost_sl100_bl
     s->hp_in=h0;s->tight=zt;s->bright=zb;s->low=zl;s->mid=zm;s->pres=zp;s->bass=bs;
     s->aa[0]=a0;s->aa[1]=a1;s->dc=zd;s->env=env;s->prev=prev;
 }
+#if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+/* The clip range check saves 16 bytes in this overlay. Keep subsequent
+ * XFLASH addresses fixed without copying the padding into LARGE. */
+__attribute__((section(".ovl_gap.sl100"),used,noinline,naked))
+void frost_sl100_layout_gap(void){__asm__ volatile(".space 16");}
+#endif
 #include "../../engine/overlay_far_off.h"
 #ifdef FROST_OVERLAYS
 FrostBlockFn frost_sl100_block_kernel=0;        /* set by frost_ovl_load to the loaded copy */

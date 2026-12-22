@@ -147,15 +147,17 @@ class PresetClientTests(unittest.TestCase):
         # Nine slots (2026-12-01): budget 220,000 (IR-link sweep); 230,000 since the 2026-12-02 variant sweep.
         # Half-rate SPACE/DIGI (B1/B2) and the TS/DIGI block entries (B4), all measured: PLATE, HALL and ROOM fit.
         # 2026-12-08 lead ADAA: UK-800 56,500 -> 73,100 (pedal-measured 73,026): +16,600.
-        self.assertEqual(est_modes(old),211600);self.assertLessEqual(est_modes(old),budget)
-        old[-1]=dict(type=19,params={'MODE':1});self.assertEqual(est_modes(old),200700);self.assertLessEqual(est_modes(old),budget)  # HALL
+        # 2026-12-21 pedal sweeps (silent and playing, every type alone; UK-800 and the base after the chain check): base 47,900, SCREAM 25,700, UK-800 70,000, IR 12,400,
+        # DIGI 15,000, SPACE PLATE 39,400 / HALL 30,600; NAM ENHANCED 79,900, STANDARD 44,900.
+        self.assertEqual(est_modes(old),210400);self.assertLessEqual(est_modes(old),budget)
+        old[-1]=dict(type=19,params={'MODE':1});self.assertEqual(est_modes(old),201600);self.assertLessEqual(est_modes(old),budget)  # HALL
         old[-1]=dict(type=19,params={'MODE':0});self.assertLessEqual(est_modes(old),budget)                                          # ROOM
         # 9-slot work: NAM QUALITY. ENHANCED keeps the table's 78,000; STANDARD (1x ADAA) measured 40,600.
         nam=[dict(type=33,params={}),dict(type=3,params={})]
-        self.assertEqual(est_modes(nam),est([33,3]));nam[0]=dict(type=33,params={'QUALITY':1});self.assertEqual(est_modes(nam),est([33,3])-37400)
+        self.assertEqual(est_modes(nam),est([33,3]));nam[0]=dict(type=33,params={'QUALITY':1});self.assertEqual(est_modes(nam),est([33,3])-35000)
         # the agreed live chain: gate, boost, TS, EQ, NAM, IR, chorus, delay, SPACE HALL
         live=[dict(type=t,params={}) for t in (32,57,9,31,33,3,22,17,19)]
-        two=est_modes(live);live[4]=dict(type=33,params={'QUALITY':1});self.assertEqual(est_modes(live),two-37400)
+        two=est_modes(live);live[4]=dict(type=33,params={'QUALITY':1});self.assertEqual(est_modes(live),two-35000)
         # The measured live chain (generic GATE/EQ/CHORUS, B4 pedal 2026-12-01): NAM LITE quiet total
         # 218.8k with 0/12 IR-link breaks is admitted; NAM 2X (254.7k, 12/12 breaks) is refused.
         live=[dict(type=t,params={}) for t in (1,57,9,2,33,3,6,17,19)]
@@ -168,7 +170,7 @@ class PresetClientTests(unittest.TestCase):
         for t in (11,10,14,15,56,62,64):self.assertLessEqual(swap(2,t),budget,t)        # KLON BD-2 DS-1 RAT MUFF YELLOW SAW (<= 229.8k)
         for t in (13,63,65):self.assertLessEqual(swap(2,t),budget,t)                     # round 2: OBSESS MEGA BLAST block entries (215-221k measured)
         for t in (42,18):self.assertLessEqual(swap(7,t),budget,t)                         # round 2: TAPE fits (207.7k); BBD too since its echo path runs at half rate (2026-12-12)
-        self.assertEqual(swap(7,42)-swap(7,17),28200-20100)
+        self.assertEqual(swap(7,42)-swap(7,17),33000-15000)                         # 2026-12-21 sweeps: TAPE 33,000, DIGI 15,000
         self.assertGreater(swap(3,31),budget)                                             # EQ-9: conservative nine-band estimate
         self.assertLessEqual(swap(8,19,2),budget)                                         # PLATE fits
     def test_space_mode_edit_is_refused_when_the_chain_would_not_fit(self):
@@ -185,6 +187,22 @@ class PresetClientTests(unittest.TestCase):
             self.assertEqual(c.ge_error(),5);self.assertEqual(c.ge_message(),b'DSP LIMIT');self.assertEqual(c.ge_value(4,3),1)
             self.draw();self.assertEqual(c.ge_popup(),2)
             self.assertEqual(c.ge_queue(4,3,0),1);self.settle();self.assertEqual(c.ge_value(4,3),0)   # ROOM: cheaper, accepted
+        finally:c.ge_load_budget(c.ge_load_default())
+    def test_pitch_interval_and_voice_edits_are_refused_when_the_chain_would_not_fit(self):
+        """2026-12-22: WHAMMY is costed by INTERVAL and HARMNY by VOICE. Values past the first two count too: 2OCT UP
+        (5) and OCT UP (3) are refused on a full chain, and a cheaper value is always accepted."""
+        c=self.lib;c.ge_message.restype=ct.c_char_p
+        try:
+            for kind,p,start,dear,cheap in ((112,0,4,5,3),(115,2,0,3,4)):
+                c.ge_load_budget(10**9)
+                for slot,t in enumerate((57,kind,3,17,255)):
+                    if c.ge_type(slot)!=t:self.assertEqual(c.ge_type_change(slot,t),1);self.settle()
+                self.assertEqual(c.ge_value(1,p),start)
+                c.ge_load_budget(c.ge_load_chain()+5000)
+                self.assertEqual(c.ge_queue(1,p,dear),1);self.settle()
+                self.assertEqual(c.ge_error(),5,kind);self.assertEqual(c.ge_message(),b'DSP LIMIT');self.assertEqual(c.ge_value(1,p),start)
+                self.assertEqual(c.ge_queue(1,p,cheap),1);self.settle();self.assertEqual(c.ge_value(1,p),cheap)
+                c.ge_load_budget(10**9);self.assertEqual(c.ge_queue(1,p,dear),1);self.settle();self.assertEqual(c.ge_value(1,p),dear)
         finally:c.ge_load_budget(c.ge_load_default())
     def test_nam_quality_edit_is_refused_when_the_chain_would_not_fit(self):
         """9-slot work: NAM QUALITY LITE costs about half of 2X. On a full chain

@@ -133,6 +133,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         ('#define FROST_IR_LINK 1\n' if ir_link else '')+
         ('#define FROST_COMPACT_IR_HISTORY 1\n#define FROST_PINNED_LARGE_WORKSPACES 1\n'
          if overlays and ir_link and media_platform is not None else '')+
+        ('#define FROST_LARGE_GAP_CODE 1\n' if overlays and ir_link and media_platform is not None and not controller_delay else '')+
         ('#define FROST_IR_FFT_PARTS 8u\n#define FROST_IR_FFT_SPLIT_SPECTRUM 1\n' if cab_ir_taps==512 else '')+responder)
     if hot_ram:
         # Opt-in experiment, measured SLOWER than cached flash on the GP-5
@@ -210,7 +211,9 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         if ltext.count(needle)!=1:raise ValueError('Pinned DSP linker .large anchor mismatch')
         # .ovl_gap.<id>: flash-only padding after a module's end (not part of it, not copied into the pool).
         ovl=''.join('  .ovl_%s : ALIGN(8) { __ovl_%s_start = .; KEEP(*(.ovl.%s)) . = ALIGN(4); __ovl_%s_end = .; KEEP(*(.ovl_gap.%s)) } > XFLASH\n'%(i,i,i,i,i) for i in OVERLAYS)
-        link.write_text(ltext.replace(needle,ovl+'  .frost_global_eq : ALIGN(4) { *(.frost_global_eq) *(.frost_xcode) *(.frost_xdata) KEEP(*(.frost_legacy_reverb_code)) *(.frost_xcode_tail) *(.frost_xcode_tail.*) *(.frost_xrodata) } > XFLASH\n'+needle))
+        xcode=('  .frost_global_eq : ALIGN(4) { *(.frost_global_eq) *(.frost_xcode) *(.frost_xdata) KEEP(*(.frost_legacy_reverb_code)) *(.frost_xcode_tail) *(.frost_xcode_tail.*) *(.frost_xrodata) } > XFLASH\n'
+               '  .frost_cab_setup : ALIGN(4) { *(.frost_xcode_after_rodata) } > XFLASH\n')
+        link.write_text(ltext.replace(needle,ovl+xcode+needle))
         # New zeroed DSP state goes after every existing .large object (FROST_RAM_TAIL):
         # no existing LARGE or VARS address moves.
         ltext=link.read_text();n6='*(.large*) . = ALIGN(4); __large_end = .;'
@@ -226,6 +229,20 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
                 '  .large_workspaces (NOLOAD) : { __large_start = .; *(.frost_large_workspaces) *(.frost_large_workspaces.*) } > LARGE\n'+
                 ('  .large_chain 0x10018274 (NOLOAD) : { *(.frost_large_chain) } > LARGE\n' if controller_delay else '')+
                 '  .large 0x1001BDC4 (NOLOAD) : {'))
+            if not controller_delay:
+                # 2026-12-21: the 0x7F4D quick-recall path (FROST_GAP_CODE, engine/hot_code.h) runs from the free LARGE
+                # room between the pinned chain and frost_ovl_block. Its load bytes follow all other dsp-data, so no
+                # flash address before them moves; c_start copies it after .lcode.
+                ltext=link.read_text();n7='  .large 0x1001BDC4 (NOLOAD) : {'
+                if ltext.count(n7)!=1:raise ValueError('Pinned DSP linker .large address mismatch')
+                link.write_text(ltext.replace(n7,
+                    '  .frost_gap_code : ALIGN(4) { __gap_code_start = .; *(.frost_gap_code) *(.frost_gap_code.*) . = ALIGN(4); __gap_code_end = .; } > LARGE AT > XFLASH\n'
+                    '  __gap_code_load = LOADADDR(.frost_gap_code);\n'+n7)+
+                    'ASSERT(__gap_code_end <= 0x1001BDC4, "FROST_GAP_CODE: more than the LARGE room before frost_ovl_block")\n')
+                resp=destination/'platform/dsp/responder.c';rtext=resp.read_text();n8='/* 31c: LARGE code */\n'
+                if rtext.count(n8)!=1:raise ValueError('Pinned DSP LARGE code copy mismatch')
+                resp.write_text(rtext.replace(n8,n8+'    {extern uint32_t __gap_code_start[],__gap_code_end[],__gap_code_load[];'
+                    '__builtin_memcpy(__gap_code_start,__gap_code_load,(uint32_t)__gap_code_end-(uint32_t)__gap_code_start);} /* FROST_GAP_CODE */\n'))
         # The planner's RAM rows (FrostOvlRow, firmware/dsp/firmware.h) keep start / 8, size and entry in 16 bits each:
         # stop the link if a module does not fit them. The second pool must not move either (release profile).
         rows=re.findall(r'\bM\((\w+),FROST_\w+,(\w+)\)',(ROOT/'firmware/dsp/firmware.h').read_text(encoding='utf-8'))
@@ -239,7 +256,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
         link.write_text(link.read_text()+checks)
         builder=destination/'platform/dsp/build.py';btext=builder.read_text();n5='"--only-section=.lcode", str(elf), str(xbin)'
         if btext.count(n5)!=1:raise ValueError('Pinned dsp-data objcopy mismatch')
-        builder.write_text(btext.replace(n5,'"--only-section=.lcode", "--only-section=.ovl_*", "--only-section=.frost_global_eq", str(elf), str(xbin)'))
+        builder.write_text(btext.replace(n5,'"--only-section=.lcode", "--only-section=.ovl_*", "--only-section=.frost_global_eq", "--only-section=.frost_cab_setup", "--only-section=.frost_gap_code", str(elf), str(xbin)'))
     (destination/'platform/dsp/audio.h').write_text(audio)
     (destination/'platform/nds32/dsp_link.c').write_text(dsp_link)
     builder=destination/'platform/dsp/build.py';text=builder.read_text();needle='        binf = d / "hello.bin"'
@@ -278,8 +295,8 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
     sections='(".data", ".bss", ".large")'
     large="used.get('.large', 0)"
     if text.count(sections)!=1 or text.count(large)!=1:raise ValueError('DSP RAM report patch mismatch')
-    builder.write_text(text.replace(sections,'(".data", ".bss", ".lcode", ".large_workspaces", ".large_chain", ".large")')
-        .replace(large,"sum(used.get(s, 0) for s in ('.lcode', '.large_workspaces', '.large_chain', '.large'))")
+    builder.write_text(text.replace(sections,'(".data", ".bss", ".lcode", ".large_workspaces", ".large_chain", ".frost_gap_code", ".large")')
+        .replace(large,"sum(used.get(s, 0) for s in ('.lcode', '.large_workspaces', '.large_chain', '.frost_gap_code', '.large'))")
         .replace('of 124928 bytes','of 124928 bytes (code and data)'))
     media=None
     if media_platform is not None:

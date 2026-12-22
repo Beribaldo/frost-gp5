@@ -18,7 +18,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
 #endif
         if(i<FROST_OVL_RING_FIRST)frost_ovl_plan_cache.index[dst->type]=(uint8_t)(i+1u);   /* a ring part is not its type's own module */
     }
-    /* the clean amp heads share DELUXE's module, the lead ones JCM800's (frost_ovl_type) */
+    /* Clean amp heads share DELUXE's module, and lead amp heads share JCM800's. */
     for(i=FROST_TWIN;i<=FROST_JC120;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_DELUXE];
     for(i=FROST_RECTIFIER;i<=FROST_5150;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_JCM800];
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
@@ -80,7 +80,7 @@ __attribute__((used)) FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD int frost_ovl_f
 }
 /* Called from assembly (frost_ovl_fits_cached) for every route and preset write, with the bytes the chain's modules
  * need: ANT DELAY's rule (engine/metadata.h), then the pools. Uses no float register. */
-__attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int frost_ovl_admit_tail(const unsigned *types,unsigned need)
+__attribute__((used)) FROST_GAP_OR(FROST_XCODE_TAIL_APPEND) FROST_NOINLINE FROST_COLD int frost_ovl_admit_tail(const unsigned *types,unsigned need)
 {
     unsigned i,ants=0;
     for(i=0;i<FROST_SLOTS;++i)ants=frost_ring_step(ants,types[i]);   /* 2026-12-20: and the tail delays' pairing */
@@ -89,25 +89,81 @@ __attribute__((used)) FROST_XCODE_TAIL_APPEND FROST_NOINLINE FROST_COLD int fros
      * a ring part instead */
     return (need<=FROST_OVL_POOL && !frost_ring_layout_of(ants)) || frost_ovl_fits_split(types);
 }
+#ifdef FROST_GAP_CODE_ON
+/* frost_ovl_admit_tail runs from LARGE (FROST_GAP_OR). Its 372 bytes stay as flash padding less 8: the linker adds
+ * one veneer after it (frost_slots_mode_fits to frost_load_mode_cost), so the dsp-data code and tables after the
+ * veneers keep their addresses (dsp-data placement is cache-sensitive). Never called. */
+__attribute__((section(".frost_xcode_tail.append"),used,noinline,naked)) void frost_admit_tail_flash_gap(void)
+{__asm__ volatile(".space 364");}
+#endif
+/* A single TREM or DIGI change can keep the other block entries when their
+ * modules stay in place. The general mapper handles repacks and aliases. */
+FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD void frost_ovl_map_route_blocks(void)
+{
+    unsigned bit=frost_ovl_plan_cache.block_map_bit;
+    if(bit){
+        uint32_t mask=UINT32_C(1)<<(bit-1u);
+        unsigned i;
+        uint32_t other=frost_ovl_plan_cache.copy_mask.w[0]&~mask;
+        for(i=1;i<FROST_OVL_MASK_WORDS;++i)other|=frost_ovl_plan_cache.copy_mask.w[i];
+        if(!other){
+            unsigned type=frost_ovl_plan_cache.block_map_type;
+            FrostOvlKernel k=frost_ovl_kernel[type];
+            uintptr_t offset=type==FROST_DD3?(uintptr_t)frost_dd3_block-(uintptr_t)frost_dd3_sample:
+                (uintptr_t)frost_tr2_block-(uintptr_t)frost_tr2_sample;
+            FrostBlockFn block=k?(FrostBlockFn)((uintptr_t)k+offset):0;
+            frost_ovl_block[type]=block;
+            if(type==FROST_DD3)frost_dd3_block_kernel=block;
+            return;
+        }
+    }
+    frost_ovl_map_blocks();
+}
+FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD int frost_ovl_begin_plan(const FrostOvlSet *want)
+{
+    unsigned i,type=FROST_EMPTY;
+    uint64_t low=~(want->w[0]|(uint64_t)want->w[1]<<32),changed=frost_ovl_loaded_inv^low;
+    uint32_t other=0;
+    for(i=2;i<FROST_OVL_MASK_WORDS;++i){
+        uint32_t inv=~want->w[i];
+        other|=frost_ovl_plan_cache.loaded_inv_high[i-2u]^inv;
+        frost_ovl_plan_cache.loaded_inv_high[i-2u]=inv;
+    }
+    if(!changed && !other)return 0;
+    uint32_t bits=(uint32_t)changed;unsigned index=0;
+    if(!other && changed==(uint64_t)bits && bits && !(bits&(bits-1u))){
+        index=(unsigned)__builtin_ctz(bits)+1u;
+        if(index==frost_ovl_plan_cache.index[FROST_TR2])type=FROST_TR2;
+        else if(index==frost_ovl_plan_cache.index[FROST_DD3])type=FROST_DD3;
+    }
+    frost_ovl_plan_cache.block_map_type=(uint8_t)type;
+    frost_ovl_plan_cache.block_map_bit=type!=FROST_EMPTY?(uint8_t)index:0u;
+    frost_ovl_loaded_inv=low;
+    return 1;
+}
 FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *chain)
 {
     const FrostChain *c=(const FrostChain *)chain;
-    unsigned i,m,top=0;FrostOvlSet want={{0}};
+    unsigned i,m,top=0,tail_slots=0;FrostOvlSet want={{0}};
+    /* The silent commit block leaves the plan to the next one (frost_route_commit_step). */
+    if(frost_ovl_defer==FROST_OVL_DEFER_PLAN){frost_ovl_copy.active=FROST_OVL_PLAN_PENDING;return;}
     /* ANT DELAY's ring is the delay workspace's tail; the route commit leaves it unbound (engine/metadata.h). */
-    for(i=0;i<FROST_SLOTS;++i)if(c->slots[i].type==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
-    frost_ring_bind((FrostChain *)chain);   /* 2026-12-20: a tail delay beside a ring owner (engine/chain.h) */
     for(i=0;i<FROST_SLOTS;++i){
-        unsigned t=frost_ovl_type(c->slots[i].type),index;
+        unsigned type=c->slots[i].type;
+        if(type==FROST_ANTDLY)((FrostChain *)chain)->slots[i].state.antdly.ring=(FrostDelay *)c->delay_workspace;
+        if(frost_ring_bind_slot(type))tail_slots|=1u<<i;
+    }
+    frost_ring_bind_tails((FrostChain *)chain,tail_slots);   /* 2026-12-20: tail delays and a moved DUCKVERB (engine/chain.h) */
+    for(i=0;i<FROST_SLOTS;++i){
+        unsigned t=c->slots[i].type,index;
         if(t<FROST_EFFECTS && (index=frost_ovl_module_of(t,(frost_ring_owner!=0)|(frost_duckverb_rev!=0)<<1))!=0u)   /* as bound: ring parts */
             FROST_OVL_ADD(want,index-1u);
     }
-    {
-        uint64_t low=~(want.w[0]|(uint64_t)want.w[1]<<32);uint32_t other=0;
-        for(i=2;i<FROST_OVL_MASK_WORDS;++i){other|=frost_ovl_plan_cache.loaded_inv_high[i-2u]^~want.w[i];frost_ovl_plan_cache.loaded_inv_high[i-2u]=~want.w[i];}
-        if(frost_ovl_loaded_inv==low && !other)return;
-        frost_ovl_loaded_inv=low;
-    }
-    for(i=0;i<FROST_EFFECTS;++i)frost_ovl_kernel[i]=0;
+    if(!frost_ovl_begin_plan(&want))return;
+    /* Keep pointer-sized stores. The GP-5's memset fallback clears one byte
+     * per iteration, which is costly in the first silent commit block. */
+    FrostOvlKernel volatile *kernel=frost_ovl_kernel;
+    for(i=0;i<FROST_EFFECTS;++i)kernel[i]=0;
     frost_fcm_block_kernel=0;frost_amphead_block_kernel=0;frost_sl100_block_kernel=0;
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
     /* Keep: wanted modules already intact in the pool stay where they are; each new
@@ -137,6 +193,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
             FROST_OVL_ADD(used,m);FROST_OVL_ADD(fresh,m);
         }
         if(full){   /* packed fallback: rewrites the pools */
+            frost_ovl_plan_cache.block_map_bit=0;
             uint16_t size[FROST_SLOTS];unsigned n=0,second,next[2]={0u,FROST_OVL_POOL};
             FROST_OVL_EACH(m,want.w[w_])size[n++]=(uint16_t)frost_ovl_span(m);   /* at most one per slot */
             second=frost_ovl_split(size,n);
@@ -176,6 +233,13 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
         }
     }
     frost_ovl_loaded_bytes=top;
-    frost_ovl_map_blocks();frost_ovl_copy_start();
+    /* ...and the block map and copy start to the one after (frost_route_commit_step). */
+    if(frost_ovl_defer==FROST_OVL_DEFER_MAP){frost_ovl_copy.active=FROST_OVL_MAP_PENDING;return;}
+    frost_ovl_map_route_blocks();frost_ovl_copy_start();
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+    /* Keep the later flash addresses pinned after the ring-binding change
+     * (the two commit-step deferrals took 48 bytes of this). */
+    __asm__ volatile("b 1f\n\t.space 24\n1:" ::: "memory");
+#endif
     __asm__ volatile("dsb\nisb" ::: "memory");
 }

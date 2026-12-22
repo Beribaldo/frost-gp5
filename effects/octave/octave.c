@@ -97,5 +97,11 @@ FROST_HOT FROST_NOINLINE FROST_COLD FROST_OVL(pog) void frost_octave_block(void 
 }
 FROST_HOT FROST_NOINLINE FROST_OVL(pog) float frost_octave_sample(FrostOctave *s,float x,const float *p)
 {float y;frost_octave_block(s,&x,&y,1u,p,0);return y;}
+#if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
+/* Inlining the pitch input stage shrinks this module by 52 bytes. Preserve
+ * the following XFLASH addresses without copying the padding into LARGE. */
+__attribute__((section(".ovl_gap.pog"),used,noinline,naked))
+void frost_octave_layout_gap(void){__asm__ volatile(".space 52");}
+#endif
 #endif /* FROST_FCM_BENCH */
 #include "../../engine/overlay_far_off.h"
