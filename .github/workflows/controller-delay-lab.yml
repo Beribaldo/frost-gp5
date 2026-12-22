@@ -1,0 +1,93 @@
+name: Controller delay lab
+# Compare the same pinned source in two profiles. No flashing or release publication.
+on:
+  push:
+    branches: [controller-delay-lab]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [baseline, controller-delay]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Linux build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y clang cmake build-essential tar xz-utils curl ca-certificates libc6-i386
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/frost-work/compiler-archives
+          key: compilers-${{ hashFiles('dependencies.lock.json') }}
+      - name: Fetch pinned platforms, compilers and cabinet
+        shell: bash
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/frost-work"
+          mkdir -p "$w"
+          python tools/fetch_platform.py --component platform --destination "$w/OpenGP5"
+          python tools/fetch_platform.py --component media --destination "$w/OpenGP5Media"
+          python tools/fetch_pinned_toolchains.py --output "$w/compiler-archives"
+          bash tools/setup_toolchains.sh "$w/compiler-archives" "$w/toolchains"
+          curl -fL --retry 3 https://github.com/freelender/frost-gp5/releases/download/v0.1.1/01-cookie-monster.wav -o "$w/cab.wav"
+          echo "48b4e8dc8bde8595f8b8153128e99debd981c30b2b7a427e8bf8f3db0a84f49f  $w/cab.wav" | sha256sum --check
+      - name: Stage and build profile
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/frost-work"
+          mkdir -p "$RUNNER_TEMP/lab-report"
+          args=()
+          export FROST_BUILD_TAG=BASE
+          if [[ "$PROFILE" == controller-delay ]]; then
+            args+=(--controller-delay)
+            export FROST_BUILD_TAG=CDLAB
+          fi
+          python -u tools/prepare_gp5.py --platform "$w/OpenGP5" --media-platform "$w/OpenGP5Media" --stage "$w/stage" --audio-input adc --audio-output line-test --control-scheduler --large-code --xflash --overlays --reverb-int16 --dsp-usage --ir-link --cab-ir "$w/cab.wav" --cab-ir-taps 512 "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/lab-report/stage.log"
+          cp "$w/stage/frost-input.json" "$RUNNER_TEMP/lab-report/"
+          bash tools/build_gp5.sh "$w/stage" "$w/toolchains" 2>&1 | tee "$RUNNER_TEMP/lab-report/build.log"
+      - name: Report memory and validate baseline catalog
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/frost-work"
+          python tools/flash_report.py "$RUNNER_TEMP/lab-report/build.log" --min-free 256 | tee "$RUNNER_TEMP/lab-report/memory.txt"
+          if [[ "$PROFILE" == baseline ]]; then
+            python tools/overlay_bytes.py "$w/stage/build/GP5_Frost_line_test.bin"
+            python tools/export_effects.py
+            git diff --exit-code -- tools/overlay_bytes.json web/effects.json
+          fi
+      - name: Collect diagnostics (not a release or flash recommendation)
+        if: always()
+        shell: bash
+        run: |
+          w="$RUNNER_TEMP/frost-work"
+          out="$RUNNER_TEMP/lab-report"
+          mkdir -p "$out"
+          if [[ -d "$w/stage/build/audit" ]]; then
+            cp -r "$w/stage/build/audit" "$out/audit"
+          fi
+          if [[ -f "$w/stage/build/GP5_Frost_line_test.bin" ]]; then
+            sha256sum "$w/stage/build/GP5_Frost_line_test.bin" > "$out/image-sha256.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-${{ matrix.profile }}-diagnostics
+          path: ${{ runner.temp }}/lab-report/
+          if-no-files-found: warn
