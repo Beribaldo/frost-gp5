@@ -132,7 +132,7 @@ FROST_HOT FROST_NOINLINE FROST_COLD FROST_OVL(harmny) void frost_harmny_block(vo
              if(raising)s->head.best=0;
              else if(s->head.d>HA_DOWN_MIN+32.0f)frost_ps_jump(&s->head,HA_DOWN_MIN,48u);
          }
-         if(wet>0.0f){c->ratio=ratio;v=harmny_ps_splice(&s->head,h,c,raising || !h->hold);}
+         if(wet>0.0f){c->ratio=ratio;if(raising)c->every=frost_ps_up_every(ratio);v=harmny_ps_splice(&s->head,h,c,raising || !h->hold);}
          else frost_ps_splicer_reset(&s->head,HA_DOWN_MIN);
         }
         v=in+wet*(v-in);
