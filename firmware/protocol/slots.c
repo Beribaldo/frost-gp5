@@ -19,15 +19,16 @@ FROST_LARGE_ONLY static void frost_slots_modes(const FrostChain *chain,const uns
     for(i=0;i<FROST_SLOTS;++i){k=frost_load_mode_param(types[i]);
         modes[i]=k<FROST_PARAMETERS && chain->slots[i].type==types[i]?(unsigned)(chain->slots[i].target[k]+0.5f):FROST_LOAD_MODE_UNKNOWN;}
 }
-/* A SPACE MODE or NAM QUALITY edit in slot: refused only when the chain would
- * not fit and the new value costs more than the current one. */
+/* An edit in slot of the parameter that sets its cost (SPACE MODE, NAM QUALITY,
+ * WHAMMY INTERVAL ...): refused only when the chain would not fit and the new
+ * value costs more than the current one. */
 unsigned frost_slots_mode_fits(const FrostChain *chain,unsigned slot,float mode);
 FROST_XCODE unsigned frost_slots_mode_fits(const FrostChain *chain,unsigned slot,float mode)
 {
     unsigned i,t=chain->slots[slot].type,types[FROST_SLOTS],modes[FROST_SLOTS],m=mode>0.0f?(unsigned)(mode+0.5f):0u;
     for(i=0;i<FROST_SLOTS;++i)types[i]=chain->slots[i].type;
     frost_slots_modes(chain,types,modes);
-    if(m>=(t==FROST_RV6?4u:2u) || modes[slot]>=(t==FROST_RV6?4u:2u) || frost_load_mode_cost(t,m)<=frost_load_mode_cost(t,modes[slot]))return 1;
+    if(m>=frost_load_modes(t) || frost_load_mode_cost(t,m)<=frost_load_mode_cost(t,modes[slot]))return 1;
     modes[slot]=m;return frost_load_fits_modes(types,modes);
 }
 #endif

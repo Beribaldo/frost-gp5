@@ -348,11 +348,8 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * 5, plus loads and stores: about 120 a sample. FORMANT's way: 120 x 64 x 4 = 30,720, rounded up with margin.
       * Measure with tools/block_arm_bench.py and on the pedal (tools/record_slot_load.py) before trusting it. */
      38700,
-     /* 112 WHAMMY: NOT measured. One splicer like DROP (53,700 measured on the pedal), with Hermite reads and
-      * DROP's search; raising adds OCTAVE's anti-alias filter and a search every 1 or 2 samples instead of 4 or 8.
-      * DROP's cost plus about 10 %, rounded up. Measure on the pedal (tools/record_slot_load.py) at OCT UP and
-      * 2OCT UP, the costly settings. */
-     96900,
+     /* 112 WHAMMY at OCT UP, its default. By INTERVAL: frost_load_whammy_interval below. */
+     94200,
      /* 113 GRAIN: NOT measured. Static estimate by stage (arm-none-eabi-gcc 13.2): recording about 12 instructions a
       * core sample, each playing grain about 25 (linear read, window, advance), the ECO resampler about 15 a sample.
       * HQ with DENSITY 3 (the worst case): about 90 a sample, x 64 x 4 = 23,040; ECO with DENSITY 2 about half.
@@ -364,10 +361,8 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * at FREEZE's cycles per instruction: 27,700, rounded up to 30,000. Measure with tools/block_arm_bench.py
       * (PAD auto sweep) and on the pedal (tools/record_slot_load.py, AUTO on, SWEEP 100, STEREO). */
      39800,
-     /* 115 HARMNY: NOT measured. WHAMMY's splicer (60,000, itself DROP's 53,700 + 10 %, NOT measured) plus the two
-      * note detectors (about 2 x 20 instructions a sample, x 64 x 4 = 10,240): 70,000. Measure with
-      * tools/block_arm_bench.py (HARMNY 3rd up, HARMNY oct up) and on the pedal. */
-     116600,
+     /* 115 HARMNY at 3RD UP, its default. By VOICE: frost_load_harmny_voice below. */
+     92400,
      /* 116 BASSEQ: NOT measured. EQ-9's sections, seven bands instead of nine: EQ-9's 38,000 x 7 / 9 = 29,556,
       * rounded up. Measure with tools/block_arm_bench.py (BASSEQ bands) and on the pedal. */
      24200
@@ -454,6 +449,19 @@ static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={34100,52400};
  * the LARGE estimator code (frost_load_mode_cost) is at its pinned size, and a table of its own, or a RAM copy
  * of one (the RAM tail ends at the pinned frost_ovl_pool2), moved pinned addresses. NOT measured: the static
  * estimate is ECO about 15,000, HQ about 24,000 (DENSITY 3); ECO is overstated until the pedal measures it. */
+/* The estimate adds in hundreds of cycles, each cost rounded up (2026-12-14), so a cost fits in 16 bits. */
+#define FROST_LOAD_HUNDREDS(cycles) (((cycles)+99u)/100u)
+/* WHAMMY by INTERVAL (OCT DN, 5TH DN, 4TH UP, 5TH UP, OCT UP, 2OCT UP, DIVE) and HARMNY by VOICE (3RD UP, 5TH UP,
+ * 6TH UP, OCT UP, 3RD DN, OCT DN), in hundreds. Pedal 2026-12-22, each setting alone in slot 1 while playing: the larger
+ * of the block total over the empty chain and the slot maximum, plus 2 %. Where the pedal pass did not play a
+ * setting's worst case, the measured cost is scaled by the ARM emulator's block maximum:
+ *  - 2OCT UP is 1.9 % dearer part way down the pedal than at the toe (122,600 -> 125,000);
+ *  - HARMNY's shift depends on SCALE: in PENTA a 5TH UP reaches 8 semitones, costing a sixth (93,800 -> 103,800), and
+ *    a 6TH UP 10 semitones, costing the octave (102,600 -> 116,700).
+ * WHAMMY at a fifth up and below shares 71,800: DETUNE (69,400) can be used with any INTERVAL.
+ * Beside the lookup that reads them (RAM in the release profile), so there is no copy to fill at start-up. */
+static const uint16_t frost_load_whammy_interval[7] FROST_GAP_DATA_OR(FROST_XDATA)={718,718,718,718,942,1250,718};
+static const uint16_t frost_load_harmny_voice[6] FROST_GAP_DATA_OR(FROST_XDATA)={924,1038,1167,1167,841,841};
 #define FROST_LOAD_MODE_UNKNOWN 255u
 /* The two lookups below run on the command path only. In the GP-5 firmware they sit in the cold tail after .text
  * (.frost_quick_cold), out of line: in LARGE (.lcode) a twelfth QUALITY effect (GRAIN) made GCC 14.2 outline
@@ -464,11 +472,12 @@ static const uint32_t frost_load_clearcoat_quality[2] FROST_XDATA={34100,52400};
 #define FROST_LOAD_LOOKUP FROST_LARGE_ONLY
 #endif
 /* The parameter whose value changes a block's cost: SPACE MODE (3), NAM
- * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7), GRAIN QUALITY (7). */
+ * QUALITY (6), SHIMMER QUALITY (6), REVERB QUALITY (3), REVERSE QUALITY (4), TAPE QUALITY (7), VERBITY2 QUALITY (5), LOFI QUALITY (6), CLEARCOAT QUALITY (3), DUALECHO QUALITY (7), GRAIN QUALITY (7), WHAMMY INTERVAL (0), HARMNY VOICE (2). */
 FROST_LOAD_LOOKUP static inline unsigned frost_load_mode_param(unsigned type)
-{ return type==FROST_RV6||type==FROST_REVERB?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO || type==FROST_GRAIN?7u:FROST_LOAD_MODE_UNKNOWN; }
-/* The estimate adds in hundreds of cycles, each cost rounded up (2026-12-14), so a cost fits in 16 bits. */
-#define FROST_LOAD_HUNDREDS(cycles) (((cycles)+99u)/100u)
+{ return type==FROST_RV6||type==FROST_REVERB?3u:type==FROST_FCM || type==FROST_SHIMMER?6u:type==FROST_REVERSE?4u:type==FROST_VERBITY2?5u:type==FROST_LOFI?6u:type==FROST_CLEARCOAT?3u:type==FROST_TAPE || type==FROST_DUALECHO || type==FROST_GRAIN?7u:type==FROST_WHAMMY?0u:type==FROST_HARMNY?2u:FROST_LOAD_MODE_UNKNOWN; }
+/* How many values that parameter has. */
+static inline unsigned frost_load_modes(unsigned type)
+{ return type==FROST_RV6?4u:type==FROST_WHAMMY?7u:type==FROST_HARMNY?6u:2u; }
 /* The overlay firmware fills these once in fw_init. Keep the original flash
  * tables and estimator placement intact; only the command-path reads move. */
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
@@ -488,6 +497,8 @@ static uint32_t frost_load_dualecho_ram[2] FROST_RAM_TAIL;
  * the cold tail with frost_load_mode_param (FROST_LOAD_LOOKUP): outlining it in DSP .text shifted the boot layout. */
 FROST_LOAD_LOOKUP static inline uint32_t frost_load_mode_cost(unsigned type,unsigned mode)
 {
+    if(type==FROST_WHAMMY && mode<7u)return frost_load_whammy_interval[mode];
+    if(type==FROST_HARMNY && mode<6u)return frost_load_harmny_voice[mode];
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
     return type==FROST_RV6 && mode<4u?frost_load_rv6_ram[mode]:type==FROST_FCM && mode<2u?frost_load_fcm_ram[mode]:type==FROST_SHIMMER && mode<2u?frost_load_shimmer_ram[mode]:type==FROST_REVERB && mode<2u?frost_load_reverb_ram[mode]:type==FROST_REVERSE && mode<2u?frost_load_reverse_ram[mode]:type==FROST_TAPE && mode<2u?frost_load_tape_ram[mode]:type==FROST_VERBITY2 && mode<2u?frost_load_verbity2_ram[mode]:type==FROST_LOFI && mode<2u?frost_load_lofi_ram[mode]:type==FROST_CLEARCOAT && mode<2u?frost_load_clearcoat_ram[mode]:(type==FROST_DUALECHO || type==FROST_GRAIN) && mode<2u?frost_load_dualecho_ram[mode]:frost_load_cost_ram[type];
 #else

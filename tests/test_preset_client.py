@@ -188,6 +188,22 @@ class PresetClientTests(unittest.TestCase):
             self.draw();self.assertEqual(c.ge_popup(),2)
             self.assertEqual(c.ge_queue(4,3,0),1);self.settle();self.assertEqual(c.ge_value(4,3),0)   # ROOM: cheaper, accepted
         finally:c.ge_load_budget(c.ge_load_default())
+    def test_pitch_interval_and_voice_edits_are_refused_when_the_chain_would_not_fit(self):
+        """2026-12-22: WHAMMY is costed by INTERVAL and HARMNY by VOICE. Values past the first two count too: 2OCT UP
+        (5) and OCT UP (3) are refused on a full chain, and a cheaper value is always accepted."""
+        c=self.lib;c.ge_message.restype=ct.c_char_p
+        try:
+            for kind,p,start,dear,cheap in ((112,0,4,5,3),(115,2,0,3,4)):
+                c.ge_load_budget(10**9)
+                for slot,t in enumerate((57,kind,3,17,255)):
+                    if c.ge_type(slot)!=t:self.assertEqual(c.ge_type_change(slot,t),1);self.settle()
+                self.assertEqual(c.ge_value(1,p),start)
+                c.ge_load_budget(c.ge_load_chain()+5000)
+                self.assertEqual(c.ge_queue(1,p,dear),1);self.settle()
+                self.assertEqual(c.ge_error(),5,kind);self.assertEqual(c.ge_message(),b'DSP LIMIT');self.assertEqual(c.ge_value(1,p),start)
+                self.assertEqual(c.ge_queue(1,p,cheap),1);self.settle();self.assertEqual(c.ge_value(1,p),cheap)
+                c.ge_load_budget(10**9);self.assertEqual(c.ge_queue(1,p,dear),1);self.settle();self.assertEqual(c.ge_value(1,p),dear)
+        finally:c.ge_load_budget(c.ge_load_default())
     def test_nam_quality_edit_is_refused_when_the_chain_would_not_fit(self):
         """9-slot work: NAM QUALITY LITE costs about half of 2X. On a full chain
         going back to 2X is refused with DSP LIMIT and LITE keeps playing; LITE

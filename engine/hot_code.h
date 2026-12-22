@@ -180,8 +180,10 @@
 #if defined(FROST_LARGE_GAP_CODE) && defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
 #define FROST_GAP_CODE_ON 1
 #define FROST_GAP_OR(placement) __attribute__((section(".frost_gap_code"),noinline))
+#define FROST_GAP_DATA_OR(placement) __attribute__((section(".frost_gap_code.data")))   /* read-only tables beside that code */
 #else
 #define FROST_GAP_OR(placement) placement
+#define FROST_GAP_DATA_OR(placement) placement
 #endif
 #if defined(__arm__) && defined(GP5_FIRMWARE)
 /* Far calls without a linker veneer: a veneer would move later LARGE code. */
