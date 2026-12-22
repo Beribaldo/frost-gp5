@@ -225,10 +225,17 @@ FROST_META_INLINE unsigned frost_ring_duck_moves(unsigned st)
  * that moves (above) is no ring user; one that stays is an owner. */
 FROST_META_INLINE unsigned frost_ring_admits(unsigned st)
 {
+#ifdef FROST_CONTROLLER_DELAY
+    /* This profile has one remote delay owner and no local delay ring.
+     * Do not admit tail-delay pairs or ANT DELAY until a second owner is
+     * explicitly implemented. Never run two remote effects on one stream. */
+    return !(st&3u) && ((st>>2)&3u)+((st>>7)&3u)<=1u;
+#else
     unsigned a=st&3u,d=(st>>2)&3u,k=(st>>7)&3u,moved=frost_ring_duck_moves(st),users=d+k-moved;
     if(a>1u)return 0u;
     if(users<=1u)return !(a && (st&64u));
     return users==2u && !a && (st&16u) && ((st&32u) || k>moved);
+#endif
 }
 /* The ring's layout for an admitted chain: bit 0, a tail delay shares the ring with an owner; bit 1, a DUCKVERB plays
  * from the reverb workspace (frost_ring_duck_moves). Decides which kernel part each delay-class type loads. */

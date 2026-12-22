@@ -107,7 +107,7 @@ def stage(platform,destination,controller='generic',bank=None,audio_input='synth
             shutil.copytree(ROOT/name,fw/'nds32'/name,dirs_exist_ok=True,
                             ignore=lambda folder, names: [n for n in names if (Path(folder)/n).is_file() and not n.endswith('.h')])
         kernels=('delay','delays','tape','pingpong','shimmer','freeze','reverse','lofi','verbity2',
-                 'duckverb','clearcoat','dualecho','tapestop','pitchdly','havoc','tuner')
+                 'duckverb','clearcoat','dualecho','tapestop','pitchdly','havoc','grain','pad','tuner')
         shutil.copy2(ROOT/'effects/common/frost_dsp.c',fw/'nds32/effects/common')
         (fw/'nds32/kernel_common.c').write_text('#include "effects/common/frost_dsp.c"\n')
         for kernel in kernels:

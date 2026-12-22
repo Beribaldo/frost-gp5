@@ -12,7 +12,7 @@ from host import build
 
 BLOCK = ct.c_float * 64
 ROUTE = ct.c_uint * 6
-DELAY, IR, DD3, PING, EMPTY = 5, 3, 17, 60, 255
+DELAY, IR, DD3, PING, SHIMMER, DUCKVERB, DUALECHO, ANTDLY, EMPTY = 5, 3, 17, 60, 68, 74, 80, 109, 255
 
 
 class ControllerDelayTests(unittest.TestCase):
@@ -71,6 +71,13 @@ class ControllerDelayTests(unittest.TestCase):
         self.assertEqual(self.c.ln_route(ROUTE(IR, DELAY, IR, EMPTY, EMPTY, EMPTY)), 0)
         self.assertEqual(self.c.ln_route(ROUTE(DD3, DELAY, EMPTY, EMPTY, EMPTY, EMPTY)), 0)
         self.assertEqual(self.c.ln_type(1), DELAY)
+
+    def test_controller_profile_rejects_unsupported_shared_ring_routes(self):
+        self.setup_delay()
+        for a,b in ((SHIMMER, DD3), (DUCKVERB, DUALECHO), (SHIMMER, ANTDLY), (ANTDLY, EMPTY)):
+            with self.subTest(a=a,b=b):
+                self.assertEqual(self.c.ln_route(ROUTE(a, b, EMPTY, EMPTY, EMPTY, EMPTY)), 0)
+        self.assertEqual(self.c.ln_type(0), DELAY)
 
     def test_all_delay_workspace_effects_render_on_the_controller(self):
         types = [effect for effect in range(127) if self.c.ln_delay_type(effect)]

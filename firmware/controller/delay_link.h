@@ -16,6 +16,11 @@ static unsigned irl_delay_type;
 static float irl_delay_params[FROST_PARAMETERS],irl_delay_wet,irl_delay_side[FROST_IRL_BLOCK];
 static unsigned irl_delay_quiet,irl_delay_rest;
 #ifndef FROST_IRL_HOST
+/* Controller owns exactly one delay ring. Never select the DSP-only shared-ring
+ * paths added after the original controller-delay experiment. Host fixtures
+ * already get these symbols from engine/effect.c. */
+const unsigned *frost_ring_owner=0;
+int16_t *frost_duckverb_rev=0;
 /* These globals are consumed by the existing stereo kernels. */
 float *frost_side=irl_delay_side;
 unsigned frost_side_pos,frost_side_used,frost_stereo_output,frost_side_route_ok=1u;
@@ -25,7 +30,8 @@ unsigned frost_side_pos,frost_side_used,frost_stereo_output,frost_side_route_ok=
     M(DD3,dd3,ring) M(DM2,dm2,ring) M(TAPE,tape,ring) M(PINGPONG,pingpong,ring) \
     M(SHIMMER,shimmer,ring) M(FREEZE,freeze,ring) M(REVERSE,reverse,ring) M(LOFI,lofi,ring) \
     M(VERBITY2,verbity2,ring) M(DUCKVERB,duckverb,ring) M(CLEARCOAT,clearcoat,ring) \
-    M(DUALECHO,dualecho,ring) M(TAPESTOP,tapestop,ring) M(PITCHDLY,pitchdly,ring) M(HAVOC,havoc,buf)
+    M(DUALECHO,dualecho,ring) M(TAPESTOP,tapestop,ring) M(PITCHDLY,pitchdly,ring) M(HAVOC,havoc,buf) \
+    M(GRAIN,grain,ring) M(PAD,pad,ring)
 
 static void irl_delay_reset_model(unsigned type)
 {
